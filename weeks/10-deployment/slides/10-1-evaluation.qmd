@@ -268,11 +268,11 @@ Today, what a winning score does and does not tell us:
 ::: {.notes}
 Compress: the outline of the three parts.
 
-82 minutes on the scale: 70 of content, 7 on dark slides, 5 for the survey; budget about 76 with the survey. Dark = rush or skip. No proof in the lecture.
+94 minutes on the scale: 82 of content, 7 on dark slides, 5 for the survey; budget about 76 with the survey, so cut about 18. Dark = rush or skip. No proof in the lecture.
 
-Questions: how to compare two models on the same rows; what replaces sd/sqrt(m) for a statistic that is not a mean; what we can say about the risk on patients whose outcomes we do not have; what could still be wrong with the winning score; which tasks a better score would make better.
+Questions: how to compare two models on the same rows; which MARA conditions fail for detention by recidivism score, and for whom; what replaces sd/sqrt(m) for a statistic that is not a mean; what we can say about the risk on patients whose outcomes we do not have; what could still be wrong with the winning score; which tasks a better score would make better.
 
-Cut order: dark slides; "Ptolemy's curve in glass"; "More warnings for data about humans"; "A number that is not a mean" to its first two lines.
+Cut order: dark slides; "Predictive optimization, defined"; "Ptolemy's curve in glass"; "More warnings for data about humans"; "Reweighting the tuning rows"; "A number that is not a mean" to its first two lines.
 
 Derived: the covariate-shift and label-shift identities. Stated: Hoeffding's inequality, adaptive drift.
 :::
@@ -509,6 +509,58 @@ shift_tab |> transmute(Model = name, `Tuning rows` = f3(tune), `Sicker populatio
                        `High cost twice as common` = f3(lab)) |>
   kable(align = "lccc")
 ```
+
+## Kinds of shift {minutes="3"}
+
+::: {.notes}
+Simulated, one input. Top row: the inputs in each population. Bottom row: P(Y = 1 | x).
+Covariate shift: new inputs, the same curve. Label shift: p(x | y) fixed, so the mix of the two classes moves p(x), and the curve moves by a constant on the log-odds scale. Otherwise the curve itself changes, and the old rows cannot say how.
+:::
+
+```{r}
+#| label: shift-kinds
+#| fig-width: 13
+#| fig-height: 5
+xs <- seq(-4, 5, length.out = 400)
+kinds <- c("covariate shift", "label shift", "p(y | x) changes")
+mix <- function(x, q) (1 - q) * dnorm(x, -1) + q * dnorm(x, 1)   # p(x | 0) = N(-1, 1), p(x | 1) = N(1, 1)
+post <- function(x, q) plogis(2 * x + qlogis(q))                  # the posterior for that mixture
+pics <- bind_rows(
+  tibble(kind = kinds[1], x = xs, population = "training", px = dnorm(xs), py = post(xs, 0.25)),
+  tibble(kind = kinds[1], x = xs, population = "deployment", px = dnorm(xs, 1.5), py = post(xs, 0.25)),
+  tibble(kind = kinds[2], x = xs, population = "training", px = mix(xs, 0.25), py = post(xs, 0.25)),
+  tibble(kind = kinds[2], x = xs, population = "deployment", px = mix(xs, 0.5), py = post(xs, 0.5)),
+  tibble(kind = kinds[3], x = xs, population = "training", px = dnorm(xs), py = post(xs, 0.25)),
+  tibble(kind = kinds[3], x = xs, population = "deployment", px = dnorm(xs), py = plogis(0.6 * xs + 0.3))) |>
+  pivot_longer(c(px, py), names_to = "row", values_to = "value") |>
+  mutate(kind = factor(kind, levels = kinds),
+         row = factor(row, levels = c("px", "py"), labels = c("p(x)", "P(Y = 1 | x)")),
+         population = factor(population, levels = c("training", "deployment")))
+ggplot(pics, aes(x, value, colour = population, linetype = population)) +
+  geom_line(linewidth = 1.2) +
+  facet_grid(row ~ kind, scales = "free_y", switch = "y") +
+  scale_colour_manual(values = c(training = v_teal, deployment = m_pink), name = NULL) +
+  scale_linetype_manual(values = c(training = "solid", deployment = "dashed"), name = NULL) +
+  labs(x = "x", y = NULL) +
+  theme(strip.placement = "outside", legend.position = "bottom", axis.text.y = element_blank(),
+        panel.grid.minor = element_blank(), strip.text = element_text(size = 20), legend.text = element_text(size = 20))
+```
+
+Covariate shift: new inputs, the same curve. Label shift: the curve moves by a constant in log-odds. Otherwise the curve itself changes
+
+## Shift in deployed systems {minutes="3"}
+
+::: {.notes}
+Zech et al. (2018), abstract and results: 158,323 radiographs from three hospital systems; the network identified the hospital system for 99.95% and 99.98% of images; better internal than external performance in 3 of 5 comparisons.
+Wang et al. (2024), section 3.3 (the PSA; their source is cited there). Finlayson et al. (2021): Michigan deactivated the Epic model in April 2020. Lazer et al. (2014): too high in 100 of 108 weeks from August 2011.
+:::
+
+| System | What moved | What happened |
+|---|---|---|
+| Pneumonia detector for chest X-rays (Zech et al. 2018) | the hospital: the network could tell which hospital an image came from, and pneumonia was far more common at one (34%) | in 3 of 5 comparisons, worse at hospitals it was not trained at |
+| Pre-trial risk tool, PSA, trained on 1.5 million cases from 300 US jurisdictions (Wang et al. 2024) | the base rate: violent recidivism more than 10 times rarer in some jurisdictions | risk thresholds miscalibrated, so more people detained |
+| Epic sepsis model at the University of Michigan hospital (Finlayson et al. 2021) | $p(y \mid x)$: with COVID-19, fever said less about bacterial sepsis | spurious alerts; switched off in April 2020 |
+| Google Flu Trends (Lazer et al. 2014) | $p(y \mid x)$: Google changed its search engine, which may have changed what people searched for | February 2013: more than double the CDC's share of doctor visits for flu |
 
 ## Covariate shift {minutes="4"}
 
@@ -755,6 +807,33 @@ Outcome reasoning is enough only if:
 
 Each depends on who is asking, the stakeholders
 
+## MARA(s), case by case {minutes="3"}
+
+::: {.notes}
+QUESTION: a recidivism score sends defendants above a threshold to jail: which conditions fail, and for whom?
+
+Rodu and Baiocchi, section 3: 3.1 recommendations, 3.2 trading, 3.3 triage, 3.4 recidivism, 3.5 ads. Blank cells: not discussed for that case.
+:::
+
+::: {.ask}
+Defendants with a risk score above a threshold are held in jail before trial. Which of the four conditions fail, and for whom?
+:::
+
+. . .
+
+::: {style="font-size: 0.8em"}
+| Case (Rodu and Baiocchi, section 3)                          | Measurement | Adaptability | Resilience | Agnosis |
+|--------------------------------------------------------------|:----------:|:----------:|:----------:|:----------:|
+| Recommending products                                        | ✓ | ✓ | ✓ | ✓ |
+| High-frequency trading, judged by the value of the holdings  | ✓ | ✓ | ✓ | ✓ |
+| Trading for a family that checks it against its beliefs      | ✓ | ✓ | ✓ | ✗ |
+| Triage of mild symptoms, for the administrator               | ✓ | ✓ | ✓ | ✓ |
+| The same triage, for one patient whose diagnosis it replaces | ✗ | ✗ |   |   |
+| Detention by risk score: no outcome for those detained       | ✗ |   | ✗ | ✗ |
+
+Randomizing restores measurement: show each ad with probability strictly between 0 and 1 (section 3.5), as in inverse propensity weighting
+:::
+
 ## The winner, deployed {minutes="2"}
 
 ::: {.notes}
@@ -833,20 +912,45 @@ For which of these tasks would a model with a better score make things better?
 4. which drivers will claim on their insurance, to set the price they pay
 :::
 
-## Limits of predictive optimization {minutes="3"}
+## Predictive optimization, defined {minutes="2"}
 
 ::: {.notes}
-Wang et al., sections 2.2, 3.1, 3.2, 3.4, and 3.6, of the seven in their section 3. Salganik et al. (2020), abstract. Kiviat (2019), abstract.
+Wang et al., section 2.1 and Table 1. Skip if behind; the next slide does not depend on it.
 :::
 
-The case for prediction: consistent, efficient decisions with a stated target, often more accurate than unaided judgment (Wang et al. 2024). What a score does not answer:
+Wang et al. (2024): **predictive optimization** is machine learning that predicts individuals' future outcomes, used to make decisions about them
 
-- **Acting on it**: does acting on the prediction help? A decision can change the outcome it was predicted from
-- **The target**: is it what we care about? Re-arrest is not offending, and cost is not need
-- **Predictability**: in a mass competition on life outcomes, 160 teams' best predictions were only slightly better than a simple benchmark (Salganik et al. 2020)
-- **Contesting**: can the person decided about get an explanation, their data, and a way to correct the decision?
+| System | Uses machine learning | Decides about individuals | Predicts their future | Predictive optimization |
+|---|:-:|:-:|:-:|:-:|
+| PredPol: where to send police | ✓ | ✗ places | ✓ | ✗ |
+| Indiana welfare eligibility | ✗ hand-coded rules | ✓ | ✗ | ✗ |
+| TOEFL essay grading | ✓ | ✓ | ✗ past graders' marks | ✗ |
+| Google Maps arrival times | ✓ | ✗ | ✓ route times | ✗ |
+| COMPAS pre-trial risk | ✓ | ✓ | ✓ | ✓ |
 
-Some predictions are objected to even when they are accurate: pricing car insurance by credit score holds people accountable for things that are not their fault (Kiviat 2019)
+The cost score that chooses patients for extra care is predictive optimization
+
+## Limits of predictive optimization {minutes="4"}
+
+::: {.notes}
+Wang et al., sections 2.2 and 3.1 to 3.7; the one left out is 3.5, disparate performance between groups. Their case for prediction (2.2): consistent, efficient decisions with a stated target, often more accurate than unaided judgment.
+Salganik et al. (2020), abstract: the Fragile Families Challenge, six outcomes at age 15. Kiviat (2019), abstract.
+:::
+
+Wang et al. (2024): six of their seven objections, each with a deployed case
+
+::: {style="font-size: 0.85em"}
+| Objection                  | Their case                                                                                       |
+|----------------------------|--------------------------------------------------------------------------------------------------|
+| Acting changes the outcome | higher bail for those predicted to reoffend can itself raise reoffending                          |
+| Target is not construct    | re-arrest depends on where police look; cost is not need                                          |
+| Distribution shift         | the PSA tool, in jurisdictions with far lower base rates                                          |
+| Limits to prediction       | a sepsis model sold at AUC 0.76 to 0.83 scored 0.63 outside; Fragile Families Challenge: the best of 160 teams' predictions of children's outcomes only slightly beat a simple benchmark (Salganik et al. 2020) |
+| Contestability             | Dutch childcare benefits: tens of thousands of parents wrongly accused of fraud                   |
+| Strategic behavior         | defendants can adapt their answers to COMPAS's questions                                          |
+:::
+
+Accurate and still objected to: pricing car insurance by credit score holds people accountable for what is not their fault (Kiviat 2019)
 
 ## More warnings for data about humans {minutes="2"}
 
@@ -915,32 +1019,44 @@ Link from the convenor.
 
 A few minutes for the course survey, now
 
-## References (1 of 2) {.inverse minutes="0"}
+## References (1 of 3) {.inverse minutes="0"}
 
 ::: {.notes}
 Skip if behind: the works named on the slides, in full.
 :::
 
-::: {style="font-size: 0.74em"}
+::: {style="font-size: 0.68em"}
 - Donoho, D. (2017). 50 years of data science. *Journal of Computational and Graphical Statistics* 26(4), 745--766. [doi:10.1080/10618600.2017.1384734](https://doi.org/10.1080/10618600.2017.1384734). Section 6, read in the version of 18 September 2015.
-- Feynman, R. P., Leighton, R. B. and Sands, M. (1963). *The Feynman Lectures on Physics*, vol. I, chapter 26, Table 26-1 and section 26-3. [feynmanlectures.caltech.edu/I_26.html](https://www.feynmanlectures.caltech.edu/I_26.html)
 - Feynman, R. P. (1974). Cargo cult science. *Engineering and Science* 37(7), 10--13.
+- Feynman, R. P., Leighton, R. B. and Sands, M. (1963). *The Feynman Lectures on Physics*, vol. I, chapter 26, Table 26-1 and section 26-3. [feynmanlectures.caltech.edu/I_26.html](https://www.feynmanlectures.caltech.edu/I_26.html)
+- Finlayson, S. G., Subbaswamy, A., Singh, K., Bowers, J., Kupke, A., Zittrain, J., Kohane, I. S. and Saria, S. (2021). The clinician and dataset shift in artificial intelligence. *New England Journal of Medicine* 385(3), 283--286. [doi:10.1056/NEJMc2104626](https://doi.org/10.1056/NEJMc2104626)
 - Hoeffding, W. (1963). Probability inequalities for sums of bounded random variables. *Journal of the American Statistical Association* 58(301), 13--30. [doi:10.1080/01621459.1963.10500830](https://doi.org/10.1080/01621459.1963.10500830)
 - Kiviat, B. (2019). The moral limits of predictive practices: the case of credit-based insurance scores. *American Sociological Review* 84(6), 1134--1158. [doi:10.1177/0003122419884917](https://doi.org/10.1177/0003122419884917)
-- Nastl, V. Y. and Hardt, M. (2024). Do causal predictors generalize better to new domains? *Advances in Neural Information Processing Systems* 37, 31202--31315. [doi:10.52202/079017-0983](https://doi.org/10.52202/079017-0983)
-- Obermeyer, Z., Powers, B., Vogeli, C. and Mullainathan, S. (2019). Dissecting racial bias in an algorithm used to manage the health of populations. *Science* 366(6464), 447--453. [doi:10.1126/science.aax2342](https://doi.org/10.1126/science.aax2342). Synthetic data and code: [gitlab.com/labsysmed/dissecting-bias](https://gitlab.com/labsysmed/dissecting-bias)
+- Lazer, D., Kennedy, R., King, G. and Vespignani, A. (2014). The parable of Google Flu: traps in big data analysis. *Science* 343(6176), 1203--1205. [doi:10.1126/science.1248506](https://doi.org/10.1126/science.1248506)
 :::
 
-## References (2 of 2) {.inverse minutes="0"}
+## References (2 of 3) {.inverse minutes="0"}
 
 ::: {.notes}
 Skip if behind.
 :::
 
-::: {style="font-size: 0.74em"}
+::: {style="font-size: 0.68em"}
+- Nastl, V. Y. and Hardt, M. (2024). Do causal predictors generalize better to new domains? *Advances in Neural Information Processing Systems* 37, 31202--31315. [doi:10.52202/079017-0983](https://doi.org/10.52202/079017-0983)
+- Obermeyer, Z., Powers, B., Vogeli, C. and Mullainathan, S. (2019). Dissecting racial bias in an algorithm used to manage the health of populations. *Science* 366(6464), 447--453. [doi:10.1126/science.aax2342](https://doi.org/10.1126/science.aax2342). Synthetic data and code: [gitlab.com/labsysmed/dissecting-bias](https://gitlab.com/labsysmed/dissecting-bias)
 - Recht, B., Roelofs, R., Schmidt, L. and Shankar, V. (2019). Do ImageNet classifiers generalize to ImageNet? *Proceedings of the 36th International Conference on Machine Learning*, PMLR 97, 5389--5400. [proceedings.mlr.press/v97/recht19a.html](https://proceedings.mlr.press/v97/recht19a.html)
 - Rodu, J. and Baiocchi, M. (2023). When black box algorithms are (not) appropriate: a principled prediction-problem ontology. *Observational Studies* 9(2), 79--101. [doi:10.1353/obs.2023.0018](https://doi.org/10.1353/obs.2023.0018). Sections as numbered in [arXiv:2001.07648v4](https://arxiv.org/abs/2001.07648v4).
 - Roelofs, R., Shankar, V., Recht, B., Fridovich-Keil, S., Hardt, M., Miller, J. and Schmidt, L. (2019). A meta-analysis of overfitting in machine learning. *Advances in Neural Information Processing Systems* 32. [NeurIPS proceedings](https://papers.nips.cc/paper/9117-a-meta-analysis-of-overfitting-in-machine-learning)
+:::
+
+## References (3 of 3) {.inverse minutes="0"}
+
+::: {.notes}
+Skip if behind.
+:::
+
+::: {style="font-size: 0.68em"}
 - Salganik, M. J. et al. (2020). Measuring the predictability of life outcomes with a scientific mass collaboration. *Proceedings of the National Academy of Sciences* 117(15), 8398--8403. [doi:10.1073/pnas.1915006117](https://doi.org/10.1073/pnas.1915006117)
 - Wang, A., Kapoor, S., Barocas, S. and Narayanan, A. (2024). Against predictive optimization: on the legitimacy of decision-making algorithms that optimize predictive accuracy. *ACM Journal on Responsible Computing* 1(1), 1--45. [doi:10.1145/3636509](https://doi.org/10.1145/3636509). Sections as numbered in the draft of 16 February 2023.
+- Zech, J. R., Badgeley, M. A., Liu, M., Costa, A. B., Titano, J. J. and Oermann, E. K. (2018). Variable generalization performance of a deep learning model to detect pneumonia in chest radiographs: a cross-sectional study. *PLOS Medicine* 15(11), e1002683. [doi:10.1371/journal.pmed.1002683](https://doi.org/10.1371/journal.pmed.1002683)
 :::

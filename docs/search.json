@@ -133,6 +133,20 @@
     "text": "In distribution and out of distribution\n\nFit to 142 countries in 2002, tested on the same countries in 1997: has it predicted anything new?\n\nBuilt from the patients kept back: a sicker population (kept with a probability rising with last year’s chronic conditions), and one with high cost twice as common (every high-cost patient kept, a third of the others)\n\n\n\n\n\nModel\nTuning rows\nSicker population\nHigh cost twice as common\n\n\n\n\nboosted trees\n0.147\n0.164\n0.235\n\n\nlasso\n0.149\n0.165\n0.244\n\n\nforest\n0.150\n0.165\n0.255\n\n\ntree\n0.160\n0.178\n0.261\n\n\nbaseline\n0.185\n0.212\n0.305"
   },
   {
+    "objectID": "weeks/10-deployment/slides/10-1-evaluation.html#kinds-of-shift",
+    "href": "weeks/10-deployment/slides/10-1-evaluation.html#kinds-of-shift",
+    "title": "Machine learning",
+    "section": "Kinds of shift",
+    "text": "Kinds of shift\n\n\n\n\n\n\n\n\n\nCovariate shift: new inputs, the same curve. Label shift: the curve moves by a constant in log-odds. Otherwise the curve itself changes"
+  },
+  {
+    "objectID": "weeks/10-deployment/slides/10-1-evaluation.html#shift-in-deployed-systems",
+    "href": "weeks/10-deployment/slides/10-1-evaluation.html#shift-in-deployed-systems",
+    "title": "Machine learning",
+    "section": "Shift in deployed systems",
+    "text": "Shift in deployed systems\n\n\n\n\n\n\n\n\nSystem\nWhat moved\nWhat happened\n\n\n\n\nPneumonia detector for chest X-rays (Zech et al. 2018)\nthe hospital: the network could tell which hospital an image came from, and pneumonia was far more common at one (34%)\nin 3 of 5 comparisons, worse at hospitals it was not trained at\n\n\nPre-trial risk tool, PSA, trained on 1.5 million cases from 300 US jurisdictions (Wang et al. 2024)\nthe base rate: violent recidivism more than 10 times rarer in some jurisdictions\nrisk thresholds miscalibrated, so more people detained\n\n\nEpic sepsis model at the University of Michigan hospital (Finlayson et al. 2021)\n\\(p(y \\mid x)\\): with COVID-19, fever said less about bacterial sepsis\nspurious alerts; switched off in April 2020\n\n\nGoogle Flu Trends (Lazer et al. 2014)\n\\(p(y \\mid x)\\): Google changed its search engine, which may have changed what people searched for\nFebruary 2013: more than double the CDC’s share of doctor visits for flu"
+  },
+  {
     "objectID": "weeks/10-deployment/slides/10-1-evaluation.html#covariate-shift",
     "href": "weeks/10-deployment/slides/10-1-evaluation.html#covariate-shift",
     "title": "Machine learning",
@@ -217,6 +231,13 @@
     "text": "Outcome reasoning and model reasoning\nRodu and Baiocchi (2023): a competition justifies “Algorithm A performs better than Algorithm B”, not deployment\n\n\nTwo ways to trust a prediction:\n\noutcome reasoning: measured performance\nmodel reasoning: the model’s structure, checked against what we know\n\nOnly the second can be argued before use\n\nOutcome reasoning is enough only if:\n\nmeasurement: future outcomes can be scored\nadaptability: the model can be updated in time\nresilience: accumulated errors are tolerable\nagnosis: conflict with beliefs is tolerable\n\n\nEach depends on who is asking, the stakeholders"
   },
   {
+    "objectID": "weeks/10-deployment/slides/10-1-evaluation.html#maras-case-by-case",
+    "href": "weeks/10-deployment/slides/10-1-evaluation.html#maras-case-by-case",
+    "title": "Machine learning",
+    "section": "MARA(s), case by case",
+    "text": "MARA(s), case by case\n\nDefendants with a risk score above a threshold are held in jail before trial. Which of the four conditions fail, and for whom?\n\n\n\n\n\n\n\n\n\n\n\n\n\nCase (Rodu and Baiocchi, section 3)\nMeasurement\nAdaptability\nResilience\nAgnosis\n\n\n\n\nRecommending products\n✓\n✓\n✓\n✓\n\n\nHigh-frequency trading, judged by the value of the holdings\n✓\n✓\n✓\n✓\n\n\nTrading for a family that checks it against its beliefs\n✓\n✓\n✓\n✗\n\n\nTriage of mild symptoms, for the administrator\n✓\n✓\n✓\n✓\n\n\nThe same triage, for one patient whose diagnosis it replaces\n✗\n✗\n\n\n\n\nDetention by risk score: no outcome for those detained\n✗\n\n✗\n✗\n\n\n\nRandomizing restores measurement: show each ad with probability strictly between 0 and 1 (section 3.5), as in inverse propensity weighting"
+  },
+  {
     "objectID": "weeks/10-deployment/slides/10-1-evaluation.html#the-winner-deployed",
     "href": "weeks/10-deployment/slides/10-1-evaluation.html#the-winner-deployed",
     "title": "Machine learning",
@@ -245,11 +266,18 @@
     "text": "Should this be predicted at all?\n\nFor which of these tasks would a model with a better score make things better?\n\nwhich patients will cost the most next year, to offer them extra care\nwhich defendants will be re-arrested before trial, to decide who is released\nwhich applicants will stay in a job for two years, to decide who is hired\nwhich drivers will claim on their insurance, to set the price they pay"
   },
   {
+    "objectID": "weeks/10-deployment/slides/10-1-evaluation.html#predictive-optimization-defined",
+    "href": "weeks/10-deployment/slides/10-1-evaluation.html#predictive-optimization-defined",
+    "title": "Machine learning",
+    "section": "Predictive optimization, defined",
+    "text": "Predictive optimization, defined\nWang et al. (2024): predictive optimization is machine learning that predicts individuals’ future outcomes, used to make decisions about them\n\n\n\n\n\n\n\n\n\n\nSystem\nUses machine learning\nDecides about individuals\nPredicts their future\nPredictive optimization\n\n\n\n\nPredPol: where to send police\n✓\n✗ places\n✓\n✗\n\n\nIndiana welfare eligibility\n✗ hand-coded rules\n✓\n✗\n✗\n\n\nTOEFL essay grading\n✓\n✓\n✗ past graders’ marks\n✗\n\n\nGoogle Maps arrival times\n✓\n✗\n✓ route times\n✗\n\n\nCOMPAS pre-trial risk\n✓\n✓\n✓\n✓\n\n\n\nThe cost score that chooses patients for extra care is predictive optimization"
+  },
+  {
     "objectID": "weeks/10-deployment/slides/10-1-evaluation.html#limits-of-predictive-optimization",
     "href": "weeks/10-deployment/slides/10-1-evaluation.html#limits-of-predictive-optimization",
     "title": "Machine learning",
     "section": "Limits of predictive optimization",
-    "text": "Limits of predictive optimization\nThe case for prediction: consistent, efficient decisions with a stated target, often more accurate than unaided judgment (Wang et al. 2024). What a score does not answer:\n\nActing on it: does acting on the prediction help? A decision can change the outcome it was predicted from\nThe target: is it what we care about? Re-arrest is not offending, and cost is not need\nPredictability: in a mass competition on life outcomes, 160 teams’ best predictions were only slightly better than a simple benchmark (Salganik et al. 2020)\nContesting: can the person decided about get an explanation, their data, and a way to correct the decision?\n\nSome predictions are objected to even when they are accurate: pricing car insurance by credit score holds people accountable for things that are not their fault (Kiviat 2019)"
+    "text": "Limits of predictive optimization\nWang et al. (2024): six of their seven objections, each with a deployed case\n\n\n\n\n\n\n\n\nObjection\nTheir case\n\n\n\n\nActing changes the outcome\nhigher bail for those predicted to reoffend can itself raise reoffending\n\n\nTarget is not construct\nre-arrest depends on where police look; cost is not need\n\n\nDistribution shift\nthe PSA tool, in jurisdictions with far lower base rates\n\n\nLimits to prediction\na sepsis model sold at AUC 0.76 to 0.83 scored 0.63 outside; Fragile Families Challenge: the best of 160 teams’ predictions of children’s outcomes only slightly beat a simple benchmark (Salganik et al. 2020)\n\n\nContestability\nDutch childcare benefits: tens of thousands of parents wrongly accused of fraud\n\n\nStrategic behavior\ndefendants can adapt their answers to COMPAS’s questions\n\n\n\n\nAccurate and still objected to: pricing car insurance by credit score holds people accountable for what is not their fault (Kiviat 2019)"
   },
   {
     "objectID": "weeks/10-deployment/slides/10-1-evaluation.html#more-warnings-for-data-about-humans",
@@ -287,18 +315,25 @@
     "text": "Course survey\nA few minutes for the course survey, now"
   },
   {
-    "objectID": "weeks/10-deployment/slides/10-1-evaluation.html#references-1-of-2",
-    "href": "weeks/10-deployment/slides/10-1-evaluation.html#references-1-of-2",
+    "objectID": "weeks/10-deployment/slides/10-1-evaluation.html#references-1-of-3",
+    "href": "weeks/10-deployment/slides/10-1-evaluation.html#references-1-of-3",
     "title": "Machine learning",
-    "section": "References (1 of 2)",
-    "text": "References (1 of 2)\n\n\nDonoho, D. (2017). 50 years of data science. Journal of Computational and Graphical Statistics 26(4), 745–766. doi:10.1080/10618600.2017.1384734. Section 6, read in the version of 18 September 2015.\nFeynman, R. P., Leighton, R. B. and Sands, M. (1963). The Feynman Lectures on Physics, vol. I, chapter 26, Table 26-1 and section 26-3. feynmanlectures.caltech.edu/I_26.html\nFeynman, R. P. (1974). Cargo cult science. Engineering and Science 37(7), 10–13.\nHoeffding, W. (1963). Probability inequalities for sums of bounded random variables. Journal of the American Statistical Association 58(301), 13–30. doi:10.1080/01621459.1963.10500830\nKiviat, B. (2019). The moral limits of predictive practices: the case of credit-based insurance scores. American Sociological Review 84(6), 1134–1158. doi:10.1177/0003122419884917\nNastl, V. Y. and Hardt, M. (2024). Do causal predictors generalize better to new domains? Advances in Neural Information Processing Systems 37, 31202–31315. doi:10.52202/079017-0983\nObermeyer, Z., Powers, B., Vogeli, C. and Mullainathan, S. (2019). Dissecting racial bias in an algorithm used to manage the health of populations. Science 366(6464), 447–453. doi:10.1126/science.aax2342. Synthetic data and code: gitlab.com/labsysmed/dissecting-bias"
+    "section": "References (1 of 3)",
+    "text": "References (1 of 3)\n\n\nDonoho, D. (2017). 50 years of data science. Journal of Computational and Graphical Statistics 26(4), 745–766. doi:10.1080/10618600.2017.1384734. Section 6, read in the version of 18 September 2015.\nFeynman, R. P. (1974). Cargo cult science. Engineering and Science 37(7), 10–13.\nFeynman, R. P., Leighton, R. B. and Sands, M. (1963). The Feynman Lectures on Physics, vol. I, chapter 26, Table 26-1 and section 26-3. feynmanlectures.caltech.edu/I_26.html\nFinlayson, S. G., Subbaswamy, A., Singh, K., Bowers, J., Kupke, A., Zittrain, J., Kohane, I. S. and Saria, S. (2021). The clinician and dataset shift in artificial intelligence. New England Journal of Medicine 385(3), 283–286. doi:10.1056/NEJMc2104626\nHoeffding, W. (1963). Probability inequalities for sums of bounded random variables. Journal of the American Statistical Association 58(301), 13–30. doi:10.1080/01621459.1963.10500830\nKiviat, B. (2019). The moral limits of predictive practices: the case of credit-based insurance scores. American Sociological Review 84(6), 1134–1158. doi:10.1177/0003122419884917\nLazer, D., Kennedy, R., King, G. and Vespignani, A. (2014). The parable of Google Flu: traps in big data analysis. Science 343(6176), 1203–1205. doi:10.1126/science.1248506"
   },
   {
-    "objectID": "weeks/10-deployment/slides/10-1-evaluation.html#references-2-of-2",
-    "href": "weeks/10-deployment/slides/10-1-evaluation.html#references-2-of-2",
+    "objectID": "weeks/10-deployment/slides/10-1-evaluation.html#references-2-of-3",
+    "href": "weeks/10-deployment/slides/10-1-evaluation.html#references-2-of-3",
     "title": "Machine learning",
-    "section": "References (2 of 2)",
-    "text": "References (2 of 2)\n\n\nRecht, B., Roelofs, R., Schmidt, L. and Shankar, V. (2019). Do ImageNet classifiers generalize to ImageNet? Proceedings of the 36th International Conference on Machine Learning, PMLR 97, 5389–5400. proceedings.mlr.press/v97/recht19a.html\nRodu, J. and Baiocchi, M. (2023). When black box algorithms are (not) appropriate: a principled prediction-problem ontology. Observational Studies 9(2), 79–101. doi:10.1353/obs.2023.0018. Sections as numbered in arXiv:2001.07648v4.\nRoelofs, R., Shankar, V., Recht, B., Fridovich-Keil, S., Hardt, M., Miller, J. and Schmidt, L. (2019). A meta-analysis of overfitting in machine learning. Advances in Neural Information Processing Systems 32. NeurIPS proceedings\nSalganik, M. J. et al. (2020). Measuring the predictability of life outcomes with a scientific mass collaboration. Proceedings of the National Academy of Sciences 117(15), 8398–8403. doi:10.1073/pnas.1915006117\nWang, A., Kapoor, S., Barocas, S. and Narayanan, A. (2024). Against predictive optimization: on the legitimacy of decision-making algorithms that optimize predictive accuracy. ACM Journal on Responsible Computing 1(1), 1–45. doi:10.1145/3636509. Sections as numbered in the draft of 16 February 2023."
+    "section": "References (2 of 3)",
+    "text": "References (2 of 3)\n\n\nNastl, V. Y. and Hardt, M. (2024). Do causal predictors generalize better to new domains? Advances in Neural Information Processing Systems 37, 31202–31315. doi:10.52202/079017-0983\nObermeyer, Z., Powers, B., Vogeli, C. and Mullainathan, S. (2019). Dissecting racial bias in an algorithm used to manage the health of populations. Science 366(6464), 447–453. doi:10.1126/science.aax2342. Synthetic data and code: gitlab.com/labsysmed/dissecting-bias\nRecht, B., Roelofs, R., Schmidt, L. and Shankar, V. (2019). Do ImageNet classifiers generalize to ImageNet? Proceedings of the 36th International Conference on Machine Learning, PMLR 97, 5389–5400. proceedings.mlr.press/v97/recht19a.html\nRodu, J. and Baiocchi, M. (2023). When black box algorithms are (not) appropriate: a principled prediction-problem ontology. Observational Studies 9(2), 79–101. doi:10.1353/obs.2023.0018. Sections as numbered in arXiv:2001.07648v4.\nRoelofs, R., Shankar, V., Recht, B., Fridovich-Keil, S., Hardt, M., Miller, J. and Schmidt, L. (2019). A meta-analysis of overfitting in machine learning. Advances in Neural Information Processing Systems 32. NeurIPS proceedings"
+  },
+  {
+    "objectID": "weeks/10-deployment/slides/10-1-evaluation.html#references-3-of-3",
+    "href": "weeks/10-deployment/slides/10-1-evaluation.html#references-3-of-3",
+    "title": "Machine learning",
+    "section": "References (3 of 3)",
+    "text": "References (3 of 3)\n\n\nSalganik, M. J. et al. (2020). Measuring the predictability of life outcomes with a scientific mass collaboration. Proceedings of the National Academy of Sciences 117(15), 8398–8403. doi:10.1073/pnas.1915006117\nWang, A., Kapoor, S., Barocas, S. and Narayanan, A. (2024). Against predictive optimization: on the legitimacy of decision-making algorithms that optimize predictive accuracy. ACM Journal on Responsible Computing 1(1), 1–45. doi:10.1145/3636509. Sections as numbered in the draft of 16 February 2023.\nZech, J. R., Badgeley, M. A., Liu, M., Costa, A. B., Titano, J. J. and Oermann, E. K. (2018). Variable generalization performance of a deep learning model to detect pneumonia in chest radiographs: a cross-sectional study. PLOS Medicine 15(11), e1002683. doi:10.1371/journal.pmed.1002683"
   },
   {
     "objectID": "weeks/09-uncert-interp/notebooks/notebook9.html",
