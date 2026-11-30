@@ -134,30 +134,27 @@
 <section id="title-slide" class="center">
   <h1 class="title">Machine learning</h1>
   <p class="subtitle">Week 10: deployment and evaluation</p>
-  <div class="ask title-question">A model wins a prediction competition. What has it shown, and what has it not?</div>
+  <div class="ask title-question">A model wins a prediction competition. So what?</div>
 </section>
 <section id="where-we-left-off" class="slide level2" data-minutes="3">
 <h2>Where we left off</h2>
-<div class="retrieval">
-<p>Prediction competition: curated data, the same for every competitor; a task; an agreed score; an evaluation dataset the competitors cannot see. Winning model chosen by best score</p>
-</div>
-<p>The Netflix prize went to a blend that was never put into production</p>
+<p>The Netflix prize ($1,000,000) went to a model that was never deployed</p>
 <div class="leave">
 <p>Winning a competition is not always useful</p>
 </div>
-<p>Today, what a winning score does and does not tell us:</p>
+<p>Today, what a winning score means:</p>
 <ul>
-<li>how variable the leaderboard is</li>
-<li>what happens when the data the model meets are not like the data it was scored on</li>
-<li>what the score leaves out</li>
+<li>Variability in winning scores</li>
+<li>Distribution shift in test data</li>
+<li>Limits of prediction</li>
 </ul>
 </section>
 <section id="section" class="slide level2 inverse">
 <h2></h2>
 <h3 id="evaluation-distribution-shift-and-deployment">Evaluation, distribution shift, and deployment</h3>
 <p>Part 1: the leaderboard</p>
-<p>Part 2: when the data move</p>
-<p>Part 3: scores and decisions</p>
+<p>Part 2: when test data shifts</p>
+<p>Part 3: prediction vs action</p>
 </section>
 <section id="section-1" class="slide level2 inverse center">
 <h2></h2>
@@ -165,11 +162,11 @@
 </section>
 <section id="data-patients-of-a-health-system" class="slide level2" data-minutes="2">
 <h2>Data: patients of a health system</h2>
-<p>Obermeyer et al.&nbsp;(2019) studied a commercial algorithm that a US health system used to predict patients’ costs, and released <strong>synthetic</strong> rows that mimic their data: 48,784 patient-years (5,582 Black, 43,202 White)</p>
+<p>Obermeyer et al.&nbsp;(2019) studied a commercial algorithm that a US health system used to predict patients’ costs, and released synthetic rows that mimic their data: 48,784 patient-years (5,582 Black, 43,202 White)</p>
 <ul>
-<li><strong>Inputs</strong>, from the year before: age band, sex, 34 chronic conditions, 13 kinds of cost, 94 test results and medications (149 columns)</li>
+<li><strong>Inputs</strong>, from the year before: age band, sex, 33 chronic conditions and their count, 13 kinds of cost, 94 test results and medications (149 columns)</li>
 <li><strong>Outcomes</strong>, the year after: cost, number of active chronic conditions, test results</li>
-<li><strong>Task</strong>: predict whether next year’s cost will be in the <strong>top quarter</strong> (above $6,800 on the training rows), as a probability <span class="math inline">\(\hat p(x)\)</span></li>
+<li><strong>Task</strong>: predict whether next year’s cost will be in the top quarter (above $6,800 on the training rows), as a probability <span class="math inline">\(\hat p(x)\)</span></li>
 <li><strong>Score</strong>: the <strong>Brier score</strong>, squared error for a probability, <span class="math inline">\(\ell(y, \hat p) = (y - \hat p)^2\)</span>, between 0 and 1</li>
 </ul>
 <p>Split once at random: 16,000 training, 8,000 tuning, 12,000 test, 12,784 kept back for later</p>
@@ -185,26 +182,11 @@
 </div>
 </div>
 </div>
-<p>The four models with any structure are within 0.014 of each other, and every bar is about 0.010 wide</p>
-</section>
-<section id="can-the-same-rows-separate-two-models" class="slide level2" data-minutes="3">
-<h2>Can the same rows separate two models?</h2>
-<div class="ask">
-<p>The two leaders’ bars overlap. Their scores come from the same 8,000 patients. Can those patients still tell the two models apart?</p>
-</div>
-<div class="fragment">
-<p>Score each patient twice and take the difference, <span class="math inline">\(\Delta_j = \ell\big(y_j, \hat p_A(x_j)\big) - \ell\big(y_j, \hat p_B(x_j)\big)\)</span></p>
-<ul>
-<li>The difference of the two scores is <span class="math inline">\(\bar\Delta\)</span>, with standard error <span class="math inline">\(\mathrm{sd}(\Delta)/\sqrt m\)</span></li>
-<li><span class="math inline">\(\mathrm{Var}(\ell_A - \ell_B) = \mathrm{Var}(\ell_A) + \mathrm{Var}(\ell_B) - 2\,\mathrm{Cov}(\ell_A, \ell_B)\)</span>: the models err on mostly the same patients, so the covariance is large</li>
-</ul>
-<p>boosted trees minus lasso: <span class="math inline">\(\bar\Delta = -0.0021\)</span>, standard error 0.0008, against 0.0025 for one score alone</p>
-<p>The pair to compare on the test rows: <strong>boosted trees against lasso</strong>, chosen now</p>
-</div>
+<p>Five models are within 0.014 of each other. The teal bars are about 0.010 wide, the pink 0.037</p>
 </section>
 <section id="a-score-and-its-risk" class="slide level2" data-minutes="3">
 <h2>A score and its risk</h2>
-<p>A score is a mean of <span class="math inline">\(m\)</span> losses, <span class="math inline">\(\hat R = \frac1m\sum_j \ell_j\)</span>, with mean <span class="math inline">\(R\)</span>, the risk</p>
+<p>A score is a mean of <span class="math inline">\(m\)</span> independent losses, <span class="math inline">\(\hat R = \frac1m\sum_j \ell_j\)</span>, with mean <span class="math inline">\(R\)</span>, the risk</p>
 <div class="retrieval">
 <p>A loss between 0 and 1 has variance at most <span class="math inline">\(\frac14\)</span>, so <span class="math inline">\(\mathrm{Var}(\hat R) \le \frac{1}{4m}\)</span></p>
 </div>
@@ -221,7 +203,7 @@
 </div>
 </div>
 </div><div class="column" style="width:44%;">
-<p><span class="math inline">\(m = 50\)</span> losses of 0 or 1</p>
+<p><span class="math inline">\(m = 50\)</span> losses of 0 or 1, so <span class="math inline">\(m\hat R\)</span> is binomial: the exact tail is a binomial probability</p>
 <p>The central limit theorem makes the normal shape plausible, but does not control the far tail at a fixed <span class="math inline">\(m\)</span></p>
 </div></div>
 </section>
@@ -232,16 +214,24 @@
 </div>
 <p>Why it holds for every <span class="math inline">\(m\)</span>:</p>
 <ol type="1">
-<li>Markov’s inequality on <span class="math inline">\(e^{\lambda D}\)</span>, <span class="math inline">\(D = \bar Z - \mathbb E\bar Z\)</span>; by independence, <span class="math inline">\(\mathbb E\big[e^{\lambda D}\big]\)</span> is a product of <span class="math inline">\(m\)</span> factors</li>
-<li><strong>Hoeffding’s lemma</strong> (stated): each factor is at most what a normal with variance <span class="math inline">\(\frac14\)</span> would give; then choose <span class="math inline">\(\lambda\)</span></li>
+<li>Markov’s inequality on <span class="math inline">\(e^{\lambda D}\)</span>, <span class="math inline">\(D = \bar Z - \mathbb E\bar Z\)</span>; by independence, <span class="math inline">\(\mathbb E\big[e^{\lambda D}\big]\)</span> is a product of <span class="math inline">\(m\)</span> factors <span class="math inline">\(\mathbb E\big[e^{(\lambda/m)(Z_i - \mathbb E Z_i)}\big]\)</span></li>
+<li><strong>Hoeffding’s lemma</strong> (stated): each factor is at most what a normal with mean 0 and variance <span class="math inline">\(\frac14\)</span> would give, <span class="math inline">\(e^{\lambda^2/(8m^2)}\)</span>; then choose <span class="math inline">\(\lambda\)</span></li>
 </ol>
 <div class="fragment">
-<p><span class="math inline">\(K\)</span> models fixed in advance, by the union bound: every score within <span class="math inline">\(t_K = \sqrt{\log(2K/\delta)/(2m)}\)</span> of its risk, with probability <span class="math inline">\(1 - \delta\)</span>. Here <span class="math inline">\(t_K = 0.018\)</span>: gaps above <span class="math inline">\(2t_K\)</span> are resolved for 1 of the 10 pairs, against a paired standard error of 0.0008</p>
+<p><span class="math inline">\(K\)</span> models fixed in advance, union bound: all within <span class="math inline">\(t_K = \sqrt{\log(2K/\delta)/(2m)}\)</span> of their risks, with probability at least <span class="math inline">\(1 - \delta\)</span>. With <span class="math inline">\(K = 6\)</span>, <span class="math inline">\(m = 8{,}000\)</span>, <span class="math inline">\(\delta = 0.05\)</span>: <span class="math inline">\(t_K = 0.019\)</span>, and only 1 of the 15 pairs differ by more than <span class="math inline">\(2t_K\)</span>: too loose to separate close models</p>
 </div>
 </section>
-<section id="the-test-rows-opened-once" class="slide level2" data-minutes="2">
-<h2>The test rows, opened once</h2>
-<p>Decided before opening: boosted trees against lasso, the paired difference with two standard errors</p>
+<section id="comparing-two-models-on-the-same-rows" class="slide level2" data-minutes="3">
+<h2>Comparing two models on the same rows</h2>
+<div class="ask">
+<p>The leaders’ bars overlap. How would you compare them on these 8,000 patients?</p>
+</div>
+<div class="fragment">
+<p>Pair them: <span class="math inline">\(\Delta_j = \ell\big(y_j, \hat p_A(x_j)\big) - \ell\big(y_j, \hat p_B(x_j)\big)\)</span>, so the difference of scores is <span class="math inline">\(\bar\Delta\)</span>, standard error <span class="math inline">\(\mathrm{sd}(\Delta)/\sqrt m\)</span></p>
+<ul>
+<li><span class="math inline">\(\mathrm{Var}(\ell_A - \ell_B) = \mathrm{Var}(\ell_A) + \mathrm{Var}(\ell_B) - 2\,\mathrm{Cov}(\ell_A, \ell_B)\)</span>: the models err on the same patients</li>
+</ul>
+<p>These rows picked the leaders, so the difference here favors the leader. Fix the pair; score it once on the test rows:</p>
 <div class="cell">
 <div class="cell-output-display">
 <table class="caption-top">
@@ -255,13 +245,13 @@
 </thead>
 <tbody>
 <tr class="odd">
-<td style="text-align: left;">tuning</td>
+<td style="text-align: left;">tuning rows</td>
 <td style="text-align: center;">0.147</td>
 <td style="text-align: center;">0.149</td>
 <td style="text-align: center;">-0.0021 ± 0.0015</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;">test</td>
+<td style="text-align: left;">test rows</td>
 <td style="text-align: center;">0.145</td>
 <td style="text-align: center;">0.147</td>
 <td style="text-align: center;">-0.0023 ± 0.0012</td>
@@ -270,87 +260,184 @@
 </table>
 </div>
 </div>
-<div class="retrieval">
-<p>The selected candidate’s score is biased low: the winner of <span class="math inline">\(K\)</span> noisy scores was partly lucky. A test set scored once, for models fixed before it is opened, has no such bias</p>
-</div>
-<p>The leader scored 0.147 on the tuning rows and 0.145 on the test rows: with <span class="math inline">\(K = 5\)</span> and <span class="math inline">\(m = 8{,}000\)</span>, no sign of the bias</p>
-</section>
-<section id="resampling-the-test-rows" class="slide level2" data-minutes="3">
-<h2>Resampling the test rows</h2>
-<p>A program can enroll only the 3% with the highest scores. Of those 360 test patients, the share with top-quarter cost is 84.7% for boosted trees and 82.5% for lasso</p>
-<div class="ask">
-<p>Which patients are in the top 3% depends on every patient’s score. This number is not an average of per-patient losses. What replaces <span class="math inline">\(\mathrm{sd}/\sqrt m\)</span>?</p>
-</div>
-<div class="fragment">
-<p><strong>Bootstrap the test rows</strong>: draw <span class="math inline">\(m\)</span> rows with replacement, recompute the difference, repeat <span class="math inline">\(B\)</span> times, and read off the spread. Each drawn row keeps both models’ predictions, so the comparison stays paired</p>
-<p>90% bootstrap interval for the difference: -0.6 to 5.3 percentage points, so this number does not separate them. The models are held fixed: the interval says nothing about refitting, and nothing about how the pair was chosen</p>
 </div>
 </section>
-<section id="scores-that-move" class="slide level2" data-minutes="3">
-<h2>Scores that move</h2>
-<p><strong>Adaptive drift</strong> (stated). If the candidates depend on earlier scores on the same rows (tune, look, tune again), the union bound no longer covers them, and the score can be driven away from the risk. A test set scored once, for models fixed before, does not move</p>
-<p>Recht et al.&nbsp;(2019) built new test sets for CIFAR-10 and ImageNet to the original recipe. Accuracy fell for every model, many by about 10 percentage points (the best ImageNet model in their Table 1 from 82.9% to 72.2%), with the order of the models almost unchanged. They split the drop into three gaps:</p>
-<p><span class="math display">\[
-\hat R_{\text{old}} - \hat R_{\text{new}} = \underbrace{\hat R_{\text{old}} - R_{\text{old}}}_{\text{adaptivity}} \;+\; \underbrace{R_{\text{old}} - R_{\text{new}}}_{\text{distribution}} \;+\; \underbrace{R_{\text{new}} - \hat R_{\text{new}}}_{\text{sampling}}
-\]</span></p>
-<p>and found it was mostly the distribution: slightly harder images. On 120 Kaggle competitions, public and private leaderboards agreed closely (Roelofs et al.&nbsp;2019)</p>
-</section>
-<section id="section-2" class="slide level2 inverse center">
-<h2></h2>
-<h3 id="part-2-when-the-data-move">Part 2: when the data move</h3>
-</section>
-<section id="in-distribution-and-out-of-distribution" class="slide level2" data-minutes="3">
-<h2>In distribution and out of distribution</h2>
-<div class="retrieval">
-<p>Fit to 142 countries in 2002, tested on the same countries in 1997: has it predicted anything new?</p>
-</div>
-<p>Built from the patients kept back: a <strong>sicker population</strong> (kept with a probability rising with last year’s chronic conditions), and one with <strong>high cost twice as common</strong> (every high-cost patient kept, a third of the others)</p>
-<div class="cell">
-<div class="cell-output-display">
+<section id="another-method-resampling" class="slide level2 inverse">
+<h2>Another method: resampling</h2>
+<p>A program enrolls the 3% with the highest scores. Who is in the top 3% depends on every patient’s score, so the share below is not a mean of per-patient losses: no <span class="math inline">\(\mathrm{sd}/\sqrt m\)</span></p>
+<p><strong>Bootstrap the test rows</strong>: draw <span class="math inline">\(m\)</span> rows with replacement, recompute, repeat <span class="math inline">\(B = 1000\)</span> times; each row keeps both models’ predictions</p>
 <table class="caption-top">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
 <thead>
 <tr class="header">
-<th style="text-align: left;" data-quarto-table-cell-role="th">Model</th>
-<th style="text-align: center;" data-quarto-table-cell-role="th">Tuning rows</th>
-<th style="text-align: center;" data-quarto-table-cell-role="th">Sicker population</th>
-<th style="text-align: center;" data-quarto-table-cell-role="th">High cost twice as common</th>
+<th>Top 3% of the test rows (360 patients)</th>
+<th style="text-align: center;">boosted trees</th>
+<th style="text-align: center;">lasso</th>
+<th style="text-align: center;">difference</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td style="text-align: left;">boosted trees</td>
-<td style="text-align: center;">0.147</td>
-<td style="text-align: center;">0.164</td>
-<td style="text-align: center;">0.235</td>
+<td>share with top-quarter cost</td>
+<td style="text-align: center;">84.7%</td>
+<td style="text-align: center;">82.5%</td>
+<td style="text-align: center;">2.2 points</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;">lasso</td>
-<td style="text-align: center;">0.149</td>
-<td style="text-align: center;">0.165</td>
-<td style="text-align: center;">0.244</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">forest</td>
-<td style="text-align: center;">0.150</td>
-<td style="text-align: center;">0.165</td>
-<td style="text-align: center;">0.255</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">tree</td>
-<td style="text-align: center;">0.160</td>
-<td style="text-align: center;">0.178</td>
-<td style="text-align: center;">0.261</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">baseline</td>
-<td style="text-align: center;">0.185</td>
-<td style="text-align: center;">0.212</td>
-<td style="text-align: center;">0.305</td>
+<td>90% bootstrap interval</td>
+<td style="text-align: center;"></td>
+<td style="text-align: center;"></td>
+<td style="text-align: center;">-0.6 to 5.3</td>
 </tr>
 </tbody>
 </table>
+<p>The interval contains 0: this number does not separate them</p>
+</section>
+<section id="section-2" class="slide level2 inverse center">
+<h2></h2>
+<h3 id="part-2-when-test-data-shifts">Part 2: when test data shifts</h3>
+</section>
+<section id="cifar-10-collected-again" class="slide level2" data-minutes="2">
+<h2>CIFAR-10, collected again</h2>
+<p>CIFAR-10: small images in ten classes. Recht et al.&nbsp;(2019) collected a new test set by repeating the original procedure</p>
+<div class="columns">
+<div class="column" style="width:64%;">
+<p><img data-src="img/recht_cifar_grids.png" style="width:100.0%"></p>
+</div><div class="column" style="width:36%;">
+<div class="ask">
+<p>One grid is from the original test set, one from the new one. Which is new?</p>
+</div>
+<div class="fragment">
+<p>A is new. Every model trained on CIFAR-10 scored lower on it</p>
+</div>
+</div></div>
+</section>
+<section id="scores-that-move" class="slide level2" data-minutes="3">
+<h2>Scores that move</h2>
+<p><strong>Adaptive drift</strong> (stated). If the candidates depend on earlier scores on the same rows (tune, look, tune again), Hoeffding’s inequality no longer applies: each new model was chosen using those rows, so its losses on them are biased estimates of its risk. A test set scored once, for models fixed before, does not move</p>
+<p>Recht et al.&nbsp;(2019) built new test sets for CIFAR-10 and ImageNet to the original recipe. Accuracy fell for every model, many by about 10 points (the best ImageNet model from 82.9% to 72.2%), with the order of the models almost unchanged. They split the change into three gaps:</p>
+<p><span class="math display">\[
+\hat R_{\text{new}} - \hat R_{\text{old}} = \underbrace{\hat R_{\text{new}} - R_{\text{new}}}_{\text{sampling}} \;+\; \underbrace{R_{\text{new}} - R_{\text{old}}}_{\text{distribution}} \;+\; \underbrace{R_{\text{old}} - \hat R_{\text{old}}}_{\text{adaptivity}}
+\]</span></p>
+<p>and their evidence points to the distribution: slightly harder images</p>
+</section>
+<section id="shift-in-deployment-a-pre-trial-risk-tool" class="slide level2" data-minutes="2">
+<h2>Shift in deployment: a pre-trial risk tool</h2>
+<p>The PSA tool was built on 1.5 million cases from about 300 US jurisdictions. In some places where it is used, violent re-arrest is more than 10 times rarer (Wang et al.&nbsp;2024)</p>
+<p>An illustration with made-up rates: the tool flags 60% of those who will be re-arrested for violence and 10% of the others</p>
+<table class="caption-top">
+<thead>
+<tr class="header">
+<th>Of 1,000 defendants</th>
+<th style="text-align: center;">Base rate 10%</th>
+<th style="text-align: center;">Base rate 1%</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>would be re-arrested for violence</td>
+<td style="text-align: center;">100</td>
+<td style="text-align: center;">10</td>
+</tr>
+<tr class="even">
+<td>flagged and would be re-arrested</td>
+<td style="text-align: center;">60</td>
+<td style="text-align: center;">6</td>
+</tr>
+<tr class="odd">
+<td>flagged and would not</td>
+<td style="text-align: center;">90</td>
+<td style="text-align: center;">99</td>
+</tr>
+<tr class="even">
+<td><strong>share of flagged who would be re-arrested</strong></td>
+<td style="text-align: center;"><strong>40%</strong></td>
+<td style="text-align: center;"><strong>6%</strong></td>
+</tr>
+</tbody>
+</table>
+<p>Same tool, same thresholds. Where the base rate is low, 99 of every 105 people it flags, and a judge may hold in jail before trial, would not have been re-arrested for violence</p>
+</section>
+<section id="shift-in-deployment-a-sepsis-alarm-in-a-pandemic" class="slide level2" data-minutes="2">
+<h2>Shift in deployment: a sepsis alarm in a pandemic</h2>
+<p>The Epic Sepsis Model, in hundreds of US hospitals, alerts clinicians to patients who may be developing sepsis</p>
+<ul>
+<li>At Michigan Medicine before the pandemic, it alerted on 18% of hospitalized patients; clinicians would need to check 8 patients to find one with sepsis, and it did not flag 67% of the patients who had sepsis (Wong et al.&nbsp;2021)</li>
+<li>In spring 2020, COVID-19 changed who was in hospital, and a fever said much less about bacterial sepsis: <span class="math inline">\(p(y \mid x)\)</span> moved. Alerts that pointed to no sepsis multiplied, and in April 2020 the hospital switched the model off (Finlayson et al.&nbsp;2021)</li>
+</ul>
+<p>Each false alert takes a clinician’s time; during a surge, there is less of it. Switching the model off left no automated warning at all</p>
+</section>
+<section id="kinds-of-distribution-shift" class="slide level2" data-minutes="2">
+<h2>Kinds of distribution shift</h2>
+<p>A test set measures performance <strong>in distribution</strong>: new rows from <span class="math inline">\(p_{\text{train}}(x, y)\)</span>. A deployed model meets rows from <span class="math inline">\(p_{\text{test}}(x, y)\)</span>; if it differs, the model is <strong>out of distribution</strong> (OOD)</p>
+<p>Every joint distribution factors two ways: <span class="math inline">\(\quad p(x, y) = p(x)\,p(y \mid x) = p(y)\,p(x \mid y)\)</span></p>
+<table class="caption-top">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th></th>
+<th>Changes</th>
+<th>Stays the same</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Covariate shift</strong></td>
+<td><span class="math inline">\(p(x)\)</span></td>
+<td><span class="math inline">\(p(y \mid x)\)</span></td>
+</tr>
+<tr class="even">
+<td><strong>Label shift</strong></td>
+<td><span class="math inline">\(p(y)\)</span>, and with it <span class="math inline">\(p(x)\)</span> and <span class="math inline">\(p(y \mid x)\)</span></td>
+<td><span class="math inline">\(p(x \mid y)\)</span></td>
+</tr>
+<tr class="odd">
+<td><strong>Other shift</strong></td>
+<td><span class="math inline">\(p(y \mid x)\)</span>, in some other way</td>
+<td>other assumptions needed</td>
+</tr>
+</tbody>
+</table>
+<p>The new test images: a new collection, slightly harder images. The pre-trial tool: label shift. The sepsis alarm: <span class="math inline">\(p(y \mid x)\)</span> moved</p>
+</section>
+<section id="graphs-of-distribution-shift-types" class="slide level2" data-minutes="2">
+<h2>Graphs of distribution shift types</h2>
+<div class="cell">
+<div class="cell-output-display">
+<div>
+<figure>
+<p><img data-src="10-1-evaluation_files/figure-revealjs/shift-kinds-1.png" width="1950"></p>
+</figure>
 </div>
 </div>
+</div>
+</section>
+<section id="two-shifted-populations-of-our-patients" class="slide level2" data-minutes="2">
+<h2>Two shifted populations of our patients</h2>
+<p>From the 12,784 patients kept back, two populations where we know what changed:</p>
+<ul>
+<li><strong>Sicker</strong> (covariate shift): kept with a probability rising with last year’s chronic conditions</li>
+<li><strong>High cost twice as common</strong> (label shift): every high-cost patient, a third of the others</li>
+</ul>
+<div class="cell">
+<div class="cell-output-display">
+<div>
+<figure>
+<p><img data-src="10-1-evaluation_files/figure-revealjs/shift-pictures-1.png" width="1800"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>The winner’s Brier score: 0.147 on the tuning rows, 0.164 sicker, 0.235 with high cost twice as common</p>
 </section>
 <section id="covariate-shift" class="slide level2" data-minutes="4">
 <h2>Covariate shift</h2>
@@ -358,7 +445,7 @@
 <p>The new patients’ costs are not known yet. What is a model’s risk on them?</p>
 </div>
 <div class="fragment">
-<p><span class="math inline">\(p_{\text{test}}\)</span>: where the model will be used. <span class="math inline">\(r(x) = \mathbb E[\ell(Y, f(X)) \mid X = x]\)</span>, <span class="math inline">\(w(x) = p_{\text{test}}(x)/p_{\text{train}}(x)\)</span></p>
+<p><span class="math inline">\(p_{\text{test}}\)</span>: where the model will be used. <span class="math inline">\(r_{\text{test}}(x)\)</span>, <span class="math inline">\(r_{\text{train}}(x)\)</span>: the expected loss <span class="math inline">\(\mathbb E[\ell(Y, f(X)) \mid X = x]\)</span> under each. <span class="math inline">\(w(x) = p_{\text{test}}(x)/p_{\text{train}}(x)\)</span></p>
 <p><span class="math display">\[
 \begin{alignedat}{2}
 R_{\text{test}}(f) &amp;= \mathbb E_{\text{test}}\big[r_{\text{test}}(X)\big] &amp;\quad&amp; \color{gray}\small\text{tower property} \\[2pt]
@@ -377,51 +464,14 @@ R_{\text{test}}(f) &amp;= \mathbb E_{\text{test}}\big[r_{\text{test}}(X)\big] &a
 </section>
 <section id="reweighting-the-tuning-rows" class="slide level2" data-minutes="2">
 <h2>Reweighting the tuning rows</h2>
-<p>The covariate-shift identity on the tuning rows, <span class="math inline">\(\frac1m\sum_j w(x_j)\,\ell_j\)</span>, against the score on the sicker population itself:</p>
+<p>The covariate-shift identity on the tuning rows, <span class="math inline">\(\frac1m\sum_j w(x_j)\,\ell_j\)</span>, estimates the score on the sicker population:</p>
 <div class="cell">
 <div class="cell-output-display">
-<table class="caption-top">
-<thead>
-<tr class="header">
-<th style="text-align: left;" data-quarto-table-cell-role="th">Model</th>
-<th style="text-align: center;" data-quarto-table-cell-role="th">Tuning rows</th>
-<th style="text-align: center;" data-quarto-table-cell-role="th">Reweighted tuning rows</th>
-<th style="text-align: center;" data-quarto-table-cell-role="th">Sicker population</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td style="text-align: left;">boosted trees</td>
-<td style="text-align: center;">0.147</td>
-<td style="text-align: center;">0.163</td>
-<td style="text-align: center;">0.164</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">lasso</td>
-<td style="text-align: center;">0.149</td>
-<td style="text-align: center;">0.164</td>
-<td style="text-align: center;">0.165</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">forest</td>
-<td style="text-align: center;">0.150</td>
-<td style="text-align: center;">0.166</td>
-<td style="text-align: center;">0.165</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">tree</td>
-<td style="text-align: center;">0.160</td>
-<td style="text-align: center;">0.182</td>
-<td style="text-align: center;">0.178</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">baseline</td>
-<td style="text-align: center;">0.185</td>
-<td style="text-align: center;">0.219</td>
-<td style="text-align: center;">0.212</td>
-</tr>
-</tbody>
-</table>
+<div>
+<figure>
+<p><img data-src="10-1-evaluation_files/figure-revealjs/reweight-dots-1.png" width="1650"></p>
+</figure>
+</div>
 </div>
 </div>
 <p>The weights are needed to evaluate a fixed model’s risk on the new population. Whether to fit with them is a separate question</p>
@@ -429,7 +479,7 @@ R_{\text{test}}(f) &amp;= \mathbb E_{\text{test}}\big[r_{\text{test}}(X)\big] &a
 </section>
 <section id="label-shift" class="slide level2" data-minutes="3">
 <h2>Label shift</h2>
-<p>If <span class="math inline">\(p(x \mid y)\)</span> is unchanged and the share with <span class="math inline">\(Y = 1\)</span> moves from <span class="math inline">\(q_{\text{train}}\)</span> to <span class="math inline">\(q_{\text{test}}\)</span>, Bayes’ rule in odds changes only the last factor:</p>
+<p>Write <span class="math inline">\(q = P(Y = 1)\)</span>: <span class="math inline">\(q_{\text{train}}\)</span> in training, <span class="math inline">\(q_{\text{test}}\)</span> in deployment. If <span class="math inline">\(p(x \mid y)\)</span> is unchanged, Bayes’ rule in odds changes only the last factor:</p>
 <p><span class="math display">\[
 \begin{aligned}
 \frac{P(Y = 1 \mid X = x)}{P(Y = 0 \mid X = x)} &amp;= \frac{p(x \mid 1)}{p(x \mid 0)} \cdot \frac{q}{1 - q} \\[4pt]
@@ -452,52 +502,295 @@ R_{\text{test}}(f) &amp;= \mathbb E_{\text{test}}\big[r_{\text{test}}(X)\big] &a
 </div>
 </div>
 </div>
+<div style="font-size: 0.72em">
 <table class="caption-top">
 <colgroup>
-<col style="width: 33%">
-<col style="width: 33%">
-<col style="width: 33%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
 </colgroup>
 <thead>
 <tr class="header">
 <th></th>
-<th>Covariate shift, <span class="math inline">\(p(y \mid x)\)</span> fixed</th>
-<th>Label shift, <span class="math inline">\(p(x \mid y)\)</span> fixed</th>
+<th>Covariate shift</th>
+<th>Label shift</th>
+<th>Other shift</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td>Risk</td>
-<td>changes; estimate it by reweighting with <span class="math inline">\(w(x)\)</span></td>
+<td>changes; reweight with <span class="math inline">\(w(x)\)</span></td>
 <td>changes</td>
+<td>changes; old rows cannot estimate it</td>
 </tr>
 <tr class="even">
 <td>Calibration</td>
-<td>kept by a correct model of <span class="math inline">\(p(y \mid x)\)</span>, not always by others</td>
+<td>kept if the model is <span class="math inline">\(p(y \mid x)\)</span></td>
 <td>lost; move the intercept</td>
+<td>lost; no fix from old rows</td>
 </tr>
 <tr class="odd">
 <td>Ranking by score (AUC)</td>
 <td>can change with the mix of patients</td>
 <td>kept</td>
+<td>can change</td>
+</tr>
+<tr class="even">
+<td>Split conformal coverage</td>
+<td>not guaranteed</td>
+<td>not guaranteed</td>
+<td>not guaranteed</td>
+</tr>
+<tr class="odd">
+<td>Quantile regression interval coverage</td>
+<td>kept if the quantile model is correct</td>
+<td>lost</td>
+<td>lost</td>
+</tr>
+<tr class="even">
+<td>Variable importance</td>
+<td>can change: it depends on the mix of inputs</td>
+<td>can change</td>
+<td>can change</td>
 </tr>
 </tbody>
 </table>
+</div>
 </section>
 <section id="when-the-function-itself-has-moved" class="slide level2 inverse">
 <h2>When the function itself has moved</h2>
-<p>If <span class="math inline">\(p(y \mid x)\)</span> changes (a new payment rule, a new treatment, a change in who gets care), neither fix applies: the old rows contain no information about the new relation, and only new outcomes reveal it</p>
-<p>Deploying a model can be what moves it: a program that enrolls the predicted high-cost patients changes their costs, and next year’s training rows record a world the model helped make</p>
+<p>Label shift changes <span class="math inline">\(p(y \mid x)\)</span> by a factor we can compute once <span class="math inline">\(q_{\text{test}}\)</span> is known. If <span class="math inline">\(p(y \mid x)\)</span> changes in any other way (a new payment rule, a new treatment, a change in who gets care), the old rows alone do not identify the new risk: only new outcomes reveal it</p>
+<p>Deploying a model can be what moves it (<a href="https://proceedings.mlr.press/v119/perdomo20a.html">performative prediction</a>, Perdomo et al.&nbsp;2020): a program that enrolls the predicted high-cost patients changes their costs, and next year’s training rows record a world the model helped make</p>
 </section>
 <section id="causes-and-effects-as-inputs" class="slide level2 inverse">
 <h2>Causes and effects as inputs</h2>
-<p>Theory: the distribution of <span class="math inline">\(Y\)</span> given all its causes is unchanged by interventions that leave <span class="math inline">\(Y\)</span>’s own mechanism alone, so a model on the causes should travel</p>
-<p>Nastl and Hardt (2024), 16 tabular tasks with several domains each (income by region, voting by region, hospital mortality by insurance type, …): models on all features beat models on causal features <strong>in</strong> and <strong>out</strong> of domain in every task. Their advice: approximate the best predictor on all the features available</p>
-<p>The invariance holds for the true conditional distribution, not for the risk of a model fitted to a few features</p>
+<div style="font-size: 0.9em">
+<p><strong>Causal features</strong>: the variables that directly cause <span class="math inline">\(Y\)</span>. Theory: if a new domain changes the inputs but not the way <span class="math inline">\(Y\)</span> is produced from its causes, then <span class="math inline">\(P(Y \mid \text{all causes})\)</span> is the same in both domains, so a predictor of <span class="math inline">\(Y\)</span> from all its causes keeps its accuracy in the new domain</p>
+<p>Nastl and Hardt (2024): 16 tabular prediction tasks, each with data from several domains (income in different US regions, hospital mortality by type of insurance, …). In every task, models using all available features were more accurate than models using only causal features, both in the training domain and in new domains</p>
+<p>Their limitations: which features are causal is a judgment; the data may not contain all the causes; tabular data only</p>
+<p>Why the two agree: the theory needs <em>all</em> the causes, measured. With only some of them, <span class="math inline">\(P(Y \mid \text{those features})\)</span> averages over the missing causes, and that average changes when their distribution changes. Extra features, causes or not, can stand in for missing causes</p>
+</div>
 </section>
 <section id="section-3" class="slide level2 inverse center">
 <h2></h2>
-<h3 id="part-3-scores-and-decisions">Part 3: scores and decisions</h3>
+<h3 id="part-3-prediction-vs-action">Part 3: prediction vs action</h3>
+</section>
+<section id="outcome-reasoning-and-model-reasoning" class="slide level2" data-minutes="3">
+<h2>Outcome reasoning and model reasoning</h2>
+<p>Rodu and Baiocchi (2023): a competition justifies “Algorithm A performs better than Algorithm B”, <strong>not deployment</strong></p>
+<div class="columns">
+<div class="column" style="width:50%;">
+<p>Two ways to trust a prediction:</p>
+<ul>
+<li><strong>outcome reasoning</strong>: measured performance</li>
+<li><strong>model reasoning</strong>: model structure fits with domain knowledge</li>
+</ul>
+<p>Only the second can be argued before use</p>
+</div><div class="column" style="width:50%;">
+<p>Outcome reasoning is enough only if:</p>
+<ul>
+<li><strong>measurement</strong>: future outcomes can be scored</li>
+<li><strong>adaptability</strong>: the model can be updated in time</li>
+<li><strong>resilience</strong>: accumulated errors are tolerable</li>
+<li><strong>agnosis</strong>: conflict with beliefs is tolerable</li>
+</ul>
+</div></div>
+<p>Each depends on which stakeholders are asking</p>
+</section>
+<section id="maras-measurement" class="slide level2" data-minutes="2">
+<h2>MARA(s): measurement</h2>
+<p><strong>Measurement</strong>: the outcomes of the predictions in use can be observed and scored</p>
+<div class="columns">
+<div class="column" style="width:50%;">
+<p>Holds</p>
+<ul>
+<li>Recommending products: each recommendation is accepted, rated, or ignored, and that is recorded</li>
+<li>High-frequency trading: the firm sees whether its holdings gain value</li>
+</ul>
+</div><div class="column" style="width:50%;">
+<p>Fails</p>
+<ul>
+<li>Detention by risk score: those held have no outcome to observe</li>
+<li>Triage that replaces a diagnosis: the diagnosis that would check it is never made</li>
+</ul>
+</div></div>
+</section>
+<section id="maras-adaptability" class="slide level2" data-minutes="2">
+<h2>MARA(s): adaptability</h2>
+<p><strong>Adaptability</strong>: the model can be updated faster than the problem changes, and using it does not change what it predicts</p>
+<div class="columns">
+<div class="column" style="width:50%;">
+<p>Holds</p>
+<ul>
+<li>Recommending products: retrained as tastes change, one more recommendation at a time</li>
+<li>High-frequency trading: updated as the market moves</li>
+</ul>
+</div><div class="column" style="width:50%;">
+<p>Fails</p>
+<ul>
+<li>Triage, for the patient: one prediction, one patient; no chance to update for them</li>
+<li>The cost score: enrolling the predicted high-cost patients in extra care changes their costs</li>
+</ul>
+</div></div>
+</section>
+<section id="maras-resilience" class="slide level2" data-minutes="2">
+<h2>MARA(s): resilience</h2>
+<p><strong>Resilience</strong>: the errors that pile up while the model is in use are tolerable</p>
+<div class="columns">
+<div class="column" style="width:50%;">
+<p>Holds</p>
+<ul>
+<li>Recommending products: missing one good product costs little, with many others to show</li>
+<li>High-frequency trading, for a firm with large reserves</li>
+</ul>
+</div><div class="column" style="width:50%;">
+<p>Fails</p>
+<ul>
+<li>Detention by risk score: each error is a person held without need, or a crime not prevented</li>
+<li>The sepsis alarm: two thirds of sepsis cases not flagged</li>
+</ul>
+</div></div>
+</section>
+<section id="maras-agnosis" class="slide level2" data-minutes="2">
+<h2>MARA(s): agnosis</h2>
+<p><strong>Agnosis</strong>: the people affected can accept a model whose workings may conflict with their beliefs, scientific or moral</p>
+<div class="columns">
+<div class="column" style="width:50%;">
+<p>Holds</p>
+<ul>
+<li>Recommending products: customers don’t need to know why a product was shown</li>
+<li>High-frequency trading, for a firm that cares only about returns</li>
+</ul>
+</div><div class="column" style="width:50%;">
+<p>Fails</p>
+<ul>
+<li>Trading for a family that wants to check the algorithm against its beliefs and ethics</li>
+<li>Detention by risk score: the defendant must be told why they are held</li>
+</ul>
+</div></div>
+</section>
+<section id="back-to-the-patients" class="slide level2" data-minutes="2">
+<h2>Back to the patients</h2>
+<p>Recall the data from part 1: Obermeyer et al.&nbsp;(2019) studied a commercial algorithm that predicts patients’ health care costs. Health systems used it to choose patients for a program of extra care; those above the 97th percentile of its score were identified for enrollment. Our competition’s winner predicts a similar target, top-quarter cost. Suppose the 3% with the highest scores are enrolled</p>
+<p>Use the competition’s winner, boosted trees. On the test patients at or above the 97th percentile of its score, the share with top-quarter cost is 81.8% for Black and 85.4% for White patients</p>
+<div class="ask">
+<p>Among the patients it selects, high cost is about as common in both groups. What could still be wrong?</p>
+</div>
+</section>
+<section id="the-same-score-by-health" class="slide level2" data-minutes="3">
+<h2>The same score, by health</h2>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="10-1-evaluation_files/figure-revealjs/by-health-1.png" class="quarto-figure quarto-figure-center" width="1725"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Left: what the score was trained for, similar in both groups. Right: at the same score, Black patients are sicker (top 3%: 6.4 against 4.6 conditions)</p>
+<p>Why, in the study: at the same number of chronic illnesses, $1,801 a year less was spent on Black patients (all synthetic rows: $725, standard error $239), so cost understates need</p>
+</section>
+<section id="against-predictive-optimization" class="slide level2" data-minutes="2">
+<h2>Against predictive optimization</h2>
+<p>Wang et al.&nbsp;(2024): <strong>predictive optimization</strong> is machine learning that predicts individuals’ future outcomes, used to make decisions about them</p>
+<table class="caption-top">
+<colgroup>
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>System</th>
+<th style="text-align: center;">Uses machine learning</th>
+<th style="text-align: center;">Decides about individuals</th>
+<th style="text-align: center;">Predicts their future</th>
+<th style="text-align: center;">Predictive optimization</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>PredPol: where to send police</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✗ places</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✗</td>
+</tr>
+<tr class="even">
+<td>Indiana welfare eligibility</td>
+<td style="text-align: center;">✗ hand-coded rules</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✗</td>
+<td style="text-align: center;">✗</td>
+</tr>
+<tr class="odd">
+<td>TOEFL essay grading</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✗ past graders’ marks</td>
+<td style="text-align: center;">✗</td>
+</tr>
+<tr class="even">
+<td>Google Maps arrival times</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✗</td>
+<td style="text-align: center;">✓ route times</td>
+<td style="text-align: center;">✗</td>
+</tr>
+<tr class="odd">
+<td>COMPAS pre-trial risk</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✓</td>
+</tr>
+</tbody>
+</table>
+<p>The cost score that chooses patients for extra care is predictive optimization</p>
+</section>
+<section id="limits-of-predictive-optimization" class="slide level2" data-minutes="4">
+<h2>Limits of predictive optimization</h2>
+<p>Wang et al.&nbsp;(2024): six of their seven objections, each with a deployed case (shaded: new to us)</p>
+<table class="caption-top" style="font-size: 0.68em; width: 100%; border-collapse: collapse">
+<thead>
+<tr class="header" style="border-bottom: 1px solid #555">
+<th data-quarto-table-cell-role="th" style="text-align: left; width: 24%;">Objection</th>
+<th style="text-align: left;" data-quarto-table-cell-role="th">Their case</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd" style="border-bottom: 1px solid #ccc">
+<td>Acting changes the outcome</td>
+<td>higher bail for those predicted to reoffend can itself raise reoffending</td>
+</tr>
+<tr class="even" style="border-bottom: 1px solid #ccc">
+<td>Target is not construct</td>
+<td>re-arrest depends on where police look; cost is not need</td>
+</tr>
+<tr class="odd" style="border-bottom: 1px solid #ccc">
+<td>Distribution shift</td>
+<td>the PSA tool, in jurisdictions with far lower base rates</td>
+</tr>
+<tr class="even" style="border-bottom: 1px solid #ccc">
+<td>Limits to prediction</td>
+<td>a sepsis model: AUC 0.76 to 0.83 claimed, 0.63 measured; Fragile Families Challenge: the best of 160 teams' predictions of children's life outcomes only slightly beat a simple benchmark (Salganik et al. 2020)</td>
+</tr>
+<tr class="odd" style="border-bottom: 1px solid #ccc; background: #f6e1ec">
+<td><strong>Contestability</strong></td>
+<td>to contest a decision, a person needs its reasons, their data, and a way to correct it. The Dutch welfare fraud scandal: an automated system, and 30,000 parents wrongly accused of fraud</td>
+</tr>
+<tr class="even" style="border-bottom: 1px solid #ccc; background: #f6e1ec">
+<td><strong>Strategic behavior</strong></td>
+<td>people change what the model sees once it matters (Goodhart's law): defendants can adapt their answers to COMPAS's questions</td>
+</tr>
+</tbody>
+</table>
+<p>Accurate and still objected to: pricing car insurance by credit score holds people accountable for what is not their fault (Kiviat 2019)</p>
 </section>
 <section id="an-absurdly-abbreviated-history-of-optics" class="slide level2" data-minutes="2">
 <h2>An absurdly abbreviated history of optics</h2>
@@ -521,10 +814,20 @@ R_{\text{test}}(f) &amp;= \mathbb E_{\text{test}}\big[r_{\text{test}}(X)\big] &a
 </div>
 </div>
 </div><div class="column" style="width:40%;">
-<p>Points: Ptolemy’s table, air to water, within 2.2 degrees of Snell’s law, <span class="math inline">\(\sin i = n \sin r\)</span> with <span class="math inline">\(n = 1.33\)</span></p>
-<p>In glass the same curve is off by 1.4 degrees at 10 and 9.0 at 80. Snell’s law changes one number, <span class="math inline">\(n = 1.5\)</span></p>
-<p>Refitted to new measurements, a quadratic would fit glass too. It could not say anything before them</p>
+<p>With theoretical understanding it’s possible to predict in a new setting, before collecting training data</p>
 </div></div>
+</section>
+<section id="more-warnings-for-data-about-humans" class="slide level2" data-minutes="2">
+<h2>More warnings for data about humans</h2>
+<p>Social science is hard! Health is also (at least partially) social. It is very difficult to <a href="https://www.pnas.org/content/117/15/8398">predict life outcomes</a>, even with machine learning models and <a href="https://hdsr.mitpress.mit.edu/pub/uan1b4m9/release/3">big data</a>. Fragile Families Challenge: 4,242 families, 12,942 variables, about 160 teams; the best held-out <span class="math inline">\(R^2\)</span> was about 0.2 for the best-predicted outcomes, and near 0 for others</p>
+<p>Strategic/adversarial/adaptive behavior: <a href="https://twitter.com/CT_Bergstrom/status/1329175501882019841">Goodhart’s law / Campbell’s law</a> / <a href="https://en.wikipedia.org/wiki/Lucas_critique">Lucas critique</a> / <a href="https://worthwhile.typepad.com/worthwhile_canadian_initi/2012/07/why-are-almost-all-economists-unaware-of-milton-friedmans-thermostat.html">Friedman’s thermostat</a> / <a href="https://en.wikipedia.org/wiki/Washback_effect">Washback effect</a> / <a href="https://en.wikipedia.org/wiki/Performativity">Performativity</a> / <a href="https://en.wikipedia.org/wiki/Reflexivity_%28social_theory%29">Reflexivity</a> / <a href="https://twitter.com/MCHammer/status/1363908982289559553">Hammer’s law</a></p>
+<p>For these reasons, <em>when dealing with human data</em>:</p>
+<ul>
+<li>Almost all variables correlate</li>
+<li>Unconfoundedness assumptions are always wrong</li>
+<li>Can’t separate “normative vs scientific” (ethics always important)</li>
+</ul>
+<p>Remember: focus on what is <strong>importantly wrong</strong></p>
 </section>
 <section id="put-the-science-back-in-data-science" class="slide level2" data-minutes="2">
 <h2>Put the “science” back in “data science”!</h2>
@@ -537,228 +840,46 @@ R_{\text{test}}(f) &amp;= \mathbb E_{\text{test}}\big[r_{\text{test}}(X)\big] &a
 <p>When you have put a lot of ideas together to make an <strong>elaborate theory</strong>, you want to make sure, when explaining what it fits, that <em>those things it fits are not just the things that gave you the idea for the theory</em>; but that the finished theory makes something else come out right, in addition.</p>
 </blockquote>
 </section>
-<section id="ctf-competition-what-it-delivered" class="slide level2" data-minutes="2">
-<h2>CTF competition: what it delivered</h2>
-<p>Donoho (2017) called prediction plus the common task framework machine learning’s “secret sauce”:</p>
-<ul>
-<li>training data shared by everyone, competitors, and a referee who scores each submitted rule on data hidden from them</li>
-<li>effort goes to measured performance; many groups compete; judging is impartial and automatic</li>
-<li>winners arrive already tested, so they look close to deployable</li>
-</ul>
-<div class="retrieval">
-<p>The Netflix prize: the winning blend was never put into production</p>
-</div>
-</section>
-<section id="outcome-reasoning-and-model-reasoning" class="slide level2" data-minutes="3">
-<h2>Outcome reasoning and model reasoning</h2>
-<p>Rodu and Baiocchi (2023): a competition justifies “Algorithm A performs better than Algorithm B”, not deployment</p>
-<div class="columns">
-<div class="column" style="width:50%;">
-<p>Two ways to trust a prediction:</p>
-<ul>
-<li><strong>outcome reasoning</strong>: measured performance</li>
-<li><strong>model reasoning</strong>: the model’s structure, checked against what we know</li>
-</ul>
-<p>Only the second can be argued before use</p>
-</div><div class="column" style="width:50%;">
-<p>Outcome reasoning is enough only if:</p>
-<ul>
-<li><strong>measurement</strong>: future outcomes can be scored</li>
-<li><strong>adaptability</strong>: the model can be updated in time</li>
-<li><strong>resilience</strong>: accumulated errors are tolerable</li>
-<li><strong>agnosis</strong>: conflict with beliefs is tolerable</li>
-</ul>
-</div></div>
-<p>Each depends on <strong>who is asking</strong>, the stakeholders</p>
-</section>
-<section id="the-winner-deployed" class="slide level2" data-minutes="2">
-<h2>The winner, deployed</h2>
-<p>The health system uses a cost score to choose who gets extra care: the 3% with the highest scores are enrolled in a program for patients with complex needs</p>
-<p>Use the competition’s winner, boosted trees. On the test patients at or above the 97th percentile of its score, the share with top-quarter cost is 81.8% for Black and 85.4% for White patients</p>
-<div class="ask">
-<p>The score predicts cost well, and about equally well in both groups. What could still be wrong?</p>
-</div>
-</section>
-<section id="the-same-score-by-health" class="slide level2" data-minutes="3">
-<h2>The same score, by health</h2>
-<div class="cell" data-layout-align="center">
-<div class="cell-output-display">
-<div class="quarto-figure quarto-figure-center">
-<figure>
-<p><img data-src="10-1-evaluation_files/figure-revealjs/by-health-1.png" class="quarto-figure quarto-figure-center" width="1725"></p>
-</figure>
-</div>
-</div>
-</div>
-<p>Left: what the score was trained for, similar in both groups. Right: at the same score, Black patients are sicker. Enrolled: 6.4 active chronic conditions for Black, 4.6 for White patients</p>
-<p>Why, in the study: at the same number of chronic illnesses, $1,801 a year less was spent on Black patients (in these rows, $320), so cost understates their need</p>
-</section>
-<section id="another-target" class="slide level2" data-minutes="3">
-<h2>Another target</h2>
-<p>Boosted trees with the same settings, trained on other targets. Who is in the top 3% of the test patients:</p>
-<div class="cell">
-<div class="cell-output-display">
-<table class="caption-top">
-<thead>
-<tr class="header">
-<th style="text-align: left;" data-quarto-table-cell-role="th">Target</th>
-<th style="text-align: center;" data-quarto-table-cell-role="th">Share Black</th>
-<th style="text-align: center;" data-quarto-table-cell-role="th">Mean active conditions</th>
-<th style="text-align: center;" data-quarto-table-cell-role="th">Share of next year's cost</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td style="text-align: left;">Top quarter of cost (the competition)</td>
-<td style="text-align: center;">18.3%</td>
-<td style="text-align: center;">4.92</td>
-<td style="text-align: center;">16.5%</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">Total cost</td>
-<td style="text-align: center;">21.4%</td>
-<td style="text-align: center;">5.46</td>
-<td style="text-align: center;">17.8%</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">Avoidable cost</td>
-<td style="text-align: center;">21.9%</td>
-<td style="text-align: center;">5.99</td>
-<td style="text-align: center;">16.9%</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">Active chronic conditions</td>
-<td style="text-align: center;">26.7%</td>
-<td style="text-align: center;">7.43</td>
-<td style="text-align: center;">15.2%</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">The commercial score (in the data)</td>
-<td style="text-align: center;">20.0%</td>
-<td style="text-align: center;">5.59</td>
-<td style="text-align: center;">16.5%</td>
-</tr>
-</tbody>
-</table>
-</div>
-</div>
-<p>11.9% of all test patients are Black. With chronic conditions as the target, the share among those enrolled rises by 9.0 percentage points (90% bootstrap interval 5.3 to 13.1)</p>
-<p>The competition fixed the target before anyone competed. Changing it changes who gets care, and no score on the old target can show that</p>
-</section>
-<section id="should-this-be-predicted-at-all" class="slide level2" data-minutes="2">
-<h2>Should this be predicted at all?</h2>
-<div class="ask">
-<p>For which of these tasks would a model with a better score make things better?</p>
-<ol type="1">
-<li>which patients will cost the most next year, to offer them extra care</li>
-<li>which defendants will be re-arrested before trial, to decide who is released</li>
-<li>which applicants will stay in a job for two years, to decide who is hired</li>
-<li>which drivers will claim on their insurance, to set the price they pay</li>
-</ol>
-</div>
-</section>
-<section id="limits-of-predictive-optimization" class="slide level2" data-minutes="3">
-<h2>Limits of predictive optimization</h2>
-<p>The case for prediction: decisions that are consistent, cheap, auditable, and often more accurate than unaided judgment (Wang et al.&nbsp;2024). Questions a score does not answer:</p>
-<ul>
-<li><strong>Acting on it</strong>: does acting on the prediction help? A decision can change the outcome it was predicted from</li>
-<li><strong>The target</strong>: is it what we care about? Re-arrest is not offending, and cost is not need</li>
-<li><strong>Predictability</strong>: in a mass competition on life outcomes, 160 teams’ best predictions were only slightly better than a simple benchmark (Salganik et al.&nbsp;2020)</li>
-<li><strong>Contesting</strong>: can the person decided about get an explanation, their data, and a way to correct the decision?</li>
-</ul>
-<p>Some predictions are objected to even when they are accurate: pricing car insurance by credit score holds people accountable for things that are not their fault (Kiviat 2019)</p>
-</section>
-<section id="more-warnings-for-data-about-humans" class="slide level2" data-minutes="2">
-<h2>More warnings for data about humans</h2>
-<p>Social science is hard! Health is also (at least partially) social. It is very difficult to <a href="https://www.pnas.org/content/117/15/8398">predict life outcomes</a>, even with machine learning models and <a href="https://hdsr.mitpress.mit.edu/pub/uan1b4m9/release/3">big data</a></p>
-<p>Strategic/adversarial/adaptive behavior: <a href="https://twitter.com/CT_Bergstrom/status/1329175501882019841">Goodhart’s law / Campbell’s law</a> / <a href="https://en.wikipedia.org/wiki/Lucas_critique">Lucas critique</a> / <a href="https://worthwhile.typepad.com/worthwhile_canadian_initi/2012/07/why-are-almost-all-economists-unaware-of-milton-friedmans-thermostat.html">Friedman’s thermostat</a> / <a href="https://en.wikipedia.org/wiki/Washback_effect">Washback effect</a> / <a href="https://en.wikipedia.org/wiki/Performativity">Performativity</a> / <a href="https://en.wikipedia.org/wiki/Reflexivity_%28social_theory%29">Reflexivity</a> / <a href="https://twitter.com/MCHammer/status/1363908982289559553">Hammer’s law</a></p>
-<p>For these reasons, <em>when dealing with human data</em>:</p>
-<ul>
-<li>Almost all variables correlate</li>
-<li>Unconfoundedness assumptions are always wrong</li>
-<li>Can’t separate “normative vs scientific” (ethics always important)</li>
-</ul>
-<p>Remember: focus on what is <strong>importantly wrong</strong></p>
-</section>
-<section id="recap" class="slide level2" data-minutes="4">
-<h2>Recap</h2>
-<div style="font-size: 1.15em">
-<table class="caption-top">
-<colgroup>
-<col style="width: 45%">
-<col style="width: 55%">
-</colgroup>
-<tbody>
-<tr class="odd">
-<td>The loss and the target define the problem</td>
-<td>optimal model theorem; optimal threshold theorem; quantile optimality</td>
-</tr>
-<tr class="even">
-<td>Training error underestimates the risk</td>
-<td>optimism theorem; the selected candidate’s score is biased low</td>
-</tr>
-<tr class="odd">
-<td>Faster rates need assumptions</td>
-<td>no free lunch; the k-NN rate</td>
-</tr>
-<tr class="even">
-<td>Shrinkage and averaging trade bias for variance</td>
-<td>bias–variance decompositions; ridge; the correlated-average variance</td>
-</tr>
-<tr class="odd">
-<td>Prediction is not intervention</td>
-<td>adjustment theorem; inverse propensity weighting; partial dependence and causal effects</td>
-</tr>
-<tr class="even">
-<td>A score is evidence about one target on one distribution, not a license to deploy</td>
-<td>Hoeffding’s inequality; covariate and label shift; another target</td>
-</tr>
-</tbody>
-</table>
-</div>
-</section>
-<section id="before-the-seminar" class="slide level2" data-minutes="1">
-<h2>Before the seminar</h2>
-<ul>
-<li>Do the exercises at the top of the seminar notebook before the seminar</li>
-</ul>
-</section>
 <section id="conclusion" class="slide level2 inverse">
 <h2>Conclusion</h2>
 <h4 id="the-leaderboard">The leaderboard</h4>
-<p>Compare two models on the same rows, paired. Hoeffding’s inequality bounds every score at once for models fixed in advance. Choose the comparison before opening the test rows; resample the rows for anything that is not a mean</p>
-<h4 id="when-the-data-move">When the data move</h4>
-<p>Covariate shift: reweight by <span class="math inline">\(p_{\text{test}}/p_{\text{train}}\)</span>, where the supports overlap. Label shift: move the intercept. Neither repairs a change in <span class="math inline">\(p(y \mid x)\)</span></p>
-<h4 id="scores-and-decisions">Scores and decisions</h4>
-<p>That one model beats another, on one target and one distribution. Whether to deploy it, and whether the target is the right one, are questions the score does not answer</p>
+<p>Variability in scores can be reduced with larger test data size, but reusing test data introduces bias</p>
+<h4 id="when-test-data-shifts">When test data shifts</h4>
+<p>Covariate shift: reweight by <span class="math inline">\(p_{\text{test}}/p_{\text{train}}\)</span>, where the supports overlap. Label shift: move the intercept. Any other change in <span class="math inline">\(p(y \mid x)\)</span> cannot be recovered from the old rows</p>
+<h4 id="prediction-vs-action">Prediction vs action</h4>
+<p>A win shows that one model beats another, on one target and one distribution. Whether to deploy it, and whether the target is the right one, are questions the score does not answer</p>
 </section>
-<section id="course-survey" class="slide level2" data-minutes="5">
-<h2>Course survey</h2>
-<p>A few minutes for the course survey, now</p>
-</section>
-<section id="references-1-of-2" class="slide level2 inverse" data-minutes="0">
-<h2>References (1 of 2)</h2>
-<div style="font-size: 0.74em">
+<section id="references-1-of-3" class="slide level2 inverse" data-minutes="0">
+<h2>References (1 of 3)</h2>
+<div style="font-size: 0.68em">
 <ul>
-<li>Donoho, D. (2017). 50 years of data science. <em>Journal of Computational and Graphical Statistics</em> 26(4), 745–766. <a href="https://doi.org/10.1080/10618600.2017.1384734">doi:10.1080/10618600.2017.1384734</a>. Section 6.</li>
-<li>Feynman, R. P., Leighton, R. B. and Sands, M. (1963). <em>The Feynman Lectures on Physics</em>, vol.&nbsp;I, chapter 26, Table 26-1 and section 26-3. <a href="https://www.feynmanlectures.caltech.edu/I_26.html">feynmanlectures.caltech.edu/I_26.html</a></li>
 <li>Feynman, R. P. (1974). Cargo cult science. <em>Engineering and Science</em> 37(7), 10–13.</li>
+<li>Feynman, R. P., Leighton, R. B. and Sands, M. (1963). <em>The Feynman Lectures on Physics</em>, vol.&nbsp;I, chapter 26, Table 26-1 and section 26-3. <a href="https://www.feynmanlectures.caltech.edu/I_26.html">feynmanlectures.caltech.edu/I_26.html</a></li>
+<li>Finlayson, S. G., Subbaswamy, A., Singh, K., Bowers, J., Kupke, A., Zittrain, J., Kohane, I. S. and Saria, S. (2021). The clinician and dataset shift in artificial intelligence. <em>New England Journal of Medicine</em> 385(3), 283–286. <a href="https://doi.org/10.1056/NEJMc2104626">doi:10.1056/NEJMc2104626</a></li>
 <li>Hoeffding, W. (1963). Probability inequalities for sums of bounded random variables. <em>Journal of the American Statistical Association</em> 58(301), 13–30. <a href="https://doi.org/10.1080/01621459.1963.10500830">doi:10.1080/01621459.1963.10500830</a></li>
 <li>Kiviat, B. (2019). The moral limits of predictive practices: the case of credit-based insurance scores. <em>American Sociological Review</em> 84(6), 1134–1158. <a href="https://doi.org/10.1177/0003122419884917">doi:10.1177/0003122419884917</a></li>
-<li>Nastl, V. Y. and Hardt, M. (2024). Do causal predictors generalize better to new domains? <em>Advances in Neural Information Processing Systems</em> 37. <a href="https://doi.org/10.52202/079017-0983">doi:10.52202/079017-0983</a></li>
-<li>Obermeyer, Z., Powers, B., Vogeli, C. and Mullainathan, S. (2019). Dissecting racial bias in an algorithm used to manage the health of populations. <em>Science</em> 366(6464), 447–453. <a href="https://doi.org/10.1126/science.aax2342">doi:10.1126/science.aax2342</a>. Synthetic data and code: <a href="https://gitlab.com/labsysmed/dissecting-bias">gitlab.com/labsysmed/dissecting-bias</a></li>
 </ul>
 </div>
 </section>
-<section id="references-2-of-2" class="slide level2 inverse" data-minutes="0">
-<h2>References (2 of 2)</h2>
-<div style="font-size: 0.74em">
+<section id="references-2-of-3" class="slide level2 inverse" data-minutes="0">
+<h2>References (2 of 3)</h2>
+<div style="font-size: 0.68em">
 <ul>
+<li>Nastl, V. Y. and Hardt, M. (2024). Do causal predictors generalize better to new domains? <em>Advances in Neural Information Processing Systems</em> 37, 31202–31315. <a href="https://doi.org/10.52202/079017-0983">doi:10.52202/079017-0983</a></li>
+<li>Obermeyer, Z., Powers, B., Vogeli, C. and Mullainathan, S. (2019). Dissecting racial bias in an algorithm used to manage the health of populations. <em>Science</em> 366(6464), 447–453. <a href="https://doi.org/10.1126/science.aax2342">doi:10.1126/science.aax2342</a>. Synthetic data and code: <a href="https://gitlab.com/labsysmed/dissecting-bias">gitlab.com/labsysmed/dissecting-bias</a></li>
+<li>Perdomo, J. C., Zrnic, T., Mendler-Dünner, C. and Hardt, M. (2020). Performative prediction. <em>Proceedings of the 37th International Conference on Machine Learning</em>, PMLR 119, 7599–7609. <a href="https://proceedings.mlr.press/v119/perdomo20a.html">proceedings.mlr.press/v119/perdomo20a.html</a></li>
 <li>Recht, B., Roelofs, R., Schmidt, L. and Shankar, V. (2019). Do ImageNet classifiers generalize to ImageNet? <em>Proceedings of the 36th International Conference on Machine Learning</em>, PMLR 97, 5389–5400. <a href="https://proceedings.mlr.press/v97/recht19a.html">proceedings.mlr.press/v97/recht19a.html</a></li>
-<li>Rodu, J. and Baiocchi, M. (2023). When black box algorithms are (not) appropriate: a principled prediction-problem ontology. <em>Observational Studies</em>. <a href="https://muse.jhu.edu/pub/56/article/883478">muse.jhu.edu/pub/56/article/883478</a>. Sections as numbered in <a href="https://arxiv.org/abs/2001.07648v4">arXiv:2001.07648v4</a>.</li>
-<li>Roelofs, R., Shankar, V., Recht, B., Fridovich-Keil, S., Hardt, M., Miller, J. and Schmidt, L. (2019). A meta-analysis of overfitting in machine learning. <em>Advances in Neural Information Processing Systems</em> 32. <a href="https://papers.nips.cc/paper/9117-a-meta-analysis-of-overfitting-in-machine-learning">NeurIPS proceedings</a></li>
+<li>Rodu, J. and Baiocchi, M. (2023). When black box algorithms are (not) appropriate: a principled prediction-problem ontology. <em>Observational Studies</em> 9(2), 79–101. <a href="https://doi.org/10.1353/obs.2023.0018">doi:10.1353/obs.2023.0018</a>. Sections as numbered in <a href="https://arxiv.org/abs/2001.07648v4">arXiv:2001.07648v4</a>.</li>
+</ul>
+</div>
+</section>
+<section id="references-3-of-3" class="slide level2 inverse" data-minutes="0">
+<h2>References (3 of 3)</h2>
+<div style="font-size: 0.68em">
+<ul>
 <li>Salganik, M. J. et al.&nbsp;(2020). Measuring the predictability of life outcomes with a scientific mass collaboration. <em>Proceedings of the National Academy of Sciences</em> 117(15), 8398–8403. <a href="https://doi.org/10.1073/pnas.1915006117">doi:10.1073/pnas.1915006117</a></li>
-<li>Wang, A., Kapoor, S., Barocas, S. and Narayanan, A. (2024). Against predictive optimization: on the legitimacy of decision-making algorithms that optimize predictive accuracy. <em>ACM Journal on Responsible Computing</em> 1(1), 1–45. <a href="https://predictive-optimization.cs.princeton.edu/">predictive-optimization.cs.princeton.edu</a>. Sections as numbered in the draft of 16 February 2023.</li>
+<li>Wang, A., Kapoor, S., Barocas, S. and Narayanan, A. (2024). Against predictive optimization: on the legitimacy of decision-making algorithms that optimize predictive accuracy. <em>ACM Journal on Responsible Computing</em> 1(1), 1–45. <a href="https://doi.org/10.1145/3636509">doi:10.1145/3636509</a>. Sections as numbered in the draft of 16 February 2023.</li>
+<li>Wong, A., Otles, E., Donnelly, J. P., Krumm, A., McCullough, J., DeTroyer-Cooley, O., Pestrue, J., Phillips, M., Konye, J., Penoza, C., Ghous, M. and Singh, K. (2021). External validation of a widely implemented proprietary sepsis prediction model in hospitalized patients. <em>JAMA Internal Medicine</em> 181(8), 1065–1070. <a href="https://doi.org/10.1001/jamainternmed.2021.2626">doi:10.1001/jamainternmed.2021.2626</a></li>
 </ul>
 </div>
 
