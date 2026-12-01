@@ -412,18 +412,22 @@ Note
 <p><strong>Problem 1 (find the problems in this report).</strong> <!-- About 16 min: 8 in groups, 8 together. --> A hospital trust wants to phone patients after discharge if a model predicts they are at high risk of being readmitted within 30 days. Below is an invented evaluation report for such a model. It had 20,000 past discharges, one per patient, and 400 candidate inputs.</p>
 <blockquote class="blockquote">
 <ol type="1">
-<li>We kept the 40 inputs most correlated with readmission, computed on all 20,000 discharges.</li>
-<li>We split the discharges at random into training (12,000), tuning (4,000), and test (4,000) rows.</li>
-<li>We tried 200 configurations of boosted trees on the training rows, and report the best one’s tuning Brier score, 0.142, as the model’s expected performance.</li>
-<li>The lasso scored 0.145 on the same tuning rows, so boosted trees are the better model.</li>
-<li>We chose the threshold that maximized accuracy on the test rows, 0.31, and report the test accuracy at that threshold, 0.87.</li>
-<li>On the test rows the model is well calibrated. We will also use it at a second hospital, whose patients are older; since the model is calibrated, its probabilities will be right there too.</li>
-<li>The partial dependence plot for the number of follow-up calls a patient received after earlier discharges slopes down: each extra call lowers the risk of readmission by about 2 percentage points, so the phone program will work.</li>
-<li>The lasso kept 12 of the 40 inputs. These are the causes of readmission, and the trust should target them.</li>
+<li>We split the 20,000 discharges at random into training (12,000), tuning (4,000), and test (4,000) rows.</li>
+<li>We dropped the inputs with more than 30% missing values. Of those left, we kept the 40 with the largest absolute correlation with readmission, computed on all 20,000 discharges so that the correlations would be as precise as possible.</li>
+<li>We standardized each input using the mean and standard deviation of the training rows, and applied the same transformation to the tuning and test rows.</li>
+<li>About 20% of discharges were followed by a readmission. A model that predicts no readmission for everyone would have accuracy 0.80, so we compared models by their Brier score, not their accuracy.</li>
+<li>We tuned boosted trees over 200 configurations (depth 2 to 6, learning rates from 0.01 to 0.3, 100 to 2,000 rounds), fitting each on the training rows. The best had a tuning Brier score of 0.142, which we report as the model’s expected Brier score on new discharges.</li>
+<li>The lasso, with its penalty chosen by 10-fold cross-validation on the training rows, scored 0.145 on the same tuning rows, so boosted trees are the better model.</li>
+<li>We refit the chosen configuration on the training and tuning rows together and scored it once on the test rows: a Brier score of 0.149, with a standard error of 0.004 (the standard deviation of the 4,000 losses divided by <span class="math inline">\(\sqrt{4000}\)</span>).</li>
+<li>To turn probabilities into decisions, we compared thresholds from 0.05 to 0.95 in steps of 0.01 and kept 0.31, which gave the highest accuracy, 0.87, on the 4,000 test discharges.</li>
+<li>On the test rows the model is well calibrated: grouping the test discharges into tenths by predicted probability, the readmission rate in each group is within 0.02 of the group’s mean prediction.</li>
+<li>The trust’s second hospital, whose patients are on average seven years older, uses the same records system, so every input is available there. Since the model is calibrated, its probabilities will be right there too.</li>
+<li>The partial dependence plot for the number of follow-up calls a patient received after earlier discharges slopes down: each extra call lowers the model’s predicted probability of readmission by about 2 percentage points, so the phone program will work.</li>
+<li>The lasso kept 12 of the 40 inputs, and kept the same 12 in 9 of the 10 cross-validation folds. These are the causes of readmission, and the trust should target them.</li>
 <li>In use, the model will flag patients whose predicted probability is above 0.5. A readmission costs the trust about five times as much as a phone call.</li>
 </ol>
 </blockquote>
-<p>For each line with a problem, name the idea from the course that it breaks, and say what you would do instead. One line has no problem: which? Finally, which of the problems could a fresh test set fix, and which need evidence about what the calls do?</p>
+<p>For each line with a problem, name the idea from the course that it breaks, and say what you would do instead. Some lines have no problem: which, and why are they fine? Finally, which of the problems could a fresh test set fix, and which need evidence about what the calls do?</p>
 <p><strong>Problem 2 (explain the result).</strong> <!-- About 8 min. --> Each result below is what an idea from the course predicts. Name the idea, and explain the result in two or three sentences.</p>
 <ol type="a">
 <li><p>A regression has 5 informative inputs. Adding 30 inputs that are pure noise makes 10-nearest neighbors’ test error much worse, and barely changes the lasso’s.</p></li>
@@ -440,20 +444,38 @@ Note
 <li><p>The trust starts phoning the patients the model flags, and the calls work. Next year the model is retrained on that year’s discharges.</p></li>
 <li><p>For (a), the reweighted tuning score has an effective sample size <span class="math inline">\((\sum_j w_j)^2/\sum_j w_j^2\)</span> of 310, from 8,000 tuning rows. What does that tell you, and what would you do?</p></li>
 </ol>
-<p><strong>Problem 4 (shift in a graph).</strong> <!-- About 10 min. --> The DAG below is about the whole population of discharged patients. <span class="math inline">\(S\)</span> records which sample a patient is in: the training rows, the test rows, or the new hospital. Age <span class="math inline">\(A\)</span> affects the number of chronic conditions <span class="math inline">\(C\)</span> and readmission <span class="math inline">\(Y\)</span>, and <span class="math inline">\(C\)</span> affects <span class="math inline">\(Y\)</span>. The training and test rows are a random split of the first hospital’s patients; the new hospital’s patients are older.</p>
+<p><strong>Problem 4 (shift in a graph).</strong> <!-- About 10 min. --> A firm that runs vehicle inspections predicts whether a car will fail its annual safety inspection. The DAG below is about the whole population of cars brought for inspection. <span class="math inline">\(S\)</span> records which sample a car is in: the training rows, the test rows, or a new region the firm is moving into. A car’s age <span class="math inline">\(A\)</span> affects its mileage <span class="math inline">\(M\)</span> and whether it fails, <span class="math inline">\(Y\)</span>, and mileage affects <span class="math inline">\(Y\)</span>. The training and test rows are a random split of the firm’s records from its first region; the cars in the new region are older.</p>
 <div class="cell">
 <div class="cell-output-display">
 <div>
 <figure class="figure">
-<p><img src="notebook10_files/figure-html/dag-hospital-1.png" class="img-fluid figure-img" width="900"></p>
+<p><img src="notebook10_files/figure-html/dag-cars-1.png" class="img-fluid figure-img" width="900"></p>
 </figure>
 </div>
 </div>
 </div>
+<div class="callout callout-style-default callout-note callout-titled" title="Reminder: reading independence off a DAG">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Reminder: reading independence off a DAG
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Read the DAG as a structural model: each variable is a function of its parents and its own noise, with all the noises independent. Two variables can be dependent only through a path between them, with the arrows along it pointing either way. Given the variables you condition on, a path is <strong>blocked</strong> if somewhere along it there is</p>
+<ul>
+<li>a chain <span class="math inline">\(U \to V \to W\)</span> or a fork <span class="math inline">\(U \leftarrow V \to W\)</span> whose middle variable <span class="math inline">\(V\)</span> is conditioned on, or</li>
+<li>a collider <span class="math inline">\(U \to V \leftarrow W\)</span> whose middle variable <span class="math inline">\(V\)</span> is not conditioned on, and neither is any descendant of <span class="math inline">\(V\)</span>.</li>
+</ul>
+<p>If every path between two variables (or two sets of variables) is blocked, they are independent given what you conditioned on, in every distribution the structural model can produce. If some path is open, the graph allows them to be dependent, and they usually are. A selection variable such as <span class="math inline">\(S\)</span> is read like any other: <span class="math inline">\(p(y \mid x)\)</span> is the same in every sample when <span class="math inline">\(Y\)</span> and <span class="math inline">\(S\)</span> are independent given <span class="math inline">\(X\)</span>.</p>
+</div>
+</div>
 <ol type="a">
 <li><p>The only arrow out of <span class="math inline">\(S\)</span> goes into <span class="math inline">\(A\)</span>. What does it say? Does it say that the training and test rows differ in age? What would an arrow <span class="math inline">\(S \to Y\)</span> mean?</p></li>
-<li><p>Model 1 uses both <span class="math inline">\(A\)</span> and <span class="math inline">\(C\)</span> as inputs. Explain why the new hospital is covariate shift for this model: why is <span class="math inline">\(p(y \mid a, c)\)</span> the same for all three values of <span class="math inline">\(S\)</span>?</p></li>
-<li><p>Model 2 uses only <span class="math inline">\(C\)</span>. Is the new hospital covariate shift for this model? What goes wrong if you reweight its tuning rows by <span class="math inline">\(w(c) = p_{\text{new}}(c)/p_{\text{train}}(c)\)</span>? Can you still estimate Model 2’s risk at the new hospital from the tuning rows, and with which weights?</p></li>
+<li><p>Model 1 uses both <span class="math inline">\(A\)</span> and <span class="math inline">\(M\)</span> as inputs. Explain why the new region is covariate shift for this model: why is <span class="math inline">\(p(y \mid a, m)\)</span> the same for all three values of <span class="math inline">\(S\)</span>?</p></li>
+<li><p>Model 2 uses only <span class="math inline">\(M\)</span>. Is the new region covariate shift for this model? What goes wrong if you reweight its tuning rows by <span class="math inline">\(w(m) = p_{\text{new}}(m)/p_{\text{train}}(m)\)</span>? Can you still estimate Model 2’s risk in the new region from the tuning rows, and with which weights?</p></li>
 <li><p>In the lecture, two shifted populations were made from the patients kept back: the sicker one by keeping each patient with a probability that rose with last year’s chronic conditions, and the other by keeping every high-cost patient and a third of the others. Write <span class="math inline">\(K\)</span> for “kept”, <span class="math inline">\(X\)</span> for last year’s inputs, and <span class="math inline">\(Y\)</span> for high cost. The two DAGs below add <span class="math inline">\(K\)</span>. For each, which conditional distribution is the same for the kept patients as for all patients, why does the graph say so, and so which kind of shift is it?</p></li>
 </ol>
 <div class="cell">
@@ -544,7 +566,7 @@ Note
 </div>
 <p><strong>Question 5.</strong> In practice <span class="math inline">\(w\)</span> is unknown. We have the new population’s inputs, without outcomes. How could a classifier that tells tuning inputs from new inputs give an estimate of <span class="math inline">\(w(x)\)</span>? Estimate <span class="math inline">\(w\)</span> this way, with a logistic regression on <code>x</code> and the inputs of <code>sim_new</code> (not its outcomes), and compare the reweighted score with question 4. Why is a logistic regression on <code>x</code> a good classifier here?</p>
 <div class="callout callout-style-default callout-note callout-titled" title="Hint">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-9-contents" aria-controls="callout-9" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-10-contents" aria-controls="callout-10" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -553,7 +575,7 @@ Note
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-9" class="callout-9-contents callout-collapse collapse">
+<div id="callout-10" class="callout-10-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <p>Pool the tuning inputs (label 0) with the new inputs (label 1) and fit the classifier. By Bayes’ rule, with two samples of the same size, what are the odds <span class="math inline">\(P(\text{new} \mid x)/P(\text{tuning} \mid x)\)</span>?</p>
 </div>
@@ -581,7 +603,7 @@ Note
 </div>
 <p><strong>Question 7.</strong> Label shift. Fit a logistic regression with <code>x</code> and <code>x^2</code> on <code>sim_train</code> (correctly specified, so calibrated in the training distribution). Make a label-shifted population: from 12,000 new rows with <span class="math inline">\(\mu = 0\)</span>, keep every row with <code>y == 1</code> and each other row with probability <span class="math inline">\(\frac13\)</span>. Explain why this triples the odds of <code>y == 1</code> at every <span class="math inline">\(x\)</span>, and use that alone, before looking at the shifted outcomes, to correct the predictions. Then use the shifted rows’ outcomes to check: compare the mean prediction, before and after the correction, with the share of <code>y == 1</code>; compare the predicted and observed shares within five bins of the corrected prediction; and compare the AUC with the AUC on <code>sim_tune</code>.</p>
 <div class="callout callout-style-default callout-note callout-titled" title="Hint">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-10-contents" aria-controls="callout-10" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-11-contents" aria-controls="callout-11" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -590,7 +612,7 @@ Note
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-10" class="callout-10-contents callout-collapse collapse">
+<div id="callout-11" class="callout-11-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <p>By Bayes’ rule, what is <span class="math inline">\(P(Y = 1 \mid x, \text{kept})\)</span>, in terms of <span class="math inline">\(p(x) = P(Y = 1 \mid x)\)</span> and the two keeping probabilities? What are its odds?</p>
 </div>

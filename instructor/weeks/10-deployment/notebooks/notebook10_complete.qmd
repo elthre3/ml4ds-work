@@ -169,56 +169,68 @@ Most of these problems ask which idea from the course applies, and why. A good a
 
 **Problem 1 (find the problems in this report).** <!-- About 16 min: 8 in groups, 8 together. --> A hospital trust wants to phone patients after discharge if a model predicts they are at high risk of being readmitted within 30 days. Below is an invented evaluation report for such a model. It had 20,000 past discharges, one per patient, and 400 candidate inputs.
 
-> 1. We kept the 40 inputs most correlated with readmission, computed on all 20,000 discharges.
-> 2. We split the discharges at random into training (12,000), tuning (4,000), and test (4,000) rows.
-> 3. We tried 200 configurations of boosted trees on the training rows, and report the best one's tuning Brier score, 0.142, as the model's expected performance.
-> 4. The lasso scored 0.145 on the same tuning rows, so boosted trees are the better model.
-> 5. We chose the threshold that maximized accuracy on the test rows, 0.31, and report the test accuracy at that threshold, 0.87.
-> 6. On the test rows the model is well calibrated. We will also use it at a second hospital, whose patients are older; since the model is calibrated, its probabilities will be right there too.
-> 7. The partial dependence plot for the number of follow-up calls a patient received after earlier discharges slopes down: each extra call lowers the risk of readmission by about 2 percentage points, so the phone program will work.
-> 8. The lasso kept 12 of the 40 inputs. These are the causes of readmission, and the trust should target them.
-> 9. In use, the model will flag patients whose predicted probability is above 0.5. A readmission costs the trust about five times as much as a phone call.
+> 1. We split the 20,000 discharges at random into training (12,000), tuning (4,000), and test (4,000) rows.
+> 2. We dropped the inputs with more than 30% missing values. Of those left, we kept the 40 with the largest absolute correlation with readmission, computed on all 20,000 discharges so that the correlations would be as precise as possible.
+> 3. We standardized each input using the mean and standard deviation of the training rows, and applied the same transformation to the tuning and test rows.
+> 4. About 20% of discharges were followed by a readmission. A model that predicts no readmission for everyone would have accuracy 0.80, so we compared models by their Brier score, not their accuracy.
+> 5. We tuned boosted trees over 200 configurations (depth 2 to 6, learning rates from 0.01 to 0.3, 100 to 2,000 rounds), fitting each on the training rows. The best had a tuning Brier score of 0.142, which we report as the model's expected Brier score on new discharges.
+> 6. The lasso, with its penalty chosen by 10-fold cross-validation on the training rows, scored 0.145 on the same tuning rows, so boosted trees are the better model.
+> 7. We refit the chosen configuration on the training and tuning rows together and scored it once on the test rows: a Brier score of 0.149, with a standard error of 0.004 (the standard deviation of the 4,000 losses divided by $\sqrt{4000}$).
+> 8. To turn probabilities into decisions, we compared thresholds from 0.05 to 0.95 in steps of 0.01 and kept 0.31, which gave the highest accuracy, 0.87, on the 4,000 test discharges.
+> 9. On the test rows the model is well calibrated: grouping the test discharges into tenths by predicted probability, the readmission rate in each group is within 0.02 of the group's mean prediction.
+> 10. The trust's second hospital, whose patients are on average seven years older, uses the same records system, so every input is available there. Since the model is calibrated, its probabilities will be right there too.
+> 11. The partial dependence plot for the number of follow-up calls a patient received after earlier discharges slopes down: each extra call lowers the model's predicted probability of readmission by about 2 percentage points, so the phone program will work.
+> 12. The lasso kept 12 of the 40 inputs, and kept the same 12 in 9 of the 10 cross-validation folds. These are the causes of readmission, and the trust should target them.
+> 13. In use, the model will flag patients whose predicted probability is above 0.5. A readmission costs the trust about five times as much as a phone call.
 
-For each line with a problem, name the idea from the course that it breaks, and say what you would do instead. One line has no problem: which? Finally, which of the problems could a fresh test set fix, and which need evidence about what the calls do?
+For each line with a problem, name the idea from the course that it breaks, and say what you would do instead. Some lines have no problem: which, and why are they fine? Finally, which of the problems could a fresh test set fix, and which need evidence about what the calls do?
 
 ::: {.callout-note .answer collapse="true" title="Hint 1"}
-Ask of each number in the report: which rows were used to choose things, and which to measure them?
+Ask of each number in the report: which rows were used to choose things, and which to measure them? A detail that sounds careful is not always the one that matters.
 :::
 
 ::: {.callout-note .answer collapse="true" title="Hint 2"}
-Lines 7 and 8 make claims about what would happen if something were changed. Line 9: for a patient with readmission probability $p$, what does a call cost, and what does it save?
+Lines 11 and 12 make claims about what would happen if something were changed. Line 13: for a patient with readmission probability $p$, what does a call cost, and what does it save?
 :::
 
 ::: {.content-hidden .answer .brief title="Reveal answer"}
-Line 2 has no problem.
+Lines 1, 3, 4, 7, and 9 have no problem.
 
-- **Line 1.** Leakage: the screen used the outcomes of the tuning and test rows. Screen on the training rows only.
-- **Line 3.** The best of 200 scores is biased low (the selected candidate's score). Report the test score, opened once.
-- **Line 4.** No standard error, and the pair was chosen on these rows. Paired differences, on the test rows.
-- **Line 5.** Threshold chosen on the test rows, so the test accuracy is optimistic. Choose it on the tuning rows, or from the costs (line 9).
-- **Line 6.** Calibration is not guaranteed to survive a shift. Check it with outcomes from the second hospital.
-- **Line 7.** A partial dependence plot describes the model, not an effect; who got calls was not random. A randomized trial.
-- **Line 8.** Inputs the lasso keeps are good predictors, not causes; the selection is unstable when inputs are correlated.
-- **Line 9.** A call costs 1 and pays only if it lowers the readmission probability by more than 0.2 ($5\,\Delta p > 1$); if it prevents a readmission with probability $e$, call when $p > 1/(5e)$. The report does not estimate $e$, so no threshold is justified (line 7 again). Stated as classification, with losses 1 and 5 and correct decisions free, $c^\star = 1/6$.
+- **Line 2.** Leakage: the correlation screen used the outcomes of the tuning and test rows (dropping inputs by missingness uses no outcomes). Screen on the training rows only.
+- **Line 5.** The best of 200 tuning scores is biased low (the selected candidate's score). Report line 7's test score.
+- **Line 6.** No standard error, and the tuning rows chose boosted trees' configuration but not the lasso's penalty. Paired differences, on the test rows.
+- **Line 8.** Threshold chosen on the test rows, so the test accuracy is optimistic; and accuracy is the criterion line 4 rejected. Choose it on the tuning rows, or from the costs (line 13).
+- **Line 10.** Having the inputs there lets the model run, but calibration is not guaranteed to survive a shift. Check it with outcomes from the second hospital.
+- **Line 11.** The plot describes the model's predictions, not what calls do; who got calls was not random. A randomized trial.
+- **Line 12.** Inputs the lasso keeps are good predictors, not causes; a stable selection is still not a causal one.
+- **Line 13.** A call costs 1 and pays only if it lowers the readmission probability by more than 0.2 ($5\,\Delta p > 1$); if it prevents a readmission with probability $e$, call when $p > 1/(5e)$. The report does not estimate $e$, so no threshold is justified (line 11 again). Stated as classification, with losses 1 and 5 and correct decisions free, $c^\star = 1/6$.
 
-Finally: a fresh test set fixes the scores in lines 1, 3, 4, and 5; line 6 needs outcomes from the second hospital; lines 7, 8, and 9 need evidence about effects, such as a trial.
+Finally: a fresh test set fixes the scores in lines 2, 5, 6, and 8; line 10 needs outcomes from the second hospital; lines 11, 12, and 13 need evidence about effects, such as a trial.
 :::
 
 ::: {.callout-tip .answer .full collapse="true" title="Reveal answer"}
-Line 2 has no problem: with one discharge per patient, a random split into three sets is the held-out protocol.
+Lines 1, 3, 4, 7, and 9 have no problem.
 
-- **Line 1: leakage.** The 40 inputs were chosen using the outcomes of all 20,000 discharges, including the 8,000 later used for tuning and testing. With 400 candidates, some correlate with readmission in this sample by chance, and the screen keeps them because they fit these particular outcomes, test rows included. Every later score is then optimistic. Instead: split first, and screen using the training rows only (inside each fold, if cross-validating).
-- **Line 3: the selected candidate's score is biased low.** The best of 200 tuning scores is partly the best of 200 pieces of noise: the minimum of many noisy scores is, on average, below the chosen model's risk. The tuning rows chose the model, so they cannot also measure it. Instead: report the score on the test rows, opened once, for the configuration fixed before they are opened.
-- **Line 4: comparing two models.** A difference of 0.003 means nothing without its uncertainty, and the two scores come from the same rows, so the right uncertainty is that of the paired differences $\Delta_j$, $\mathrm{sd}(\Delta)/\sqrt m$. Also, these rows chose boosted trees as the winner, so the difference is optimistic for it. Instead: fix the pair, compute the paired difference with its standard error on the test rows.
-- **Line 5: the test set used for a choice.** The threshold that maximizes test accuracy is chosen on the test rows, so the accuracy reported at it is the best of many thresholds on those rows, biased up. Accuracy is also the wrong criterion when the two errors cost different amounts (line 9). Instead: choose the threshold on the tuning rows, or from the costs and the effect of a call (line 9), then score once on the test rows.
-- **Line 6: distribution shift.** Calibration measured on rows like the training rows says nothing guaranteed about another population. Under covariate shift it is guaranteed only if the model is $p(y \mid x)$ itself; if the hospitals differ in a way the inputs do not capture (their discharge policy, say), $p(y \mid x)$ differs and calibration is lost. Instead: collect outcomes at the second hospital and check calibration there, or at least reweight the tuning rows to estimate the risk there.
-- **Line 7: prediction is not intervention.** A partial dependence plot shows how the model's average prediction changes when one input is set to each value for every patient, with the other inputs left at their observed values. Patients who received more calls were chosen to receive them, perhaps because they looked sicker or because they were easy to reach, so the slope mixes the calls' effect with whatever decided who got them. Instead: a randomized trial of the calls, or an adjustment set that meets the adjustment theorem's condition.
-- **Line 8: selection is not causation.** The lasso keeps inputs that predict well together; among correlated inputs it picks one and drops the others, and a different sample can pick differently. A predictor can be a consequence of the risk, or stand in for a cause that was not measured. Instead: treat the 12 as predictors only; a causal claim needs a causal argument.
-- **Line 9: a threshold the report cannot justify.** The optimal threshold theorem gives $c^\star = c_{FP}/(c_{FP} + c_{FN})$ when correct decisions cost nothing. Here a call costs 1 whether or not the patient would have been readmitted, and it saves a readmission only if it prevents one. If a call lowers a patient's readmission probability from $p$ to $p - \Delta p$, calling costs $1 + 5(p - \Delta p)$ on average and not calling costs $5p$, so the call pays when $5\,\Delta p > 1$: when it lowers the probability by more than 0.2. If a call prevents a readmission with probability $e$, then $\Delta p = e\,p$, and the trust should call when $p > 1/(5e)$: 0.2 if calls always work, 0.5 only if $e = 0.4$, and never if $e \le 0.2$. The report has no estimate of $e$, so it cannot justify 0.5 or any other threshold. This is line 7's mistake again: what a call does is a causal question. Instead: estimate the effect of a call with a randomized trial, then set the threshold from the costs and that effect. (Stated as classification, with a false positive costing 1, a false negative 5, and correct decisions nothing, the theorem would give $c^\star = 1/6$. Line 9 also contradicts line 5's 0.31.)
+- **Line 1.** With one discharge per patient, a random split into three sets is the held-out protocol.
+- **Line 3.** The means and standard deviations come from the training rows only and are then applied unchanged to the other rows, so the tuning and test rows chose nothing.
+- **Line 4.** The Brier score is a proper scoring rule for probabilities; accuracy would reward a model that predicts no readmission for everyone.
+- **Line 7.** Refitting the chosen configuration on more rows, then scoring it once on rows that chose nothing, is the protocol, and $\mathrm{sd}(\ell)/\sqrt m$ is the right standard error for a fixed model on independent rows. (The number itself is optimistic because of line 2, but line 7 is done right.)
+- **Line 9.** A calibration check on the test rows measures the fixed model's probabilities, and choosing a threshold in line 8 does not change them. With 400 discharges in a group, the standard error of a readmission rate is at most 0.025, so gaps of 0.02 are what a calibrated model would show. (Like line 7's score, the check inherits line 2's optimism; the check itself is sound.)
 
-Finally, a fresh test set, opened once after everything is fixed, repairs the scores in lines 1, 3, 4, and 5: it measures the pipeline as built, however it was chosen. Line 6 needs outcomes from the second hospital, a test set from the new population. Lines 7, 8, and 9 are claims about what would happen if something were changed: what calls do, and what changing an input would do. No test set of predictions can check them; a randomized trial of the calls, or a causal argument, can.
+The lines with problems:
 
-Common errors: calling line 2 a problem because the test set is small (4,000 rows gives a standard error for a Brier score of about 0.004); missing line 1, because the screen happens before the split; in line 9, stopping at $c^\star = 1/6$ without asking what a call does (half the answer).
+- **Line 2: leakage.** Dropping inputs by their share of missing values uses no outcomes, so it does not make the scores optimistic. The correlation screen does: the 40 inputs were chosen using the outcomes of all 20,000 discharges, including the 8,000 later used for tuning and testing. With 400 candidates, some correlate with readmission in this sample by chance, and the screen keeps them because they fit these particular outcomes, test rows included. Every later score, line 7's included, is then optimistic; "as precise as possible" is exactly what makes it so. Instead: screen using the training rows only (inside each fold, if cross-validating).
+- **Line 5: the selected candidate's score is biased low.** The best of 200 tuning scores is partly the best of 200 pieces of noise: the minimum of many noisy scores is, on average, below the chosen model's risk. The tuning rows chose the model, so they cannot also measure it. The grid's details do not matter. Instead: report the score on the test rows, opened once, for the configuration fixed before they are opened: line 7's 0.149, which is worse than 0.142, consistent with this bias.
+- **Line 6: comparing two models.** A difference of 0.003 means nothing without its uncertainty, and the two scores come from the same rows, so the right uncertainty is that of the paired differences $\Delta_j$, $\mathrm{sd}(\Delta)/\sqrt m$. Also, the tuning rows chose boosted trees' configuration, the best of 200, while the lasso's penalty was chosen on the training rows, so the comparison is tilted toward boosted trees. The cross-validation for the lasso is correct and beside the point. Instead: fix the pair, then compute the paired difference with its standard error on the test rows.
+- **Line 8: the test set used for a choice.** The threshold that maximizes test accuracy is chosen on the test rows, so the accuracy reported at it is the best of 91 thresholds on those rows, biased up. Accuracy is also the criterion line 4 rightly rejected, and the wrong one when the two errors cost different amounts (line 13). Instead: choose the threshold on the tuning rows, or from the costs and the effect of a call (line 13), then score once on the test rows.
+- **Line 10: distribution shift.** That every input is recorded at the second hospital means the model can be run there, not that its probabilities are right there. Calibration measured on rows like the training rows says nothing guaranteed about another population. Under covariate shift it is guaranteed only if the model is $p(y \mid x)$ itself; if the hospitals differ in a way the inputs do not capture (their discharge policy, say), $p(y \mid x)$ differs and calibration is lost. Instead: collect outcomes at the second hospital and check calibration there, or at least reweight the tuning rows to estimate the risk there.
+- **Line 11: prediction is not intervention.** The description of the plot is right: a partial dependence plot shows how the model's average prediction changes when one input is set to each value for every patient, with the other inputs left at their observed values. The mistake is the last step, from the model's predictions to what calls would do. Patients who received more calls were chosen to receive them, perhaps because they looked sicker or because they were easy to reach, so the slope mixes the calls' effect with whatever decided who got them. Instead: a randomized trial of the calls, or an adjustment set that meets the adjustment theorem's condition.
+- **Line 12: selection is not causation.** The lasso keeps inputs that predict well together. That it keeps the same 12 across folds says the selection is reproducible in this population, not that the inputs are causes: a predictor can be a consequence of the risk, or stand in for a cause that was not measured, and among correlated inputs the lasso keeps one to stand for the group. Instead: treat the 12 as predictors only; a causal claim needs a causal argument.
+- **Line 13: a threshold the report cannot justify.** The optimal threshold theorem gives $c^\star = c_{FP}/(c_{FP} + c_{FN})$ when correct decisions cost nothing. Here a call costs 1 whether or not the patient would have been readmitted, and it saves a readmission only if it prevents one. If a call lowers a patient's readmission probability from $p$ to $p - \Delta p$, calling costs $1 + 5(p - \Delta p)$ on average and not calling costs $5p$, so the call pays when $5\,\Delta p > 1$: when it lowers the probability by more than 0.2. If a call prevents a readmission with probability $e$, then $\Delta p = e\,p$, and the trust should call when $p > 1/(5e)$: 0.2 if calls always work, 0.5 only if $e = 0.4$, and never if $e \le 0.2$. The report has no estimate of $e$, so it cannot justify 0.5 or any other threshold. This is line 11's mistake again: what a call does is a causal question. Instead: estimate the effect of a call with a randomized trial, then set the threshold from the costs and that effect. (Stated as classification, with a false positive costing 1, a false negative 5, and correct decisions nothing, the theorem would give $c^\star = 1/6$. Line 13 also contradicts line 8's 0.31.)
+
+Finally, a fresh test set, opened once after everything is fixed, repairs the scores in lines 2, 5, 6, and 8: it measures the pipeline as built, however it was chosen. Line 10 needs outcomes from the second hospital, a test set from the new population. Lines 11, 12, and 13 are claims about what would happen if something were changed: what calls do, and what changing an input would do. No test set of predictions can check them; a randomized trial of the calls, or a causal argument, can.
+
+Common errors: calling line 7 or 9 a problem because line 8 also used the test rows (the model's probabilities, and so its Brier score and calibration, do not depend on the threshold); calling line 3 leakage; missing line 2 because the screen sounds careful; in line 13, stopping at $c^\star = 1/6$ without asking what a call does (half the answer).
 :::
 
 **Problem 2 (explain the result).** <!-- About 8 min. --> Each result below is what an idea from the course predicts. Name the idea, and explain the result in two or three sentences.
@@ -305,23 +317,32 @@ For each, ask which of $p(x)$, $p(y)$, $p(y \mid x)$, $p(x \mid y)$ changed, and
 Common errors: (b) calling it covariate shift because $p(x)$ changes too (it does, through the mix of the classes; what is fixed is $p(x \mid y)$); (c) proposing reweighting; (e) reading 310 as the number of rows used, or as an exact standard error.
 :::
 
-**Problem 4 (shift in a graph).** <!-- About 10 min. --> The DAG below is about the whole population of discharged patients. $S$ records which sample a patient is in: the training rows, the test rows, or the new hospital. Age $A$ affects the number of chronic conditions $C$ and readmission $Y$, and $C$ affects $Y$. The training and test rows are a random split of the first hospital's patients; the new hospital's patients are older.
+**Problem 4 (shift in a graph).** <!-- About 10 min. --> A firm that runs vehicle inspections predicts whether a car will fail its annual safety inspection. The DAG below is about the whole population of cars brought for inspection. $S$ records which sample a car is in: the training rows, the test rows, or a new region the firm is moving into. A car's age $A$ affects its mileage $M$ and whether it fails, $Y$, and mileage affects $Y$. The training and test rows are a random split of the firm's records from its first region; the cars in the new region are older.
 
 ```{r}
-#| label: dag-hospital
+#| label: dag-cars
 #| echo: false
 #| fig-width: 6
 #| fig-height: 2.6
-dag_hosp <- dagify(Y ~ A + C, C ~ A, A ~ S,
-                   coords = list(x = c(S = 0, A = 1, C = 2, Y = 3), y = c(S = 0, A = 0, C = 0.8, Y = 0)))
-ggdag(dag_hosp, node_size = 14, text_size = 5) + theme_dag() + scale_x_continuous(expand = expansion(mult = 0.15)) + scale_y_continuous(expand = expansion(mult = 0.25))
+dag_cars <- dagify(Y ~ A + M, M ~ A, A ~ S,
+                   coords = list(x = c(S = 0, A = 1, M = 2, Y = 3), y = c(S = 0, A = 0, M = 0.8, Y = 0)))
+ggdag(dag_cars, node_size = 14, text_size = 5) + theme_dag() + scale_x_continuous(expand = expansion(mult = 0.15)) + scale_y_continuous(expand = expansion(mult = 0.25))
 ```
+
+::: {.callout-note title="Reminder: reading independence off a DAG"}
+Read the DAG as a structural model: each variable is a function of its parents and its own noise, with all the noises independent. Two variables can be dependent only through a path between them, with the arrows along it pointing either way. Given the variables you condition on, a path is **blocked** if somewhere along it there is
+
+- a chain $U \to V \to W$ or a fork $U \leftarrow V \to W$ whose middle variable $V$ is conditioned on, or
+- a collider $U \to V \leftarrow W$ whose middle variable $V$ is not conditioned on, and neither is any descendant of $V$.
+
+If every path between two variables (or two sets of variables) is blocked, they are independent given what you conditioned on, in every distribution the structural model can produce. If some path is open, the graph allows them to be dependent, and they usually are. A selection variable such as $S$ is read like any other: $p(y \mid x)$ is the same in every sample when $Y$ and $S$ are independent given $X$.
+:::
 
 (a) The only arrow out of $S$ goes into $A$. What does it say? Does it say that the training and test rows differ in age? What would an arrow $S \to Y$ mean?
 
-(b) Model 1 uses both $A$ and $C$ as inputs. Explain why the new hospital is covariate shift for this model: why is $p(y \mid a, c)$ the same for all three values of $S$?
+(b) Model 1 uses both $A$ and $M$ as inputs. Explain why the new region is covariate shift for this model: why is $p(y \mid a, m)$ the same for all three values of $S$?
 
-(c) Model 2 uses only $C$. Is the new hospital covariate shift for this model? What goes wrong if you reweight its tuning rows by $w(c) = p_{\text{new}}(c)/p_{\text{train}}(c)$? Can you still estimate Model 2's risk at the new hospital from the tuning rows, and with which weights?
+(c) Model 2 uses only $M$. Is the new region covariate shift for this model? What goes wrong if you reweight its tuning rows by $w(m) = p_{\text{new}}(m)/p_{\text{train}}(m)$? Can you still estimate Model 2's risk in the new region from the tuning rows, and with which weights?
 
 (d) In the lecture, two shifted populations were made from the patients kept back: the sicker one by keeping each patient with a probability that rose with last year's chronic conditions, and the other by keeping every high-cost patient and a third of the others. Write $K$ for "kept", $X$ for last year's inputs, and $Y$ for high cost. The two DAGs below add $K$. For each, which conditional distribution is the same for the kept patients as for all patients, why does the graph say so, and so which kind of shift is it?
 
@@ -337,33 +358,33 @@ d1 + d2
 ```
 
 ::: {.callout-note .answer collapse="true" title="Hint 1"}
-(b) If you write the graph as a structural model, $Y = g(A, C, \varepsilon_Y)$ with $\varepsilon_Y$ independent of everything upstream, where can $S$ enter?
+(b) List the paths between $S$ and $Y$. Which kind of middle variable does each pass through, and which of them are conditioned on?
 :::
 
 ::: {.callout-note .answer collapse="true" title="Hint 2"}
-(c) Two patients with the same $C$, one from each hospital: must their ages have the same distribution? Does age affect $Y$ other than through $C$? Whose distribution is the only one that changes?
+(c) Two cars with the same $M$, one from each region: must their ages have the same distribution? Does age affect $Y$ other than through $M$? Whose distribution is the only one that changes?
 :::
 
 ::: {.content-hidden .answer .brief title="Reveal answer"}
-(a) The distribution of $A$ may differ across some values of $S$; only the age mechanism changes directly. It does not say every two samples differ: the random split makes training and test the same. $S \to Y$: at the same age and conditions, readmission differs at the new hospital (a change in $p(y \mid x)$).
+(a) The distribution of $A$ may differ across some values of $S$; only the age mechanism changes directly. It does not say every two samples differ: the random split makes training and test the same. $S \to Y$: at the same age and mileage, cars fail differently in the new region (stricter inspectors, say): a change in $p(y \mid x)$.
 
-(b) $Y = g(A, C, \varepsilon_Y)$ with $\varepsilon_Y$ not depending on $S$: given $(A, C)$, $S$ changes nothing about $Y$. Every path from $S$ to $Y$ goes through $A$.
+(b) The paths between $S$ and $Y$ are $S \to A \to Y$ and $S \to A \to M \to Y$, both chains through $A$, so both are blocked given $(A, M)$: $Y$ is independent of $S$ given $(A, M)$. Equivalently, $Y = g(A, M, \varepsilon_Y)$ with $\varepsilon_Y$ not depending on $S$.
 
-(c) No: given $C$ alone, $S \to A \to Y$ is open (at the same $C$ the ages can differ, and age affects $Y$ directly), so $p(y \mid c)$ can differ, and weights $w(c)$ need not estimate the risk. Model 2 is a fixed function of $(A, C)$, so weights $w(a, c)$ work, given overlap; so do weights $w(a)$, since $p(c, y \mid a)$ is shared (here $w(a, c) = w(a)$). Build the weights from variables given which the model's inputs and $Y$ do not depend on $S$.
+(c) No: given $M$ alone, $S \to A \to Y$ is open ($A$ is the middle of a chain and is not conditioned on), so $p(y \mid m)$ can differ, and weights $w(m)$ need not estimate the risk. Model 2 is a fixed function of $(A, M)$, so weights $w(a, m)$ work, given overlap; so do weights $w(a)$, since given $A$ every path from $S$ to $M$ or $Y$ is blocked, so $p(m, y \mid a)$ is shared (here $w(a, m) = w(a)$). Build the weights from variables given which the model's inputs and $Y$ do not depend on $S$.
 
-(d) $X \to K$: $p(y \mid x)$ is the same, covariate shift. $Y \to K$: $p(x \mid y)$ is the same, label shift.
+(d) $X \to K$: the only path between $K$ and $Y$, the fork $K \leftarrow X \to Y$, is blocked given $X$, so $p(y \mid x)$ is the same: covariate shift. $Y \to K$: the chain $X \to Y \to K$ is blocked given $Y$, so $p(x \mid y)$ is the same: label shift.
 :::
 
 ::: {.callout-tip .answer .full collapse="true" title="Reveal answer"}
-(a) An arrow $S \to A$ says that the distribution of age may depend on which sample a patient is in, and the missing arrows say that only the age mechanism changes directly: given age, the number of conditions and readmission are produced the same way in every sample. An arrow says only that the distribution *can* differ across some values of $S$. Here it differs for the new hospital; for the training and test rows the random split makes the distribution of $A$ the same, which is why a test score estimates the training-distribution risk. An arrow $S \to Y$ would say that, at the same age and number of conditions, readmission works differently at the new hospital (another discharge policy, say): $p(y \mid a, c)$ changes, and no correction from the old rows recovers it.
+(a) An arrow $S \to A$ says that the distribution of age may depend on which sample a car is in, and the missing arrows say that only the age mechanism changes directly: given age, mileage and failing are produced the same way in every sample. An arrow says only that the distribution *can* differ across some values of $S$. Here it differs for the new region; for the training and test rows the random split makes the distribution of $A$ the same, which is why a test score estimates the training-distribution risk. An arrow $S \to Y$ would say that, at the same age and mileage, cars fail differently in the new region (stricter inspectors, or salted winter roads, say): $p(y \mid a, m)$ changes, and no correction from the old rows recovers it.
 
-(b) Read the DAG as a structural model: $A = h_A(S, \varepsilon_A)$, $C = h_C(A, \varepsilon_C)$, $Y = g(A, C, \varepsilon_Y)$, with the noises independent of each other and of $S$. Given $A = a$ and $C = c$, $Y = g(a, c, \varepsilon_Y)$, whose distribution does not involve $S$. So $p(y \mid a, c)$ is the same in every sample, which is the covariate-shift assumption for a model with inputs $(A, C)$. In terms of the graph: every path from $S$ to $Y$ passes through $A$, and fixing $A$ (and $C$) cuts them all.
+(b) The paths between $S$ and $Y$ are $S \to A \to Y$ and $S \to A \to M \to Y$. Both are chains whose middle variable $A$ is conditioned on, so given $(A, M)$ both are blocked, and $Y$ is independent of $S$ given $(A, M)$: $p(y \mid a, m)$ is the same in every sample, which is the covariate-shift assumption for a model with inputs $(A, M)$. The same thing from the structural model: $A = h_A(S, \varepsilon_A)$, $M = h_M(A, \varepsilon_M)$, $Y = g(A, M, \varepsilon_Y)$, with the noises independent of each other and of $S$. Given $A = a$ and $M = m$, $Y = g(a, m, \varepsilon_Y)$, whose distribution does not involve $S$.
 
-(c) No. Given only $C$, the path $S \to A \to Y$ is still open: two patients with the same number of conditions, one from each hospital, need not have the same distribution of age, and age affects readmission directly. So $p(y \mid c)$ can differ between the hospitals, and the condition for covariate shift fails for Model 2's inputs. Weights $w(c)$ match the distribution of $C$ but not the distribution of age given $C$, so the reweighted tuning score need not estimate the risk at the new hospital (the graph does not say whether it errs high or low). But Model 2 is a fixed function of $(A, C)$ that happens to ignore $A$, so the covariate-shift identity with weights $w(a, c) = p_{\text{new}}(a, c)/p_{\text{train}}(a, c)$ still holds for it, given overlap and age recorded in both samples. Weights in age alone also work: only the distribution of $A$ changes, and $p(c, y \mid a)$ is the same in every sample, so $w(a, c) = \frac{p_{\text{new}}(a)\,p(c \mid a)}{p_{\text{train}}(a)\,p(c \mid a)} = w(a)$. The weights have to be built from variables given which the model's inputs and $Y$ do not depend on $S$ (here $A$), not from whatever the model uses.
+(c) No. Given only $M$, the path $S \to A \to Y$ is still open: $A$ is the middle of a chain and is not conditioned on. (The other path, $S \to A \to M \to Y$, is blocked at $M$.) Two cars with the same mileage, one from each region, need not have the same distribution of age, and age affects failing directly (rust, worn parts). So $p(y \mid m)$ can differ between the regions, and the condition for covariate shift fails for Model 2's inputs. Weights $w(m)$ match the distribution of $M$ but not the distribution of age given $M$, so the reweighted tuning score need not estimate the risk in the new region (the graph does not say whether it errs high or low). But Model 2 is a fixed function of $(A, M)$ that happens to ignore $A$, so the covariate-shift identity with weights $w(a, m) = p_{\text{new}}(a, m)/p_{\text{train}}(a, m)$ still holds for it, given overlap and age recorded in both samples. Weights in age alone also work: given $A$, every path from $S$ to $M$ and to $Y$ is blocked, so $(M, Y)$ is independent of $S$ given $A$, $p(m, y \mid a)$ is the same in every sample, and $w(a, m) = \frac{p_{\text{new}}(a)\,p(m \mid a)}{p_{\text{train}}(a)\,p(m \mid a)} = w(a)$. The weights have to be built from variables given which the model's inputs and $Y$ do not depend on $S$ (here $A$), not from whatever the model uses.
 
-(d) With $X \to K$, the decision to keep a patient used only $X$ (a coin whose probability depends on $X$). Given $X$, knowing that the patient was kept tells nothing more about $Y$, so $p(y \mid x)$ is the same for the kept patients: covariate shift. With $Y \to K$, keeping depended only on $Y$, so given $Y$, being kept tells nothing about $X$: $p(x \mid y)$ is the same, and $p(y)$ changes (high cost about twice as common): label shift. In both, the selection node plays the role of $S$: which conditional distribution survives is decided by where the arrow into or out of the selection node attaches.
+(d) With $X \to K$, the decision to keep a patient used only $X$ (a coin whose probability depends on $X$). The only path between $K$ and $Y$ is the fork $K \leftarrow X \to Y$, blocked given $X$: knowing that the patient was kept tells nothing more about $Y$, so $p(y \mid x)$ is the same for the kept patients: covariate shift. With $Y \to K$, keeping depended only on $Y$; the only path between $X$ and $K$ is the chain $X \to Y \to K$, blocked given $Y$, so being kept tells nothing about $X$: $p(x \mid y)$ is the same, and $p(y)$ changes (high cost about twice as common): label shift. In both, the selection node plays the role of $S$: which conditional distribution survives is decided by where the arrow into or out of the selection node attaches.
 
-Common errors: (a) reading the arrow as "every sample differs"; (c) saying Model 2 cannot be evaluated because it does not use $A$; (d) reversing the two.
+Common errors: (a) reading the arrow as "every sample differs"; (c) thinking that conditioning on $M$ blocks $S \to A \to Y$, or saying Model 2 cannot be evaluated because it does not use $A$; (d) reversing the two.
 :::
 
 **Problem 5 (should this be predicted at all?).** <!-- About 8 min: groups take one task each, 4 minutes, then report. --> For each task below: which of the four MARA(s) conditions (measurement, adaptability, resilience, agnosis) is most in doubt, and for which stakeholders? Name one of Wang et al.'s objections that applies. Would a model with a better score make the decision better?
