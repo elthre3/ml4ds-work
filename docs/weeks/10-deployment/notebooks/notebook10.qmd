@@ -41,14 +41,14 @@ Each exercise has hints, collapsed below it. Do not open a hint unless you have 
 
 (a) With the slides closed, show that $R_{\text{test}}(f) = \mathbb E_{\text{train}}\big[w(X)\,\ell(Y, f(X))\big]$, where $w(x) = p_{\text{test}}(x)/p_{\text{train}}(x)$. Say which assumption each step uses.
 
-(b) A model was trained and tuned on patients aged 18 to 64, with age among its inputs, and is to be used on patients over 65. Which step of (a) fails? Could any reweighting of the tuning rows estimate its risk on the new patients? What could?
+(b) A model was trained and tuned on patients aged 18 to 64, with age among its inputs, and is to be used on patients aged 65 and over. Which step of (a) fails? Could any reweighting of the tuning rows estimate its risk on the new patients? What could?
 
 ::: {.callout-note collapse="true" title="Hint 1"}
 (a) Write $r(x) = \mathbb E[\ell(Y, f(X)) \mid X = x]$. Which assumption makes $r$ the same under training and under deployment?
 :::
 
 ::: {.callout-note collapse="true" title="Hint 2"}
-(a) $R_{\text{test}}(f) = \int r(x)\,p_{\text{test}}(x)\,dx$. Multiply and divide by $p_{\text{train}}(x)$.
+(a) Write $R_{\text{test}}(f) = \int r(x)\,p_{\text{test}}(x)\,dx$. What happens if you multiply and divide by $p_{\text{train}}(x)$, and where is that allowed?
 :::
 
 **Exercise 2 (label shift, with numbers).** A score is calibrated for a condition where 20% of patients have it: $s(x) = P_{\text{train}}(Y = 1 \mid X = x)$. It is to be used in a clinic where 2% of patients have it. How patients with and without the condition present, $p(x \mid y)$, is the same in both places.
@@ -64,10 +64,10 @@ Each exercise has hints, collapsed below it. Do not open a hint unless you have 
 :::
 
 ::: {.callout-note collapse="true" title="Hint 2"}
-(b) The optimal threshold theorem: predict 1 when the probability exceeds $c^\star = c_{FP}/(c_{FP} + c_{FN})$.
+(b) Did the costs change? The optimal threshold theorem gives a threshold from the costs alone: a threshold on which probability?
 :::
 
-**Exercise 3 (how many rows?).** Losses are between 0 and 1. Hoeffding's inequality with the union bound says: for $K$ models fixed before the $m$ held-out rows are drawn, with probability at least $1 - \delta$ every score is within $t_K = \sqrt{\log(2K/\delta)/(2m)}$ of its risk.
+**Exercise 3 (how many rows?).** Losses are between 0 and 1. Hoeffding's inequality with the union bound says: for $K$ models fixed before $m$ independent held-out rows are drawn, with probability at least $1 - \delta$ every score is within $t_K = \sqrt{\log(2K/\delta)/(2m)}$ of its risk.
 
 (a) How many held-out rows are needed so that 6 models are all within 0.01 of their risks, with probability at least 0.95? And 600 models?
 
@@ -87,7 +87,7 @@ Each exercise has hints, collapsed below it. Do not open a hint unless you have 
 
 Most of these problems ask which idea from the course applies, and why. A good answer names the idea and gives the reason in a sentence or two; a short calculation helps where one is asked for.
 
-**Problem 1 (find the problems in this report).** <!-- About 16 min: 8 in groups, 8 together. --> A hospital trust wants to phone patients after discharge if a model predicts they are at high risk of being readmitted within 30 days. Below is an invented evaluation report for such a model. It had 20,000 past discharges and 400 candidate inputs.
+**Problem 1 (find the problems in this report).** <!-- About 16 min: 8 in groups, 8 together. --> A hospital trust wants to phone patients after discharge if a model predicts they are at high risk of being readmitted within 30 days. Below is an invented evaluation report for such a model. It had 20,000 past discharges, one per patient, and 400 candidate inputs.
 
 > 1. We kept the 40 inputs most correlated with readmission, computed on all 20,000 discharges.
 > 2. We split the discharges at random into training (12,000), tuning (4,000), and test (4,000) rows.
@@ -99,7 +99,7 @@ Most of these problems ask which idea from the course applies, and why. A good a
 > 8. The lasso kept 12 of the 40 inputs. These are the causes of readmission, and the trust should target them.
 > 9. In use, the model will flag patients whose predicted probability is above 0.5. A readmission costs the trust about five times as much as a phone call.
 
-For each line with a problem, name the idea from the course that it breaks, and say what you would do instead. One line has no problem: which?
+For each line with a problem, name the idea from the course that it breaks, and say what you would do instead. One line has no problem: which? Finally, which of the problems could a fresh test set fix, and which need evidence about what the calls do?
 
 **Problem 2 (explain the result).** <!-- About 8 min. --> Each result below is what an idea from the course predicts. Name the idea, and explain the result in two or three sentences.
 
@@ -123,7 +123,7 @@ For each line with a problem, name the idea from the course that it breaks, and 
 
 (d) The trust starts phoning the patients the model flags, and the calls work. Next year the model is retrained on that year's discharges.
 
-(e) For (a), the reweighted tuning score has an effective sample size of 310, from 8,000 tuning rows. What does that tell you, and what would you do?
+(e) For (a), the reweighted tuning score has an effective sample size $(\sum_j w_j)^2/\sum_j w_j^2$ of 310, from 8,000 tuning rows. What does that tell you, and what would you do?
 
 **Problem 4 (shift in a graph).** <!-- About 10 min. --> The DAG below is about the whole population of discharged patients. $S$ records which sample a patient is in: the training rows, the test rows, or the new hospital. Age $A$ affects the number of chronic conditions $C$ and readmission $Y$, and $C$ affects $Y$. The training and test rows are a random split of the first hospital's patients; the new hospital's patients are older.
 
@@ -143,7 +143,7 @@ ggdag(dag_hosp, node_size = 14, text_size = 5) + theme_dag() + scale_x_continuou
 
 (c) Model 2 uses only $C$. Is the new hospital covariate shift for this model? What goes wrong if you reweight its tuning rows by $w(c) = p_{\text{new}}(c)/p_{\text{train}}(c)$? Can you still estimate Model 2's risk at the new hospital from the tuning rows, and with which weights?
 
-(d) In the lecture, two shifted populations were made from the patients kept back: the sicker one by keeping each patient with a probability that rose with last year's chronic conditions, and the other by keeping every high-cost patient and a third of the others. Write $K$ for "kept", $X$ for last year's inputs and $Y$ for high cost. The two DAGs below add $K$. For each, which conditional distribution is the same for the kept patients as for all patients, and so which kind of shift is it?
+(d) In the lecture, two shifted populations were made from the patients kept back: the sicker one by keeping each patient with a probability that rose with last year's chronic conditions, and the other by keeping every high-cost patient and a third of the others. Write $K$ for "kept", $X$ for last year's inputs, and $Y$ for high cost. The two DAGs below add $K$. For each, which conditional distribution is the same for the kept patients as for all patients, why does the graph say so, and so which kind of shift is it?
 
 ```{r}
 #| label: dag-kept
@@ -165,7 +165,7 @@ d1 + d2
 
 ## Coding
 
-<!-- In the room, about 10 minutes: part 1. Part 2 is for home (convenor, 1 December); it is not labeled optional. Skeleton lines in comments are scaffolds: the statistical operation is what you write. -->
+<!-- In the room, about 10 minutes: part 1. Skeleton lines in comments are scaffolds: the statistical operation is what you write. -->
 
 ### 1. Another target
 
@@ -220,11 +220,13 @@ stopifnot(all(compare$marked == round(0.03 * nrow(test))))
 
 ### 2. Shift by simulation
 
-In a simulation we know $p(y \mid x)$ and can draw outcomes in the population where a model will be used, so each method can be checked against the truth. Throughout, $P(Y = 1 \mid x)$ is the same curve; only the distribution of the inputs, or the share of each class, changes.
+Complete this part after the seminar.
+
+In a simulation we know $p(y \mid x)$ and can draw outcomes in the population where a model will be used, so each method can be checked against the truth. In questions 3 to 6, $P(Y = 1 \mid x)$ is the same curve and only the distribution of the inputs changes; in question 7 the share of each class changes, and with it $P(Y = 1 \mid x)$.
 
 ```{r}
 #| label: sim-setup
-p_true <- function(x) plogis(-1 + 1.5 * x - 0.5 * x^2)   # P(Y = 1 | x), the same in every population below
+p_true <- function(x) plogis(-1 + 1.5 * x - 0.5 * x^2)   # P(Y = 1 | x); the same in questions 3 to 6
 draw <- function(n, mu) {                                 # inputs centered at mu
   x <- rnorm(n, mean = mu)
   tibble(x = x, y = rbinom(n, 1, p_true(x)))
@@ -238,7 +240,7 @@ sim_new <- draw(4000, mu = 1.5)   # with outcomes, which only a simulation gives
 
 ```{r}
 #| eval: false
-# fit_lin <- glm(____, family = binomial, data = sim_train)
+# fit_lin <- ____
 # p_tune <- predict(fit_lin, sim_tune, type = "response")
 # p_new <- predict(fit_lin, sim_new, type = "response")
 # c(tune = brier(sim_tune$y, p_tune), new = brier(sim_new$y, p_new))
@@ -253,12 +255,16 @@ sim_new <- draw(4000, mu = 1.5)   # with outcomes, which only a simulation gives
 # c(reweighted = mean(w * loss_tune), truth = brier(sim_new$y, p_new), ess = ____)
 ```
 
-**Question 5.** In practice $w$ is unknown. We have the new population's inputs, without outcomes. Pool the tuning inputs (label 0) with 4,000 new inputs (label 1), fit a logistic regression of the label on `x`, and estimate $w(x)$ by the odds $\hat P(\text{new} \mid x)/\hat P(\text{tuning} \mid x)$ (the two samples are the same size). Compare with question 4. Why is a logistic regression on `x` a good classifier here?
+**Question 5.** In practice $w$ is unknown. We have the new population's inputs, without outcomes. How could a classifier that tells tuning inputs from new inputs give an estimate of $w(x)$? Estimate $w$ this way, with a logistic regression on `x` and the inputs of `sim_new` (not its outcomes), and compare the reweighted score with question 4. Why is a logistic regression on `x` a good classifier here?
+
+::: {.callout-note collapse="true" title="Hint"}
+Pool the tuning inputs (label 0) with the new inputs (label 1) and fit the classifier. By Bayes' rule, with two samples of the same size, what are the odds $P(\text{new} \mid x)/P(\text{tuning} \mid x)$?
+:::
 
 ```{r}
 #| eval: false
-# pool <- tibble(x = c(sim_tune$x, draw(4000, mu = 1.5)$x), new = rep(0:1, each = 4000))
-# fit_w <- glm(____, family = binomial, data = pool)
+# pool <- tibble(x = c(sim_tune$x, sim_new$x), new = rep(0:1, each = 4000))
+# fit_w <- ____
 # p_w <- predict(fit_w, sim_tune, type = "response")
 # w_hat <- ____
 # mean(w_hat * loss_tune)
@@ -280,7 +286,11 @@ sim_new <- draw(4000, mu = 1.5)   # with outcomes, which only a simulation gives
 # runs |> group_by(mu) |> summarise(bias = mean(estimate - truth), sd = sd(estimate - truth), ess = median(ess))
 ```
 
-**Question 7.** Label shift. Fit a logistic regression with `x` and `x^2` on `sim_train` (correctly specified, so calibrated in the training distribution). Make a label-shifted population: from 12,000 new rows with $\mu = 0$, keep every row with `y == 1` and each other row with probability $\frac13$. On the shifted rows, compare the mean prediction with the share of `y == 1`, and the AUC with the AUC on `sim_tune`. Then correct the predictions with the known share and compare again.
+**Question 7.** Label shift. Fit a logistic regression with `x` and `x^2` on `sim_train` (correctly specified, so calibrated in the training distribution). Make a label-shifted population: from 12,000 new rows with $\mu = 0$, keep every row with `y == 1` and each other row with probability $\frac13$. Explain why this triples the odds of `y == 1` at every $x$, and use that alone, before looking at the shifted outcomes, to correct the predictions. Then use the shifted rows' outcomes to check: compare the mean prediction, before and after the correction, with the share of `y == 1`; compare the predicted and observed shares within five bins of the corrected prediction; and compare the AUC with the AUC on `sim_tune`.
+
+::: {.callout-note collapse="true" title="Hint"}
+By Bayes' rule, what is $P(Y = 1 \mid x, \text{kept})$, in terms of $p(x) = P(Y = 1 \mid x)$ and the two keeping probabilities? What are its odds?
+:::
 
 ```{r}
 auc <- function(p, y) {   # the probability that a random 1 is scored above a random 0
@@ -295,10 +305,11 @@ auc <- function(p, y) {   # the probability that a random 1 is scored above a ra
 # big <- draw(12000, mu = 0)
 # sim_lab <- big[big$y == 1 | rbinom(12000, 1, 1/3) == 1, ]
 # p_lab <- predict(fit_q, sim_lab, type = "response")
-# q_train <- mean(sim_train$y); q_test <- mean(sim_lab$y)
-# p_fixed <- ____    # move every log-odds by the same amount
+# p_fixed <- ____    # move every log-odds by the amount the selection implies
+# q_train <- mean(sim_train$y); q_test <- mean(sim_lab$y)   # the check starts here
 # c(share = q_test, mean_pred = mean(p_lab), mean_fixed = mean(p_fixed),
 #   auc_tune = auc(predict(fit_q, sim_tune, type = "response"), sim_tune$y), auc_shifted = auc(p_lab, sim_lab$y))
+# calib <- ____    # predicted and observed share of y == 1 in five bins of p_fixed
 ```
 
 ## References

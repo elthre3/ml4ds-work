@@ -2417,7 +2417,7 @@ window.Quarto = {
 <p><strong>Exercise 1 (the covariate-shift identity).</strong> A model <span class="math inline">\(f\)</span> has been fitted and is now fixed. Under training, <span class="math inline">\((X, Y)\)</span> has density <span class="math inline">\(p_{\text{train}}(x, y)\)</span>; where the model will be used, <span class="math inline">\(p_{\text{test}}(x, y)\)</span>. The risks are <span class="math inline">\(R_{\text{train}}(f) = \mathbb E_{\text{train}}[\ell(Y, f(X))]\)</span> and <span class="math inline">\(R_{\text{test}}(f) = \mathbb E_{\text{test}}[\ell(Y, f(X))]\)</span>. Assume <span class="math inline">\(p_{\text{test}}(y \mid x) = p_{\text{train}}(y \mid x)\)</span> for every <span class="math inline">\(x\)</span>, and <span class="math inline">\(p_{\text{train}}(x) &gt; 0\)</span> wherever <span class="math inline">\(p_{\text{test}}(x) &gt; 0\)</span>.</p>
 <ol type="a">
 <li><p>With the slides closed, show that <span class="math inline">\(R_{\text{test}}(f) = \mathbb E_{\text{train}}\big[w(X)\,\ell(Y, f(X))\big]\)</span>, where <span class="math inline">\(w(x) = p_{\text{test}}(x)/p_{\text{train}}(x)\)</span>. Say which assumption each step uses.</p></li>
-<li><p>A model was trained and tuned on patients aged 18 to 64, with age among its inputs, and is to be used on patients over 65. Which step of (a) fails? Could any reweighting of the tuning rows estimate its risk on the new patients? What could?</p></li>
+<li><p>A model was trained and tuned on patients aged 18 to 64, with age among its inputs, and is to be used on patients aged 65 and over. Which step of (a) fails? Could any reweighting of the tuning rows estimate its risk on the new patients? What could?</p></li>
 </ol>
 <div class="callout callout-style-default callout-note callout-titled" title="Hint 1">
 <div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-2-contents" aria-controls="callout-2" aria-expanded="false" aria-label="Toggle callout">
@@ -2450,7 +2450,7 @@ window.Quarto = {
 <div id="callout-3" class="callout-3-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <ol type="a">
-<li><span class="math inline">\(R_{\text{test}}(f) = \int r(x)\,p_{\text{test}}(x)\,dx\)</span>. Multiply and divide by <span class="math inline">\(p_{\text{train}}(x)\)</span>.</li>
+<li>Write <span class="math inline">\(R_{\text{test}}(f) = \int r(x)\,p_{\text{test}}(x)\,dx\)</span>. What happens if you multiply and divide by <span class="math inline">\(p_{\text{train}}(x)\)</span>, and where is that allowed?</li>
 </ol>
 </div>
 </div>
@@ -2469,7 +2469,7 @@ window.Quarto = {
 <div class="callout-body-container callout-body">
 <ol type="a">
 <li><p><span class="math inline">\(R_{\text{test}}(f) = \mathbb E_{\text{test}}[r(X)] = \int r(x)\,p_{\text{test}}(x)\,dx = \int r(x)\,w(x)\,p_{\text{train}}(x)\,dx = \mathbb E_{\text{train}}[w(X)\,\ell(Y, f(X))]\)</span>: tower property, with <span class="math inline">\(r\)</span> the same in both because <span class="math inline">\(p(y \mid x)\)</span> is; overlap, to divide by <span class="math inline">\(p_{\text{train}}\)</span>; tower property again.</p></li>
-<li><p>Overlap fails: <span class="math inline">\(p_{\text{train}}(x) = 0\)</span> for every <span class="math inline">\(x\)</span> with age over 65, so <span class="math inline">\(w\)</span> is not defined there and no tuning row has those inputs. No reweighting can reach them. Only outcomes from patients over 65 can estimate the risk (or assumptions about how the model behaves outside its data).</p></li>
+<li><p>Overlap fails: <span class="math inline">\(p_{\text{train}}(x) = 0\)</span> for every <span class="math inline">\(x\)</span> with age 65 or over, so <span class="math inline">\(w\)</span> is not defined there and no tuning row has those inputs. No reweighting can reach them. Only outcomes from patients aged 65 and over can estimate the risk (or assumptions about how the model behaves outside its data).</p></li>
 </ol>
 </div>
 </div>
@@ -2511,7 +2511,7 @@ window.Quarto = {
 <div id="callout-6" class="callout-6-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <ol start="2" type="a">
-<li>The optimal threshold theorem: predict 1 when the probability exceeds <span class="math inline">\(c^\star = c_{FP}/(c_{FP} + c_{FN})\)</span>.</li>
+<li>Did the costs change? The optimal threshold theorem gives a threshold from the costs alone: a threshold on which probability?</li>
 </ol>
 </div>
 </div>
@@ -2536,7 +2536,7 @@ window.Quarto = {
 </div>
 </div>
 </div>
-<p><strong>Exercise 3 (how many rows?).</strong> Losses are between 0 and 1. Hoeffding’s inequality with the union bound says: for <span class="math inline">\(K\)</span> models fixed before the <span class="math inline">\(m\)</span> held-out rows are drawn, with probability at least <span class="math inline">\(1 - \delta\)</span> every score is within <span class="math inline">\(t_K = \sqrt{\log(2K/\delta)/(2m)}\)</span> of its risk.</p>
+<p><strong>Exercise 3 (how many rows?).</strong> Losses are between 0 and 1. Hoeffding’s inequality with the union bound says: for <span class="math inline">\(K\)</span> models fixed before <span class="math inline">\(m\)</span> independent held-out rows are drawn, with probability at least <span class="math inline">\(1 - \delta\)</span> every score is within <span class="math inline">\(t_K = \sqrt{\log(2K/\delta)/(2m)}\)</span> of its risk.</p>
 <ol type="a">
 <li><p>How many held-out rows are needed so that 6 models are all within 0.01 of their risks, with probability at least 0.95? And 600 models?</p></li>
 <li><p>After looking at the six scores, an analyst designs a seventh model and scores it on the same rows. Why does the guarantee in (a) not cover the seventh model, even though the union bound needs no independence between the scores? What would?</p></li>
@@ -2601,7 +2601,7 @@ window.Quarto = {
 <h2 class="anchored" data-anchor-id="problems">Problems</h2>
 <!-- In the room, about 50 minutes. Minutes for each problem are in its own comment. Hints are revealed in order after a few minutes, the answer last. Each answer is written to stand alone. -->
 <p>Most of these problems ask which idea from the course applies, and why. A good answer names the idea and gives the reason in a sentence or two; a short calculation helps where one is asked for.</p>
-<p><strong>Problem 1 (find the problems in this report).</strong> <!-- About 16 min: 8 in groups, 8 together. --> A hospital trust wants to phone patients after discharge if a model predicts they are at high risk of being readmitted within 30 days. Below is an invented evaluation report for such a model. It had 20,000 past discharges and 400 candidate inputs.</p>
+<p><strong>Problem 1 (find the problems in this report).</strong> <!-- About 16 min: 8 in groups, 8 together. --> A hospital trust wants to phone patients after discharge if a model predicts they are at high risk of being readmitted within 30 days. Below is an invented evaluation report for such a model. It had 20,000 past discharges, one per patient, and 400 candidate inputs.</p>
 <blockquote class="blockquote">
 <ol type="1">
 <li>We kept the 40 inputs most correlated with readmission, computed on all 20,000 discharges.</li>
@@ -2615,7 +2615,7 @@ window.Quarto = {
 <li>In use, the model will flag patients whose predicted probability is above 0.5. A readmission costs the trust about five times as much as a phone call.</li>
 </ol>
 </blockquote>
-<p>For each line with a problem, name the idea from the course that it breaks, and say what you would do instead. One line has no problem: which?</p>
+<p>For each line with a problem, name the idea from the course that it breaks, and say what you would do instead. One line has no problem: which? Finally, which of the problems could a fresh test set fix, and which need evidence about what the calls do?</p>
 <div class="answer callout callout-style-default callout-note callout-titled" title="Hint 1">
 <div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-11-contents" aria-controls="callout-11" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
@@ -2644,7 +2644,7 @@ window.Quarto = {
 </div>
 <div id="callout-12" class="callout-12-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
-<p>Lines 7 and 8 make claims about what would happen if something were changed. Line 9: what does the optimal threshold theorem say?</p>
+<p>Lines 7 and 8 make claims about what would happen if something were changed. Line 9: for a patient with readmission probability <span class="math inline">\(p\)</span>, what does a call cost, and what does it save?</p>
 </div>
 </div>
 </div>
@@ -2660,17 +2660,18 @@ window.Quarto = {
 </div>
 <div id="callout-13" class="callout-13-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
-<p>Line 2 is fine.</p>
-<ol type="1">
-<li>Leakage: the screen used the outcomes of the tuning and test rows. Screen on the training rows only.</li>
-<li>The best of 200 scores is biased low (the selected candidate’s score). Report the test score, opened once.</li>
-<li>No standard error, and the pair was chosen on these rows. Paired differences, on the test rows.</li>
-<li>Threshold chosen on the test rows, so the test accuracy is optimistic. Choose it from the costs (line 9) or on the tuning rows.</li>
-<li>Calibration need not survive a shift. Check it with outcomes from the second hospital.</li>
-<li>A partial dependence plot describes the model, not an effect; who got calls was not random. A randomized trial.</li>
-<li>Inputs the lasso keeps are good predictors, not causes; the selection is unstable when inputs are correlated.</li>
-<li><span class="math inline">\(c^\star = 1/(1 + 5) = 1/6\)</span>, not 0.5.</li>
-</ol>
+<p>Line 2 has no problem.</p>
+<ul>
+<li><strong>Line 1.</strong> Leakage: the screen used the outcomes of the tuning and test rows. Screen on the training rows only.</li>
+<li><strong>Line 3.</strong> The best of 200 scores is biased low (the selected candidate’s score). Report the test score, opened once.</li>
+<li><strong>Line 4.</strong> No standard error, and the pair was chosen on these rows. Paired differences, on the test rows.</li>
+<li><strong>Line 5.</strong> Threshold chosen on the test rows, so the test accuracy is optimistic. Choose it on the tuning rows, or from the costs (line 9).</li>
+<li><strong>Line 6.</strong> Calibration is not guaranteed to survive a shift. Check it with outcomes from the second hospital.</li>
+<li><strong>Line 7.</strong> A partial dependence plot describes the model, not an effect; who got calls was not random. A randomized trial.</li>
+<li><strong>Line 8.</strong> Inputs the lasso keeps are good predictors, not causes; the selection is unstable when inputs are correlated.</li>
+<li><strong>Line 9.</strong> A call costs 1 and pays only if it lowers the readmission probability by more than 0.2 (<span class="math inline">\(5\,\Delta p &gt; 1\)</span>); if it prevents a readmission with probability <span class="math inline">\(e\)</span>, call when <span class="math inline">\(p &gt; 1/(5e)\)</span>. The report does not estimate <span class="math inline">\(e\)</span>, so no threshold is justified (line 7 again). Stated as classification, with losses 1 and 5 and correct decisions free, <span class="math inline">\(c^\star = 1/6\)</span>.</li>
+</ul>
+<p>Finally: a fresh test set fixes the scores in lines 1, 3, 4, and 5; line 6 needs outcomes from the second hospital; lines 7, 8, and 9 need evidence about effects, such as a trial.</p>
 </div>
 </div>
 </div>
@@ -2695,7 +2696,7 @@ window.Quarto = {
 <div id="callout-14" class="callout-14-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <ol type="a">
-<li>What happens to distances? (b) What does a coefficient in a regression with two inputs measure? (e) Write the variance of an average of correlated trees.</li>
+<li>What happens to distances? (b) What does a coefficient in a regression with two inputs measure? (e) What is the variance of an average of <span class="math inline">\(B\)</span> trees with pairwise correlation <span class="math inline">\(\rho\)</span>, and which term does <span class="math inline">\(B\)</span> shrink?</li>
 </ol>
 </div>
 </div>
@@ -2728,7 +2729,7 @@ window.Quarto = {
 <li><p>In flu season, readmissions are three times as common; the patients who are readmitted look like those readmitted before, and so do those who are not.</p></li>
 <li><p>A new guideline doubles the length of stay for heart failure patients, which halves their readmissions.</p></li>
 <li><p>The trust starts phoning the patients the model flags, and the calls work. Next year the model is retrained on that year’s discharges.</p></li>
-<li><p>For (a), the reweighted tuning score has an effective sample size of 310, from 8,000 tuning rows. What does that tell you, and what would you do?</p></li>
+<li><p>For (a), the reweighted tuning score has an effective sample size <span class="math inline">\((\sum_j w_j)^2/\sum_j w_j^2\)</span> of 310, from 8,000 tuning rows. What does that tell you, and what would you do?</p></li>
 </ol>
 <div class="answer callout callout-style-default callout-note callout-titled" title="Hint 1">
 <div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-16-contents" aria-controls="callout-16" aria-expanded="false" aria-label="Toggle callout">
@@ -2759,11 +2760,11 @@ window.Quarto = {
 <div id="callout-17" class="callout-17-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <ol type="a">
-<li><p>Covariate shift: calibration kept only if the model is <span class="math inline">\(p(y \mid x)\)</span>; reweight the tuning rows by <span class="math inline">\(w(x)\)</span>, which needs the new inputs (no outcomes) and overlap.</p></li>
-<li><p>Label shift: ranking kept, calibration lost; move the intercept by <span class="math inline">\(\operatorname{logit} q_{\text{test}} - \operatorname{logit} q_{\text{train}}\)</span>, which needs <span class="math inline">\(q_{\text{test}}\)</span>.</p></li>
-<li><p><span class="math inline">\(p(y \mid x)\)</span> changed: nothing from the old rows fixes it; new outcomes.</p></li>
+<li><p>Covariate shift: calibration guaranteed only if the model is <span class="math inline">\(p(y \mid x)\)</span>; reweight the tuning rows by <span class="math inline">\(w(x)\)</span>, which needs the new inputs (no outcomes) and overlap.</p></li>
+<li><p>Label shift: ranking kept, calibration lost; move the intercept by <span class="math inline">\(\operatorname{logit} q_{\text{test}} - \operatorname{logit} q_{\text{train}}\)</span>, which needs <span class="math inline">\(q_{\text{test}}\)</span>. Risk: the mean loss among positives and among negatives on the old held-out rows, averaged with the new class proportions.</p></li>
+<li><p><span class="math inline">\(p(y \mid x)\)</span> changed: heart failure patients’ predictions are too high, and the ranking can change; nothing from the old rows fixes it; new outcomes.</p></li>
 <li><p>The model changes the outcome it predicts (performative). Flagged patients get calls and are readmitted less, so the retrained model learns that they are lower risk and may stop flagging them.</p></li>
-<li><p>The weights are concentrated on a few rows: the estimate is about as noisy as one from 310 rows, and the new population overlaps the old one weakly. Get outcomes at the second hospital.</p></li>
+<li><p>A few weights dominate: the new population overlaps the old one weakly. That is a warning, not a standard error; estimate the standard error directly, <span class="math inline">\(\mathrm{sd}(w_j\ell_j)/\sqrt{8000}\)</span>. Get outcomes at the second hospital.</p></li>
 </ol>
 </div>
 </div>
@@ -2782,7 +2783,7 @@ window.Quarto = {
 <li><p>The only arrow out of <span class="math inline">\(S\)</span> goes into <span class="math inline">\(A\)</span>. What does it say? Does it say that the training and test rows differ in age? What would an arrow <span class="math inline">\(S \to Y\)</span> mean?</p></li>
 <li><p>Model 1 uses both <span class="math inline">\(A\)</span> and <span class="math inline">\(C\)</span> as inputs. Explain why the new hospital is covariate shift for this model: why is <span class="math inline">\(p(y \mid a, c)\)</span> the same for all three values of <span class="math inline">\(S\)</span>?</p></li>
 <li><p>Model 2 uses only <span class="math inline">\(C\)</span>. Is the new hospital covariate shift for this model? What goes wrong if you reweight its tuning rows by <span class="math inline">\(w(c) = p_{\text{new}}(c)/p_{\text{train}}(c)\)</span>? Can you still estimate Model 2’s risk at the new hospital from the tuning rows, and with which weights?</p></li>
-<li><p>In the lecture, two shifted populations were made from the patients kept back: the sicker one by keeping each patient with a probability that rose with last year’s chronic conditions, and the other by keeping every high-cost patient and a third of the others. Write <span class="math inline">\(K\)</span> for “kept”, <span class="math inline">\(X\)</span> for last year’s inputs and <span class="math inline">\(Y\)</span> for high cost. The two DAGs below add <span class="math inline">\(K\)</span>. For each, which conditional distribution is the same for the kept patients as for all patients, and so which kind of shift is it?</p></li>
+<li><p>In the lecture, two shifted populations were made from the patients kept back: the sicker one by keeping each patient with a probability that rose with last year’s chronic conditions, and the other by keeping every high-cost patient and a third of the others. Write <span class="math inline">\(K\)</span> for “kept”, <span class="math inline">\(X\)</span> for last year’s inputs, and <span class="math inline">\(Y\)</span> for high cost. The two DAGs below add <span class="math inline">\(K\)</span>. For each, which conditional distribution is the same for the kept patients as for all patients, why does the graph say so, and so which kind of shift is it?</p></li>
 </ol>
 <div class="cell">
 <div class="cell-output-display">
@@ -2806,7 +2807,7 @@ window.Quarto = {
 <div id="callout-18" class="callout-18-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <ol start="2" type="a">
-<li>Write the structural model: <span class="math inline">\(Y = g(A, C, \varepsilon_Y)\)</span>, with <span class="math inline">\(\varepsilon_Y\)</span> independent of everything upstream. Where can <span class="math inline">\(S\)</span> enter?</li>
+<li>If you write the graph as a structural model, <span class="math inline">\(Y = g(A, C, \varepsilon_Y)\)</span> with <span class="math inline">\(\varepsilon_Y\)</span> independent of everything upstream, where can <span class="math inline">\(S\)</span> enter?</li>
 </ol>
 </div>
 </div>
@@ -2824,7 +2825,7 @@ window.Quarto = {
 <div id="callout-19" class="callout-19-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <ol start="3" type="a">
-<li>Two patients with the same <span class="math inline">\(C\)</span>, one from each hospital: who is likely older? Does age affect <span class="math inline">\(Y\)</span> other than through <span class="math inline">\(C\)</span>?</li>
+<li>Two patients with the same <span class="math inline">\(C\)</span>, one from each hospital: must their ages have the same distribution? Does age affect <span class="math inline">\(Y\)</span> other than through <span class="math inline">\(C\)</span>? Whose distribution is the only one that changes?</li>
 </ol>
 </div>
 </div>
@@ -2842,9 +2843,9 @@ window.Quarto = {
 <div id="callout-20" class="callout-20-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <ol type="a">
-<li><p>The distribution of <span class="math inline">\(A\)</span> may differ across some values of <span class="math inline">\(S\)</span>; nothing else does. It does not say every two samples differ: the random split makes training and test the same. <span class="math inline">\(S \to Y\)</span>: at the same age and conditions, readmission differs at the new hospital (a change in <span class="math inline">\(p(y \mid x)\)</span>).</p></li>
+<li><p>The distribution of <span class="math inline">\(A\)</span> may differ across some values of <span class="math inline">\(S\)</span>; only the age mechanism changes directly. It does not say every two samples differ: the random split makes training and test the same. <span class="math inline">\(S \to Y\)</span>: at the same age and conditions, readmission differs at the new hospital (a change in <span class="math inline">\(p(y \mid x)\)</span>).</p></li>
 <li><p><span class="math inline">\(Y = g(A, C, \varepsilon_Y)\)</span> with <span class="math inline">\(\varepsilon_Y\)</span> not depending on <span class="math inline">\(S\)</span>: given <span class="math inline">\((A, C)\)</span>, <span class="math inline">\(S\)</span> changes nothing about <span class="math inline">\(Y\)</span>. Every path from <span class="math inline">\(S\)</span> to <span class="math inline">\(Y\)</span> goes through <span class="math inline">\(A\)</span>.</p></li>
-<li><p>No: at the same <span class="math inline">\(C\)</span> the new patients are older, and age raises <span class="math inline">\(Y\)</span> directly (<span class="math inline">\(S \to A \to Y\)</span>), so <span class="math inline">\(p(y \mid c)\)</span> differs. Weights in <span class="math inline">\(c\)</span> alone give a biased estimate. Model 2 is a fixed function of <span class="math inline">\((A, C)\)</span>, so weights <span class="math inline">\(w(a, c)\)</span> still work: build the weights from variables that make <span class="math inline">\(Y\)</span> independent of <span class="math inline">\(S\)</span>, not from the model’s inputs.</p></li>
+<li><p>No: given <span class="math inline">\(C\)</span> alone, <span class="math inline">\(S \to A \to Y\)</span> is open (at the same <span class="math inline">\(C\)</span> the ages can differ, and age affects <span class="math inline">\(Y\)</span> directly), so <span class="math inline">\(p(y \mid c)\)</span> can differ, and weights <span class="math inline">\(w(c)\)</span> need not estimate the risk. Model 2 is a fixed function of <span class="math inline">\((A, C)\)</span>, so weights <span class="math inline">\(w(a, c)\)</span> work, given overlap; so do weights <span class="math inline">\(w(a)\)</span>, since <span class="math inline">\(p(c, y \mid a)\)</span> is shared (here <span class="math inline">\(w(a, c) = w(a)\)</span>). Build the weights from variables given which the model’s inputs and <span class="math inline">\(Y\)</span> do not depend on <span class="math inline">\(S\)</span>.</p></li>
 <li><p><span class="math inline">\(X \to K\)</span>: <span class="math inline">\(p(y \mid x)\)</span> is the same, covariate shift. <span class="math inline">\(Y \to K\)</span>: <span class="math inline">\(p(x \mid y)\)</span> is the same, label shift.</p></li>
 </ol>
 </div>
@@ -2869,14 +2870,14 @@ window.Quarto = {
 </div>
 <div id="callout-21" class="callout-21-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
-<p>No single verdict. Points to hear: (1) cost is not need; enrolling changes cost. (2) Detained defendants have no outcome (measurement); re-arrest is not offending; errors are a person jailed. (3) Rejected applicants have no outcome; tenure is not performance. (4) Claims are observed (measurement holds), but pricing by circumstances that are not the driver’s fault is objected to even when accurate (Kiviat). A better score on the same target fixes none of these.</p>
+<p>No single verdict. Points a good answer makes: (1) cost is not need; enrolling changes cost. (2) Detained defendants have no outcome (measurement); re-arrest is not offending; errors are a person jailed. (3) Rejected applicants have no outcome; tenure is not performance. (4) Claims are observed (measurement holds), but pricing drivers for actions that are not really their fault is objected to even when accurate (Kiviat). A better score on the same target fixes none of these.</p>
 </div>
 </div>
 </div>
 </section>
 <section id="coding" class="level2">
 <h2 class="anchored" data-anchor-id="coding">Coding</h2>
-<!-- In the room, about 10 minutes: part 1. Part 2 is for home (convenor, 1 December); it is not labeled optional. Skeleton lines in comments are scaffolds: the statistical operation is what you write. -->
+<!-- In the room, about 10 minutes: part 1. Skeleton lines in comments are scaffolds: the statistical operation is what you write. -->
 <section id="another-target" class="level3">
 <h3 class="anchored" data-anchor-id="another-target">1. Another target</h3>
 <p>The lecture’s competition asked which model best predicts whether a patient’s cost next year is in the top quarter. Here the same learner, with the same settings and the same inputs, is trained on another target, and we compare who would be offered extra care. The data are the synthetic patient-years from the lecture (<a href="https://ml4ds.com/data/obermeyer.html">data note</a>), split as in the lecture.</p>
@@ -2969,16 +2970,17 @@ window.Quarto = {
 </div>
 <div id="callout-24" class="callout-24-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
-<p>No: a better model on the same target selects more accurately on cost, and keeps the gap between cost and need; changing the target moved the selection far more. Who benefits is a causal question: the effect of the program on health (not cost) for each kind of patient, from a randomized trial or an adjustment argument. The patients at highest risk need not be the ones the program helps most.</p>
+<p>The original comparison still stands: a model that predicts cost better still predicts cost, and keeps the gap between cost and need. To find out who the competitor would flag, apply it to the same test patients and compare the two lists. Who benefits is a causal question: the effect of the program on health (not cost) for each kind of patient, from a randomized trial or an adjustment argument. The patients at highest risk need not be the ones the program helps most.</p>
 </div>
 </div>
 </div>
 </section>
 <section id="shift-by-simulation" class="level3">
 <h3 class="anchored" data-anchor-id="shift-by-simulation">2. Shift by simulation</h3>
-<p>In a simulation we know <span class="math inline">\(p(y \mid x)\)</span> and can draw outcomes in the population where a model will be used, so each method can be checked against the truth. Throughout, <span class="math inline">\(P(Y = 1 \mid x)\)</span> is the same curve; only the distribution of the inputs, or the share of each class, changes.</p>
+<p>Complete this part after the seminar.</p>
+<p>In a simulation we know <span class="math inline">\(p(y \mid x)\)</span> and can draw outcomes in the population where a model will be used, so each method can be checked against the truth. In questions 3 to 6, <span class="math inline">\(P(Y = 1 \mid x)\)</span> is the same curve and only the distribution of the inputs changes; in question 7 the share of each class changes, and with it <span class="math inline">\(P(Y = 1 \mid x)\)</span>.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>p_true <span class="ot">&lt;-</span> <span class="cf">function</span>(x) <span class="fu">plogis</span>(<span class="sc">-</span><span class="dv">1</span> <span class="sc">+</span> <span class="fl">1.5</span> <span class="sc">*</span> x <span class="sc">-</span> <span class="fl">0.5</span> <span class="sc">*</span> x<span class="sc">^</span><span class="dv">2</span>)   <span class="co"># P(Y = 1 | x), the same in every population below</span></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>p_true <span class="ot">&lt;-</span> <span class="cf">function</span>(x) <span class="fu">plogis</span>(<span class="sc">-</span><span class="dv">1</span> <span class="sc">+</span> <span class="fl">1.5</span> <span class="sc">*</span> x <span class="sc">-</span> <span class="fl">0.5</span> <span class="sc">*</span> x<span class="sc">^</span><span class="dv">2</span>)   <span class="co"># P(Y = 1 | x); the same in questions 3 to 6</span></span>
 <span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>draw <span class="ot">&lt;-</span> <span class="cf">function</span>(n, mu) {                                 <span class="co"># inputs centered at mu</span></span>
 <span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>  x <span class="ot">&lt;-</span> <span class="fu">rnorm</span>(n, <span class="at">mean =</span> mu)</span>
 <span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tibble</span>(<span class="at">x =</span> x, <span class="at">y =</span> <span class="fu">rbinom</span>(n, <span class="dv">1</span>, <span class="fu">p_true</span>(x)))</span>
@@ -2989,7 +2991,7 @@ window.Quarto = {
 </div>
 <p><strong>Question 3.</strong> Fit a logistic regression with a straight line in <code>x</code> on <code>sim_train</code> (no <span class="math inline">\(x^2\)</span> term, so it is misspecified). Compute its Brier score on <code>sim_tune</code> and on <code>sim_new</code>. Why does its risk change, when <span class="math inline">\(p(y \mid x)\)</span> did not?</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="co"># fit_lin &lt;- glm(____, family = binomial, data = sim_train)</span></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="co"># fit_lin &lt;- ____</span></span>
 <span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="co"># p_tune &lt;- predict(fit_lin, sim_tune, type = &quot;response&quot;)</span></span>
 <span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="co"># p_new &lt;- predict(fit_lin, sim_new, type = &quot;response&quot;)</span></span>
 <span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="co"># c(tune = brier(sim_tune$y, p_tune), new = brier(sim_new$y, p_new))</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
@@ -3031,7 +3033,7 @@ window.Quarto = {
 </div>
 <div id="callout-26" class="callout-26-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
-<p>0.172 on the tuning rows, 0.305 on the new population. The risk is the average of the expected loss at <span class="math inline">\(x\)</span> over <span class="math inline">\(p(x)\)</span>; the new population lives where the line fits the curve worst, and where <span class="math inline">\(p(y \mid x)\)</span> is nearer <span class="math inline">\(\frac12\)</span>.</p>
+<p>0.172 on the tuning rows, 0.305 on the new population. The risk is the average of the expected loss at <span class="math inline">\(x\)</span> over <span class="math inline">\(p(x)\)</span>; the new population is concentrated where the line fits the curve worst, and where <span class="math inline">\(p(y \mid x)\)</span> is nearer <span class="math inline">\(\frac12\)</span>.</p>
 </div>
 </div>
 </div>
@@ -3077,20 +3079,36 @@ window.Quarto = {
 </div>
 <div id="callout-28" class="callout-28-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
-<p>Reweighted 0.318 against 0.305 on the new population, from an effective sample size of 400 of 4,000 (about <span class="math inline">\(4000\,e^{-1.5^2}\)</span> = 422).</p>
+<p>Reweighted 0.318 against 0.305 on the new population, from an effective sample size of 400 of 4,000 (the large-sample approximation <span class="math inline">\(4000\,e^{-1.5^2}\)</span> gives 422).</p>
 </div>
 </div>
 </div>
-<p><strong>Question 5.</strong> In practice <span class="math inline">\(w\)</span> is unknown. We have the new population’s inputs, without outcomes. Pool the tuning inputs (label 0) with 4,000 new inputs (label 1), fit a logistic regression of the label on <code>x</code>, and estimate <span class="math inline">\(w(x)\)</span> by the odds <span class="math inline">\(\hat P(\text{new} \mid x)/\hat P(\text{tuning} \mid x)\)</span> (the two samples are the same size). Compare with question 4. Why is a logistic regression on <code>x</code> a good classifier here?</p>
+<p><strong>Question 5.</strong> In practice <span class="math inline">\(w\)</span> is unknown. We have the new population’s inputs, without outcomes. How could a classifier that tells tuning inputs from new inputs give an estimate of <span class="math inline">\(w(x)\)</span>? Estimate <span class="math inline">\(w\)</span> this way, with a logistic regression on <code>x</code> and the inputs of <code>sim_new</code> (not its outcomes), and compare the reweighted score with question 4. Why is a logistic regression on <code>x</code> a good classifier here?</p>
+<div class="callout callout-style-default callout-note callout-titled" title="Hint">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-29-contents" aria-controls="callout-29" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Hint
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-29" class="callout-29-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>Pool the tuning inputs (label 0) with the new inputs (label 1) and fit the classifier. By Bayes’ rule, with two samples of the same size, what are the odds <span class="math inline">\(P(\text{new} \mid x)/P(\text{tuning} \mid x)\)</span>?</p>
+</div>
+</div>
+</div>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="co"># pool &lt;- tibble(x = c(sim_tune$x, draw(4000, mu = 1.5)$x), new = rep(0:1, each = 4000))</span></span>
-<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="co"># fit_w &lt;- glm(____, family = binomial, data = pool)</span></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="co"># pool &lt;- tibble(x = c(sim_tune$x, sim_new$x), new = rep(0:1, each = 4000))</span></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="co"># fit_w &lt;- ____</span></span>
 <span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a><span class="co"># p_w &lt;- predict(fit_w, sim_tune, type = &quot;response&quot;)</span></span>
 <span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a><span class="co"># w_hat &lt;- ____</span></span>
 <span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a><span class="co"># mean(w_hat * loss_tune)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="answer callout callout-style-default callout-tip callout-titled" title="Reveal solution">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-29-contents" aria-controls="callout-29" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-30-contents" aria-controls="callout-30" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -3099,23 +3117,23 @@ window.Quarto = {
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-29" class="callout-29-contents callout-collapse collapse">
+<div id="callout-30" class="callout-30-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>pool <span class="ot">&lt;-</span> <span class="fu">tibble</span>(<span class="at">x =</span> <span class="fu">c</span>(sim_tune<span class="sc">$</span>x, <span class="fu">draw</span>(<span class="dv">4000</span>, <span class="at">mu =</span> <span class="fl">1.5</span>)<span class="sc">$</span>x), <span class="at">new =</span> <span class="fu">rep</span>(<span class="dv">0</span><span class="sc">:</span><span class="dv">1</span>, <span class="at">each =</span> <span class="dv">4000</span>))</span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>pool <span class="ot">&lt;-</span> <span class="fu">tibble</span>(<span class="at">x =</span> <span class="fu">c</span>(sim_tune<span class="sc">$</span>x, sim_new<span class="sc">$</span>x), <span class="at">new =</span> <span class="fu">rep</span>(<span class="dv">0</span><span class="sc">:</span><span class="dv">1</span>, <span class="at">each =</span> <span class="dv">4000</span>))   <span class="co"># inputs only</span></span>
 <span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>fit_w <span class="ot">&lt;-</span> <span class="fu">glm</span>(new <span class="sc">~</span> x, <span class="at">family =</span> binomial, <span class="at">data =</span> pool)</span>
 <span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>p_w <span class="ot">&lt;-</span> <span class="fu">predict</span>(fit_w, sim_tune, <span class="at">type =</span> <span class="st">&quot;response&quot;</span>)</span>
 <span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>w_hat <span class="ot">&lt;-</span> p_w <span class="sc">/</span> (<span class="dv">1</span> <span class="sc">-</span> p_w)</span>
 <span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a><span class="fu">mean</span>(w_hat <span class="sc">*</span> loss_tune)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 0.3389868</code></pre>
+<pre><code>[1] 0.3267065</code></pre>
 </div>
 </div>
 </div>
 </div>
 </div>
 <div class="callout callout-style-default callout-tip callout-titled" title="Reveal answer">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-30-contents" aria-controls="callout-30" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-31-contents" aria-controls="callout-31" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -3124,9 +3142,9 @@ window.Quarto = {
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-30" class="callout-30-contents callout-collapse collapse">
+<div id="callout-31" class="callout-31-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
-<p>0.339 with estimated weights, against 0.318 with the true ones: both noisy. For two normals with the same variance, <span class="math inline">\(\log w(x) = 1.5x - 1.125\)</span> is linear in <span class="math inline">\(x\)</span>, so the logistic regression is correctly specified.</p>
+<p>0.327 with estimated weights, against 0.318 with the true ones: both noisy. For two normals with the same variance, <span class="math inline">\(\log w(x) = 1.5x - 1.125\)</span> is linear in <span class="math inline">\(x\)</span>, so the logistic regression is correctly specified.</p>
 </div>
 </div>
 </div>
@@ -3144,7 +3162,7 @@ window.Quarto = {
 <span id="cb18-10"><a href="#cb18-10" aria-hidden="true" tabindex="-1"></a><span class="co"># runs |&gt; group_by(mu) |&gt; summarise(bias = mean(estimate - truth), sd = sd(estimate - truth), ess = median(ess))</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="answer callout callout-style-default callout-tip callout-titled" title="Reveal solution">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-31-contents" aria-controls="callout-31" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-32-contents" aria-controls="callout-32" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -3153,7 +3171,7 @@ window.Quarto = {
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-31" class="callout-31-contents callout-collapse collapse">
+<div id="callout-32" class="callout-32-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>one_run <span class="ot">&lt;-</span> <span class="cf">function</span>(mu) {</span>
@@ -3171,17 +3189,17 @@ window.Quarto = {
 <pre><code># A tibble: 4 × 4
      mu      bias      sd    ess
   &lt;dbl&gt;     &lt;dbl&gt;   &lt;dbl&gt;  &lt;dbl&gt;
-1   0.5 -0.000525 0.00546 3112. 
-2   1   -0.000780 0.0120  1499. 
-3   2    0.0105   0.134    155. 
-4   3    0.194    1.88      21.2</code></pre>
+1   0.5  0.000311 0.00584 3115. 
+2   1    0.00210  0.0122  1475. 
+3   2   -0.00145  0.0827   156. 
+4   3    0.0213   0.434     20.5</code></pre>
 </div>
 </div>
 </div>
 </div>
 </div>
 <div class="callout callout-style-default callout-tip callout-titled" title="Reveal answer">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-32-contents" aria-controls="callout-32" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-33-contents" aria-controls="callout-33" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -3190,13 +3208,29 @@ window.Quarto = {
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-32" class="callout-32-contents callout-collapse collapse">
+<div id="callout-33" class="callout-33-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
-<p>The error’s standard deviation grows from 0.005 at <span class="math inline">\(\mu = 0.5\)</span> to 1.88 at <span class="math inline">\(\mu = 3\)</span>, while the median effective sample size falls from 3112 to 21. The identity still holds, but a few rows carry the estimate; at <span class="math inline">\(\mu = 3\)</span> a typical run is far off.</p>
+<p>The error’s standard deviation grows from 0.006 at <span class="math inline">\(\mu = 0.5\)</span> to 0.43 at <span class="math inline">\(\mu = 3\)</span>, while the median effective sample size falls from 3,115 to 21. The identity still holds, but a few rows carry the estimate; at <span class="math inline">\(\mu = 3\)</span> a typical run is far off.</p>
 </div>
 </div>
 </div>
-<p><strong>Question 7.</strong> Label shift. Fit a logistic regression with <code>x</code> and <code>x^2</code> on <code>sim_train</code> (correctly specified, so calibrated in the training distribution). Make a label-shifted population: from 12,000 new rows with <span class="math inline">\(\mu = 0\)</span>, keep every row with <code>y == 1</code> and each other row with probability <span class="math inline">\(\frac13\)</span>. On the shifted rows, compare the mean prediction with the share of <code>y == 1</code>, and the AUC with the AUC on <code>sim_tune</code>. Then correct the predictions with the known share and compare again.</p>
+<p><strong>Question 7.</strong> Label shift. Fit a logistic regression with <code>x</code> and <code>x^2</code> on <code>sim_train</code> (correctly specified, so calibrated in the training distribution). Make a label-shifted population: from 12,000 new rows with <span class="math inline">\(\mu = 0\)</span>, keep every row with <code>y == 1</code> and each other row with probability <span class="math inline">\(\frac13\)</span>. Explain why this triples the odds of <code>y == 1</code> at every <span class="math inline">\(x\)</span>, and use that alone, before looking at the shifted outcomes, to correct the predictions. Then use the shifted rows’ outcomes to check: compare the mean prediction, before and after the correction, with the share of <code>y == 1</code>; compare the predicted and observed shares within five bins of the corrected prediction; and compare the AUC with the AUC on <code>sim_tune</code>.</p>
+<div class="callout callout-style-default callout-note callout-titled" title="Hint">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-34-contents" aria-controls="callout-34" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Hint
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-34" class="callout-34-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>By Bayes’ rule, what is <span class="math inline">\(P(Y = 1 \mid x, \text{kept})\)</span>, in terms of <span class="math inline">\(p(x) = P(Y = 1 \mid x)\)</span> and the two keeping probabilities? What are its odds?</p>
+</div>
+</div>
+</div>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>auc <span class="ot">&lt;-</span> <span class="cf">function</span>(p, y) {   <span class="co"># the probability that a random 1 is scored above a random 0</span></span>
 <span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>  r <span class="ot">&lt;-</span> <span class="fu">rank</span>(p); n1 <span class="ot">&lt;-</span> <span class="fu">sum</span>(y); n0 <span class="ot">&lt;-</span> <span class="fu">length</span>(y) <span class="sc">-</span> n1</span>
@@ -3208,13 +3242,14 @@ window.Quarto = {
 <span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a><span class="co"># big &lt;- draw(12000, mu = 0)</span></span>
 <span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a><span class="co"># sim_lab &lt;- big[big$y == 1 | rbinom(12000, 1, 1/3) == 1, ]</span></span>
 <span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a><span class="co"># p_lab &lt;- predict(fit_q, sim_lab, type = &quot;response&quot;)</span></span>
-<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a><span class="co"># q_train &lt;- mean(sim_train$y); q_test &lt;- mean(sim_lab$y)</span></span>
-<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a><span class="co"># p_fixed &lt;- ____    # move every log-odds by the same amount</span></span>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a><span class="co"># p_fixed &lt;- ____    # move every log-odds by the amount the selection implies</span></span>
+<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a><span class="co"># q_train &lt;- mean(sim_train$y); q_test &lt;- mean(sim_lab$y)   # the check starts here</span></span>
 <span id="cb22-7"><a href="#cb22-7" aria-hidden="true" tabindex="-1"></a><span class="co"># c(share = q_test, mean_pred = mean(p_lab), mean_fixed = mean(p_fixed),</span></span>
-<span id="cb22-8"><a href="#cb22-8" aria-hidden="true" tabindex="-1"></a><span class="co">#   auc_tune = auc(predict(fit_q, sim_tune, type = &quot;response&quot;), sim_tune$y), auc_shifted = auc(p_lab, sim_lab$y))</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb22-8"><a href="#cb22-8" aria-hidden="true" tabindex="-1"></a><span class="co">#   auc_tune = auc(predict(fit_q, sim_tune, type = &quot;response&quot;), sim_tune$y), auc_shifted = auc(p_lab, sim_lab$y))</span></span>
+<span id="cb22-9"><a href="#cb22-9" aria-hidden="true" tabindex="-1"></a><span class="co"># calib &lt;- ____    # predicted and observed share of y == 1 in five bins of p_fixed</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="answer callout callout-style-default callout-tip callout-titled" title="Reveal solution">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-33-contents" aria-controls="callout-33" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-35-contents" aria-controls="callout-35" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -3223,28 +3258,41 @@ window.Quarto = {
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-33" class="callout-33-contents callout-collapse collapse">
+<div id="callout-35" class="callout-35-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>fit_q <span class="ot">&lt;-</span> <span class="fu">glm</span>(y <span class="sc">~</span> x <span class="sc">+</span> <span class="fu">I</span>(x<span class="sc">^</span><span class="dv">2</span>), <span class="at">family =</span> binomial, <span class="at">data =</span> sim_train)</span>
 <span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>big <span class="ot">&lt;-</span> <span class="fu">draw</span>(<span class="dv">12000</span>, <span class="at">mu =</span> <span class="dv">0</span>)</span>
 <span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>sim_lab <span class="ot">&lt;-</span> big[big<span class="sc">$</span>y <span class="sc">==</span> <span class="dv">1</span> <span class="sc">|</span> <span class="fu">rbinom</span>(<span class="dv">12000</span>, <span class="dv">1</span>, <span class="dv">1</span><span class="sc">/</span><span class="dv">3</span>) <span class="sc">==</span> <span class="dv">1</span>, ]</span>
 <span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a>p_lab <span class="ot">&lt;-</span> <span class="fu">predict</span>(fit_q, sim_lab, <span class="at">type =</span> <span class="st">&quot;response&quot;</span>)</span>
-<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a>q_train <span class="ot">&lt;-</span> <span class="fu">mean</span>(sim_train<span class="sc">$</span>y); q_test <span class="ot">&lt;-</span> <span class="fu">mean</span>(sim_lab<span class="sc">$</span>y)</span>
-<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a>p_fixed <span class="ot">&lt;-</span> <span class="fu">plogis</span>(<span class="fu">qlogis</span>(p_lab) <span class="sc">+</span> <span class="fu">qlogis</span>(q_test) <span class="sc">-</span> <span class="fu">qlogis</span>(q_train))</span>
+<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a>p_fixed <span class="ot">&lt;-</span> <span class="fu">plogis</span>(<span class="fu">qlogis</span>(p_lab) <span class="sc">+</span> <span class="fu">log</span>(<span class="dv">3</span>))   <span class="co"># from the selection alone, before any outcome</span></span>
+<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a>q_train <span class="ot">&lt;-</span> <span class="fu">mean</span>(sim_train<span class="sc">$</span>y); q_test <span class="ot">&lt;-</span> <span class="fu">mean</span>(sim_lab<span class="sc">$</span>y)</span>
 <span id="cb23-7"><a href="#cb23-7" aria-hidden="true" tabindex="-1"></a>lab <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="at">share =</span> q_test, <span class="at">mean_pred =</span> <span class="fu">mean</span>(p_lab), <span class="at">mean_fixed =</span> <span class="fu">mean</span>(p_fixed),</span>
 <span id="cb23-8"><a href="#cb23-8" aria-hidden="true" tabindex="-1"></a>         <span class="at">auc_tune =</span> <span class="fu">auc</span>(<span class="fu">predict</span>(fit_q, sim_tune, <span class="at">type =</span> <span class="st">&quot;response&quot;</span>), sim_tune<span class="sc">$</span>y), <span class="at">auc_shifted =</span> <span class="fu">auc</span>(p_lab, sim_lab<span class="sc">$</span>y))</span>
 <span id="cb23-9"><a href="#cb23-9" aria-hidden="true" tabindex="-1"></a>lab</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>      share   mean_pred  mean_fixed    auc_tune auc_shifted 
-  0.5217107   0.3116681   0.5249992   0.7635382   0.7571050 </code></pre>
+  0.5280917   0.3135254   0.5278769   0.7635382   0.7542662 </code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>calib <span class="ot">&lt;-</span> <span class="fu">tibble</span>(<span class="at">p =</span> p_fixed, <span class="at">y =</span> sim_lab<span class="sc">$</span>y) <span class="sc">|&gt;</span> <span class="fu">mutate</span>(<span class="at">bin =</span> <span class="fu">ntile</span>(p, <span class="dv">5</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(bin) <span class="sc">|&gt;</span> <span class="fu">summarise</span>(<span class="at">predicted =</span> <span class="fu">mean</span>(p), <span class="at">observed =</span> <span class="fu">mean</span>(y))</span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a>calib</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 5 × 3
+    bin predicted observed
+  &lt;int&gt;     &lt;dbl&gt;    &lt;dbl&gt;
+1     1     0.129    0.124
+2     2     0.420    0.441
+3     3     0.612    0.610
+4     4     0.716    0.706
+5     5     0.763    0.758</code></pre>
 </div>
 </div>
 </div>
 </div>
 </div>
 <div class="callout callout-style-default callout-tip callout-titled" title="Reveal answer">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-34-contents" aria-controls="callout-34" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-36-contents" aria-controls="callout-36" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -3253,9 +3301,9 @@ window.Quarto = {
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-34" class="callout-34-contents callout-collapse collapse">
+<div id="callout-36" class="callout-36-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
-<p>On the shifted rows 52% have <code>y == 1</code>, but the mean prediction is 31%; after the correction, 52%. The AUC is 0.764 on the tuning rows and 0.757 on the shifted rows: the ranking survives, calibration does not, and one intercept repairs it.</p>
+<p>On the shifted rows 53% have <code>y == 1</code>, but the mean prediction is 31%. Keeping every positive and a third of the negatives triples the odds at every <span class="math inline">\(x\)</span>, so add <span class="math inline">\(\log 3\)</span> to every log-odds: the mean becomes 53%, and within five bins the predicted and observed shares differ by at most 0.021. The AUC is 0.764 on the tuning rows and 0.754 on the shifted rows: the ranking survives, calibration does not, and a correction known before any outcome restores it.</p>
 </div>
 </div>
 </div>
