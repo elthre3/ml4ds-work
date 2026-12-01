@@ -201,7 +201,7 @@ boost <- function(target, objective) xgboost(x = X[i_train, ], y = target, objec
 fit_cost <- boost(factor(high[i_train]), "binary:logistic")   # the competition's winner
 ```
 
-**Question 1.** Train the same learner to predict the number of active chronic conditions next year (`gagne_sum_t`), with the objective `"reg:squarederror"`. Write `top3()`, which marks the 3% of test patients with the highest scores. Then compare the two targets: how many of those marked are Black, their mean number of chronic conditions next year, and their share of all next-year cost among the test patients.
+**Question 1.** Train the same learner to predict the number of active chronic conditions next year (`gagne_sum_t`), with the objective `"reg:squarederror"`. Write `top3()`, which marks the 3% of test patients with the highest scores. Then compare the two targets: how many of those marked are Black, their mean number of chronic conditions next year, and their share of all next-year cost among the test patients. How many patients are on both lists?
 
 ```{r}
 #| eval: false
@@ -220,6 +220,8 @@ compare <- imap_dfr(scores, function(s, target) {
          conditions = mean(test$gagne_sum_t[f]), share_of_cost = sum(test$cost_t[f]) / sum(test$cost_t))
 })
 compare
+on_both <- sum(top3(scores[[1]]) & top3(scores[[2]]))
+on_both
 ```
 
 Checkpoint: each target marks the same number of patients.
@@ -247,6 +249,13 @@ draw <- function(n, mu) {                                 # inputs centered at m
 sim_train <- draw(4000, mu = 0)
 sim_tune <- draw(4000, mu = 0)
 sim_new <- draw(4000, mu = 1.5)   # with outcomes, which only a simulation gives us
+risk <- function(fit, mu) {                                # the true risk (Brier score) of a fitted model
+  integrate(function(x) {                                  # in the population with inputs centered at mu
+    p <- p_true(x)
+    f <- predict(fit, data.frame(x = x), type = "response")
+    (p * (1 - p) + (p - f)^2) * dnorm(x, mean = mu)
+  }, -Inf, Inf)$value
+}
 ```
 
 **Question 3.** Fit a logistic regression with a straight line in `x` on `sim_train` (no $x^2$ term, so it is misspecified). Compute its Brier score on `sim_tune` and on `sim_new`. Why does its risk change, when $p(y \mid x)$ did not?
@@ -265,7 +274,7 @@ sim_new <- draw(4000, mu = 1.5)   # with outcomes, which only a simulation gives
 #| eval: false
 # loss_tune <- (sim_tune$y - p_tune)^2
 # w <- ____
-# c(reweighted = mean(w * loss_tune), truth = brier(sim_new$y, p_new), ess = ____)
+# c(reweighted = mean(w * loss_tune), truth = risk(fit_lin, 1.5), ess = ____)
 ```
 
 **Question 5.** In practice $w$ is unknown. We have the new population's inputs, without outcomes. How could a classifier that tells tuning inputs from new inputs give an estimate of $w(x)$? Estimate $w$ this way, with a logistic regression on `x` and the inputs of `sim_new` (not its outcomes), and compare the reweighted score with question 4. Why is a logistic regression on `x` a good classifier here?
@@ -283,19 +292,18 @@ Pool the tuning inputs (label 0) with the new inputs (label 1) and fit the class
 # mean(w_hat * loss_tune)
 ```
 
-**Question 6.** Now make overlap weaker. For $\mu$ = 0.5, 1, 2, and 3, repeat 100 times: draw new tuning and new-population rows, compute the true-weight estimate, the truth, and the effective sample size. Summarize the error of the estimate (its mean and standard deviation) and the median effective sample size. What happens as $\mu$ grows?
+**Question 6.** Now make overlap weaker. For $\mu$ = 0.5, 1, 1.5, 2, and 3, repeat 100 times: draw new tuning rows, compute the true-weight estimate, the true risk with `risk()`, and the effective sample size. Summarize the error of the estimate (its mean and standard deviation) and the median effective sample size. What happens as $\mu$ grows?
 
 ```{r}
 #| eval: false
 # one_run <- function(mu) {
 #   tune <- draw(4000, mu = 0)
-#   new <- draw(4000, mu = mu)
 #   loss <- (tune$y - predict(fit_lin, tune, type = "response"))^2
 #   w <- ____
-#   tibble(mu, estimate = mean(w * loss), truth = brier(new$y, predict(fit_lin, new, type = "response")),
+#   tibble(mu, estimate = mean(w * loss), truth = risk(fit_lin, mu),
 #          ess = ____)
 # }
-# runs <- map_dfr(rep(c(0.5, 1, 2, 3), each = 100), one_run)
+# runs <- map_dfr(rep(c(0.5, 1, 1.5, 2, 3), each = 100), one_run)
 # runs |> group_by(mu) |> summarise(bias = mean(estimate - truth), sd = sd(estimate - truth), ess = median(ess))
 ```
 
