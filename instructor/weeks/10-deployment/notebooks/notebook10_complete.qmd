@@ -434,7 +434,7 @@ boost <- function(target, objective) xgboost(x = X[i_train, ], y = target, objec
 fit_cost <- boost(factor(high[i_train]), "binary:logistic")   # the competition's winner
 ```
 
-**Question 1.** Train the same learner to predict the number of active chronic conditions next year (`gagne_sum_t`), with the objective `"reg:squarederror"`. Write `top3()`, which marks the 3% of test patients with the highest scores. Then compare the two targets: how many of those marked are Black, their mean number of chronic conditions next year, and their share of all next-year cost among the test patients.
+**Question 1.** Train the same learner to predict the number of active chronic conditions next year (`gagne_sum_t`), with the objective `"reg:squarederror"`. Write `top3()`, which marks the 3% of test patients with the highest scores. Then compare the two targets: how many of those marked are Black, their mean number of chronic conditions next year, and their share of all next-year cost among the test patients. How many patients are on both lists?
 
 ```{r}
 #| eval: false
@@ -460,6 +460,8 @@ compare <- imap_dfr(scores, function(s, target) {
          conditions = mean(test$gagne_sum_t[f]), share_of_cost = sum(test$cost_t[f]) / sum(test$cost_t))
 })
 compare
+on_both <- sum(top3(scores[[1]]) & top3(scores[[2]]))
+on_both
 ```
 
 Checkpoint: each target marks the same number of patients.
@@ -470,11 +472,11 @@ stopifnot(all(compare$marked == round(0.03 * nrow(test))))
 ```
 
 ::: {.content-hidden .answer .brief}
-Of `r compare$marked[1]` patients, `r compare$black[1]` are Black with cost as the target and `r compare$black[2]` with chronic conditions, with `r sprintf("%.1f", compare$conditions[1])` against `r sprintf("%.1f", compare$conditions[2])` conditions on average. Cost as the target selects patients who will be expensive; conditions as the target selects sicker patients, and more Black patients.
+Of `r compare$marked[1]` patients, `r compare$black[1]` are Black with cost as the target and `r compare$black[2]` with chronic conditions, with `r sprintf("%.1f", compare$conditions[1])` against `r sprintf("%.1f", compare$conditions[2])` conditions on average. Only `r on_both` patients are on both lists: changing the target replaces `r compare$marked[1] - on_both` of the `r compare$marked[1]`. Cost as the target selects patients who will be expensive; conditions as the target selects sicker patients, and more Black patients.
 :::
 
 ::: {.callout-tip .answer .full collapse="true" title="Reveal answer"}
-Of the `r compare$marked[1]` patients marked, `r compare$black[1]` (`r pct(compare$black[1] / compare$marked[1])`) are Black when the target is top-quarter cost, and `r compare$black[2]` (`r pct(compare$black[2] / compare$marked[2])`) when it is the number of chronic conditions; `r pct(mean(test$race == "black"))` of all test patients are Black. The patients marked by the condition model have `r sprintf("%.1f", compare$conditions[2])` active chronic conditions next year on average, against `r sprintf("%.1f", compare$conditions[1])`; they account for `r pct(compare$share_of_cost[2])` of next year's cost, against `r pct(compare$share_of_cost[1])`. Same learner, same inputs, same rows: only the target changed, and with it who would be offered care. In Obermeyer et al.'s Table 2 (p. 452), with their models and data, the share of Black patients among the top 3% was 14.1% with total cost as the target and 26.7% with active chronic conditions.
+Of the `r compare$marked[1]` patients marked, `r compare$black[1]` (`r pct(compare$black[1] / compare$marked[1])`) are Black when the target is top-quarter cost, and `r compare$black[2]` (`r pct(compare$black[2] / compare$marked[2])`) when it is the number of chronic conditions; `r pct(mean(test$race == "black"))` of all test patients are Black. The patients marked by the condition model have `r sprintf("%.1f", compare$conditions[2])` active chronic conditions next year on average, against `r sprintf("%.1f", compare$conditions[1])`; they account for `r pct(compare$share_of_cost[2])` of next year's cost, against `r pct(compare$share_of_cost[1])`. Only `r on_both` patients are on both lists, so changing the target replaces `r compare$marked[1] - on_both` of the `r compare$marked[1]`: the difference in the counts of Black patients is a lower bound on how many patients changed, not the number. Same learner, same inputs, same rows: only the target changed, and with it who would be offered care. In Obermeyer et al.'s Table 2 (p. 452), with their models and data, the share of Black patients among the top 3% was 14.1% with total cost as the target and 26.7% with active chronic conditions.
 
 Common errors: `rank(score) > 0.97` (forgetting to scale by the number of patients); comparing the top 3% of all rows instead of the test rows; `test$race == "Black"` (the column is lower case).
 :::
@@ -507,6 +509,13 @@ draw <- function(n, mu) {                                 # inputs centered at m
 sim_train <- draw(4000, mu = 0)
 sim_tune <- draw(4000, mu = 0)
 sim_new <- draw(4000, mu = 1.5)   # with outcomes, which only a simulation gives us
+risk <- function(fit, mu) {                                # the true risk (Brier score) of a fitted model
+  integrate(function(x) {                                  # in the population with inputs centered at mu
+    p <- p_true(x)
+    f <- predict(fit, data.frame(x = x), type = "response")
+    (p * (1 - p) + (p - f)^2) * dnorm(x, mean = mu)
+  }, -Inf, Inf)$value
+}
 ```
 
 **Question 3.** Fit a logistic regression with a straight line in `x` on `sim_train` (no $x^2$ term, so it is misspecified). Compute its Brier score on `sim_tune` and on `sim_new`. Why does its risk change, when $p(y \mid x)$ did not?
@@ -542,23 +551,23 @@ The Brier score is `r sprintf("%.3f", brier(sim_tune$y, p_tune))` on the tuning 
 #| eval: false
 # loss_tune <- (sim_tune$y - p_tune)^2
 # w <- ____
-# c(reweighted = mean(w * loss_tune), truth = brier(sim_new$y, p_new), ess = ____)
+# c(reweighted = mean(w * loss_tune), truth = risk(fit_lin, 1.5), ess = ____)
 ```
 
 ::: {.callout-tip .answer collapse="true" title="Reveal solution"}
 ```{r}
 loss_tune <- (sim_tune$y - p_tune)^2
 w <- dnorm(sim_tune$x, mean = 1.5) / dnorm(sim_tune$x, mean = 0)
-c(reweighted = mean(w * loss_tune), truth = brier(sim_new$y, p_new), ess = sum(w)^2 / sum(w^2))
+c(reweighted = mean(w * loss_tune), truth = risk(fit_lin, 1.5), ess = sum(w)^2 / sum(w^2))
 ```
 :::
 
 ::: {.content-hidden .answer .brief}
-Reweighted `r sprintf("%.3f", mean(w * loss_tune))` against `r sprintf("%.3f", brier(sim_new$y, p_new))` on the new population, from an effective sample size of `r round(sum(w)^2/sum(w^2))` of 4,000 (the large-sample approximation $4000\,e^{-1.5^2}$ gives `r round(4000*exp(-1.5^2))`).
+Reweighted `r sprintf("%.3f", mean(w * loss_tune))` against a true risk of `r sprintf("%.3f", risk(fit_lin, 1.5))` in the new population, from an effective sample size of `r round(sum(w)^2/sum(w^2))` of 4,000 (the large-sample approximation $4000\,e^{-1.5^2}$ gives `r round(4000*exp(-1.5^2))`).
 :::
 
 ::: {.callout-tip .answer .full collapse="true" title="Reveal answer"}
-The reweighted tuning score is `r sprintf("%.3f", mean(w * loss_tune))`, against `r sprintf("%.3f", brier(sim_new$y, p_new))` on the new population, without using any of its outcomes. The effective sample size is `r round(sum(w)^2/sum(w^2))` of 4,000: for a shift of $\mu$ standard deviations between two normals, $\mathbb E[w^2] = e^{\mu^2}$, so about $4000\,e^{-2.25} = `r round(4000*exp(-2.25))`$, an approximation that replaces sums by expectations and fails for larger shifts (question 6). The estimate is right on average, but noisy: across repeated draws its error has a standard deviation of about 0.03 to 0.04 at this shift, so a gap of a few hundredths from the truth is expected.
+The reweighted tuning score is `r sprintf("%.3f", mean(w * loss_tune))`, against a true risk of `r sprintf("%.3f", risk(fit_lin, 1.5))` in the new population (computed from the known $p(y \mid x)$ with `risk()`), without using any of its outcomes. The effective sample size is `r round(sum(w)^2/sum(w^2))` of 4,000: for a shift of $\mu$ standard deviations between two normals, $\mathbb E[w^2] = e^{\mu^2}$, so about $4000\,e^{-2.25} = `r round(4000*exp(-2.25))`$, an approximation that replaces sums by expectations and fails for larger shifts (question 6). The estimate is right on average, but noisy: across repeated draws its error has a standard deviation of about 0.03 at this shift (question 6), so a gap of a few hundredths from the truth is expected.
 
 Common errors: the weights the wrong way round, $p_{\text{train}}/p_{\text{new}}$; weighting the predictions instead of the losses.
 :::
@@ -593,22 +602,21 @@ mean(w_hat * loss_tune)
 :::
 
 ::: {.callout-tip .answer .full collapse="true" title="Reveal answer"}
-With estimated weights the score is `r sprintf("%.3f", mean(w_hat * loss_tune))`, against `r sprintf("%.3f", mean(w * loss_tune))` with the true weights and `r sprintf("%.3f", brier(sim_new$y, p_new))` on the new population; with an effective sample size of about 400, differences of a few hundredths are expected (question 4). The fitted slope is `r sprintf("%.2f", coef(fit_w)[2])` against the true 1.5. By Bayes' rule, with equal sample sizes, $P(\text{new} \mid x)/P(\text{tuning} \mid x) = p_{\text{new}}(x)/p_{\text{train}}(x) = w(x)$, and for two normals with the same variance $\log w(x) = \mu x - \mu^2/2$, a straight line in $x$: logistic regression on $x$ is the right model for the log-odds. With real inputs the classifier is misspecified to some degree, and its errors pass into the weights.
+With estimated weights the score is `r sprintf("%.3f", mean(w_hat * loss_tune))`, against `r sprintf("%.3f", mean(w * loss_tune))` with the true weights, and a true risk of `r sprintf("%.3f", risk(fit_lin, 1.5))`; with an effective sample size of about 400, differences of a few hundredths are expected (question 4). The fitted slope is `r sprintf("%.2f", coef(fit_w)[2])` against the true 1.5. By Bayes' rule, with equal sample sizes, $P(\text{new} \mid x)/P(\text{tuning} \mid x) = p_{\text{new}}(x)/p_{\text{train}}(x) = w(x)$, and for two normals with the same variance $\log w(x) = \mu x - \mu^2/2$, a straight line in $x$: logistic regression on $x$ is the right model for the log-odds. With real inputs the classifier is misspecified to some degree, and its errors pass into the weights.
 :::
 
-**Question 6.** Now make overlap weaker. For $\mu$ = 0.5, 1, 2, and 3, repeat 100 times: draw new tuning and new-population rows, compute the true-weight estimate, the truth, and the effective sample size. Summarize the error of the estimate (its mean and standard deviation) and the median effective sample size. What happens as $\mu$ grows?
+**Question 6.** Now make overlap weaker. For $\mu$ = 0.5, 1, 1.5, 2, and 3, repeat 100 times: draw new tuning rows, compute the true-weight estimate, the true risk with `risk()`, and the effective sample size. Summarize the error of the estimate (its mean and standard deviation) and the median effective sample size. What happens as $\mu$ grows?
 
 ```{r}
 #| eval: false
 # one_run <- function(mu) {
 #   tune <- draw(4000, mu = 0)
-#   new <- draw(4000, mu = mu)
 #   loss <- (tune$y - predict(fit_lin, tune, type = "response"))^2
 #   w <- ____
-#   tibble(mu, estimate = mean(w * loss), truth = brier(new$y, predict(fit_lin, new, type = "response")),
+#   tibble(mu, estimate = mean(w * loss), truth = risk(fit_lin, mu),
 #          ess = ____)
 # }
-# runs <- map_dfr(rep(c(0.5, 1, 2, 3), each = 100), one_run)
+# runs <- map_dfr(rep(c(0.5, 1, 1.5, 2, 3), each = 100), one_run)
 # runs |> group_by(mu) |> summarise(bias = mean(estimate - truth), sd = sd(estimate - truth), ess = median(ess))
 ```
 
@@ -616,24 +624,23 @@ With estimated weights the score is `r sprintf("%.3f", mean(w_hat * loss_tune))`
 ```{r}
 one_run <- function(mu) {
   tune <- draw(4000, mu = 0)
-  new <- draw(4000, mu = mu)
   loss <- (tune$y - predict(fit_lin, tune, type = "response"))^2
   w <- dnorm(tune$x, mean = mu) / dnorm(tune$x, mean = 0)
-  tibble(mu, estimate = mean(w * loss), truth = brier(new$y, predict(fit_lin, new, type = "response")),
+  tibble(mu, estimate = mean(w * loss), truth = risk(fit_lin, mu),
          ess = sum(w)^2 / sum(w^2))
 }
-runs <- map_dfr(rep(c(0.5, 1, 2, 3), each = 100), one_run)
+runs <- map_dfr(rep(c(0.5, 1, 1.5, 2, 3), each = 100), one_run)
 overlap <- runs |> group_by(mu) |> summarise(bias = mean(estimate - truth), sd = sd(estimate - truth), ess = median(ess))
 overlap
 ```
 :::
 
 ::: {.content-hidden .answer .brief}
-The error's standard deviation grows from `r sprintf("%.3f", overlap$sd[1])` at $\mu = 0.5$ to several tenths or more at $\mu = 3$ (`r sprintf("%.2f", overlap$sd[4])` here; with so few informative rows it varies a lot between simulations), while the median effective sample size falls from `r format(round(overlap$ess[1]), big.mark = ",")` to `r round(overlap$ess[4])`. The identity still holds, but a few rows carry the estimate; at $\mu = 3$ a typical run is far off.
+The error's standard deviation grows from `r sprintf("%.3f", overlap$sd[1])` at $\mu = 0.5$ to several tenths or more at $\mu = 3$ (`r sprintf("%.2f", overlap$sd[5])` here; with so few informative rows it varies a lot between simulations), while the median effective sample size falls from `r format(round(overlap$ess[1]), big.mark = ",")` to `r round(overlap$ess[5])`. The identity still holds, but a few rows carry the estimate; at $\mu = 3$ a typical run is far off.
 :::
 
 ::: {.callout-tip .answer .full collapse="true" title="Reveal answer"}
-The estimate is unbiased at every $\mu$ in principle, and the mean errors are small next to their standard deviations. But the standard deviation grows from `r sprintf("%.3f", overlap$sd[1])` to several tenths or more (`r sprintf("%.2f", overlap$sd[4])` in this run, an unstable figure), while the median effective sample size falls from `r format(round(overlap$ess[1]), big.mark = ",")` to `r round(overlap$ess[4])`. The approximation $4000\,e^{-\mu^2}$ is close for small $\mu$ but gives `r sprintf("%.2f", 4000 * exp(-9))` at $\mu = 3$: the sum of squared weights is dominated by rare rows that a sample of 4,000 usually lacks, so the computed effective sample size comes out larger, and the estimate is less reliable than that number suggests. At $\mu = 3$ the new population is centered where the tuning rows have density $e^{-4.5}$ of their peak: the estimate depends on a handful of rows with huge weights. Most runs miss those rows' share of the loss and come out too low, and an occasional run with one heavy row comes out far too high, so the mean error says little about any one run. The overlap condition holds for every $\mu$, but in practice it is how much the populations overlap that decides whether reweighting works. Estimated weights (question 5) add their own errors, largest where the weights are large.
+The estimate is unbiased at every $\mu$ in principle, and the mean errors are small next to their standard deviations. But the standard deviation grows from `r sprintf("%.3f", overlap$sd[1])` to several tenths or more (`r sprintf("%.2f", overlap$sd[5])` in this run, an unstable figure), while the median effective sample size falls from `r format(round(overlap$ess[1]), big.mark = ",")` to `r round(overlap$ess[5])`. The approximation $4000\,e^{-\mu^2}$ is close for small $\mu$ but gives `r sprintf("%.2f", 4000 * exp(-9))` at $\mu = 3$: the sum of squared weights is dominated by rare rows that a sample of 4,000 usually lacks, so the computed effective sample size comes out larger, and the estimate is less reliable than that number suggests. At $\mu = 3$ the new population is centered where the tuning rows have density $e^{-4.5}$ of their peak: the estimate depends on a handful of rows with huge weights. Most runs miss those rows' share of the loss and come out too low, and an occasional run with one heavy row comes out far too high, so the mean error says little about any one run. The overlap condition holds for every $\mu$, but in practice it is how much the populations overlap that decides whether reweighting works. Estimated weights (question 5) add their own errors, largest where the weights are large.
 :::
 
 **Question 7.** Label shift. Fit a logistic regression with `x` and `x^2` on `sim_train` (correctly specified, so calibrated in the training distribution). Make a label-shifted population: from 12,000 new rows with $\mu = 0$, keep every row with `y == 1` and each other row with probability $\frac13$. Explain why this triples the odds of `y == 1` at every $x$, and use that alone, before looking at the shifted outcomes, to correct the predictions. Then use the shifted rows' outcomes to check: compare the mean prediction, before and after the correction, with the share of `y == 1`; compare the predicted and observed shares within five bins of the corrected prediction; and compare the AUC with the AUC on `sim_tune`.
