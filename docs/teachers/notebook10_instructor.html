@@ -2591,7 +2591,7 @@ window.Quarto = {
 <div class="callout-body-container callout-body">
 <ol type="a">
 <li><p><span class="math inline">\(m \ge \log(2K/\delta)/(2t^2)\)</span>: 27,404 rows for 6 models, 50,430 for 600. A hundred times the models needs less than twice the rows.</p></li>
-<li><p>Hoeffding’s inequality for one model needs the model fixed before the rows are drawn. The seventh model was built from these rows’ scores, so its losses on them are biased estimates of its risk. Fresh rows, opened once, would cover it; or counting in advance every model the analyst could have built, a much larger <span class="math inline">\(K\)</span>.</p></li>
+<li><p>Hoeffding’s inequality for one model needs the model fixed before the rows are drawn. The seventh model was built from these rows’ scores, so its losses on them can be biased estimates of its risk, and the guarantee no longer covers it. Fresh rows, opened once, would cover it; or counting in advance every model the analyst could have built, a much larger <span class="math inline">\(K\)</span>.</p></li>
 </ol>
 </div>
 </div>
@@ -2601,7 +2601,7 @@ window.Quarto = {
 <h2 class="anchored" data-anchor-id="problems">Problems</h2>
 <!-- In the room, about 50 minutes. Minutes for each problem are in its own comment. Hints are revealed in order after a few minutes, the answer last. Each answer is written to stand alone. -->
 <p>Most of these problems ask which idea from the course applies, and why. A good answer names the idea and gives the reason in a sentence or two; a short calculation helps where one is asked for.</p>
-<p><strong>Problem 1 (find the problems in this report).</strong> <!-- About 16 min: 8 in groups, 8 together. --> A hospital trust wants to phone patients after discharge if a model predicts they are at high risk of being readmitted within 30 days. Below is an invented evaluation report for such a model. It had 20,000 past discharges, one per patient, and 400 candidate inputs.</p>
+<p><strong>Problem 1 (find the problems in this report).</strong> <!-- About 16 min: 8 in groups, 8 together. --> A hospital trust wants to phone patients after discharge if a model predicts they are at high risk of being readmitted within 30 days. Below is an invented evaluation report for such a model. The analysts had 20,000 past discharges, one per patient, and 400 candidate inputs.</p>
 <blockquote class="blockquote">
 <ol type="1">
 <li>We split the 20,000 discharges at random into training (12,000), tuning (4,000), and test (4,000) rows.</li>
@@ -2611,9 +2611,9 @@ window.Quarto = {
 <li>We tuned boosted trees over 200 configurations (depth 2 to 6, learning rates from 0.01 to 0.3, 100 to 2,000 rounds), fitting each on the training rows. The best had a tuning Brier score of 0.142, which we report as the model’s expected Brier score on new discharges.</li>
 <li>The lasso, with its penalty chosen by 10-fold cross-validation on the training rows, scored 0.145 on the same tuning rows, so boosted trees are the better model.</li>
 <li>We refit the chosen configuration on the training and tuning rows together and scored it once on the test rows: a Brier score of 0.149, with a standard error of 0.004 (the standard deviation of the 4,000 losses divided by <span class="math inline">\(\sqrt{4000}\)</span>).</li>
-<li>To turn probabilities into decisions, we compared thresholds from 0.05 to 0.95 in steps of 0.01 and kept 0.31, which gave the highest accuracy, 0.87, on the 4,000 test discharges.</li>
-<li>On the test rows the model is well calibrated: grouping the test discharges into tenths by predicted probability, the readmission rate in each group is within 0.02 of the group’s mean prediction.</li>
-<li>The trust’s second hospital, whose patients are on average seven years older, uses the same records system, so every input is available there. Since the model is calibrated, its probabilities will be right there too.</li>
+<li>To turn probabilities into decisions, we compared thresholds from 0.05 to 0.95 in steps of 0.01 and kept 0.46, which gave the highest accuracy, 0.81, on the 4,000 test discharges.</li>
+<li>We grouped the test discharges into tenths by predicted probability. In each group, the readmission rate was within 0.03 of the group’s mean prediction.</li>
+<li>The trust’s second hospital, whose patients are on average seven years older, uses the same records system, so every input is available there. Since the model is calibrated on the test rows, its probabilities will be right there too.</li>
 <li>The partial dependence plot for the number of follow-up calls a patient received after earlier discharges slopes down: each extra call lowers the model’s predicted probability of readmission by about 2 percentage points, so the phone program will work.</li>
 <li>The lasso kept 12 of the 40 inputs, and kept the same 12 in 9 of the 10 cross-validation folds. These are the causes of readmission, and the trust should target them.</li>
 <li>In use, the model will flag patients whose predicted probability is above 0.5. A readmission costs the trust about five times as much as a phone call.</li>
@@ -2666,10 +2666,10 @@ window.Quarto = {
 <div class="callout-body-container callout-body">
 <p>Lines 1, 3, 4, 7, and 9 have no problem.</p>
 <ul>
-<li><strong>Line 2.</strong> Leakage: the correlation screen used the outcomes of the tuning and test rows (dropping inputs by missingness uses no outcomes). Screen on the training rows only.</li>
-<li><strong>Line 5.</strong> The best of 200 tuning scores is biased low (the selected candidate’s score). Report line 7’s test score.</li>
-<li><strong>Line 6.</strong> No standard error, and the tuning rows chose boosted trees’ configuration but not the lasso’s penalty. Paired differences, on the test rows.</li>
-<li><strong>Line 8.</strong> Threshold chosen on the test rows, so the test accuracy is optimistic; and accuracy is the criterion line 4 rejected. Choose it on the tuning rows, or from the costs (line 13).</li>
+<li><strong>Line 2.</strong> Leakage: the correlation screen used the outcomes of the tuning and test rows (a small effect with 20,000 rows, but the protocol is wrong). Screen, and decide the missing-value filter, on the training rows only.</li>
+<li><strong>Line 5.</strong> The best of 200 tuning scores is biased low (the selected candidate’s score). Score once on rows that chose nothing; line 7’s 0.149 is not honest either, because of line 2.</li>
+<li><strong>Line 6.</strong> No standard error, and the tuning rows chose boosted trees’ configuration but not the lasso’s penalty. Paired differences on the test rows, reported without switching models on them.</li>
+<li><strong>Line 8.</strong> Threshold chosen on the test rows, so the test accuracy is optimistic; and accuracy is the criterion line 4 rejected (0.81 barely beats 0.80). Choose it on the tuning rows, or from the costs (line 13).</li>
 <li><strong>Line 10.</strong> Having the inputs there lets the model run, but calibration is not guaranteed to survive a shift. Check it with outcomes from the second hospital.</li>
 <li><strong>Line 11.</strong> The plot describes the model’s predictions, not what calls do; who got calls was not random. A randomized trial.</li>
 <li><strong>Line 12.</strong> Inputs the lasso keeps are good predictors, not causes; a stable selection is still not a causal one.</li>
@@ -2731,7 +2731,7 @@ window.Quarto = {
 <ol type="a">
 <li><p>It is used at a second hospital, whose patients are older and have more chronic conditions; how treatment and discharge work is the same, and age and conditions are among the inputs.</p></li>
 <li><p>In flu season, readmissions are three times as common; the patients who are readmitted look like those readmitted before, and so do those who are not.</p></li>
-<li><p>A new guideline doubles the length of stay for heart failure patients, which halves their readmissions.</p></li>
+<li><p>A new follow-up clinic for heart failure patients lowers their readmissions, by an amount that varies between patients and is not yet known.</p></li>
 <li><p>The trust starts phoning the patients the model flags, and the calls work. Next year the model is retrained on that year’s discharges.</p></li>
 <li><p>For (a), the reweighted tuning score has an effective sample size <span class="math inline">\((\sum_j w_j)^2/\sum_j w_j^2\)</span> of 310, from 8,000 tuning rows. What does that tell you, and what would you do?</p></li>
 </ol>
@@ -2768,7 +2768,7 @@ window.Quarto = {
 <li><p>Label shift: ranking kept, calibration lost; move the intercept by <span class="math inline">\(\operatorname{logit} q_{\text{test}} - \operatorname{logit} q_{\text{train}}\)</span>, which needs <span class="math inline">\(q_{\text{test}}\)</span>. Risk: the mean loss among positives and among negatives on the old held-out rows, averaged with the new class proportions.</p></li>
 <li><p><span class="math inline">\(p(y \mid x)\)</span> changed: heart failure patients’ predictions are too high, and the ranking can change; nothing from the old rows fixes it; new outcomes.</p></li>
 <li><p>The model changes the outcome it predicts (performative). Flagged patients get calls and are readmitted less, so the retrained model learns that they are lower risk and may stop flagging them.</p></li>
-<li><p>A few weights dominate: the new population overlaps the old one weakly. That is a warning, not a standard error; estimate the standard error directly, <span class="math inline">\(\mathrm{sd}(w_j\ell_j)/\sqrt{8000}\)</span>. Get outcomes at the second hospital.</p></li>
+<li><p>A few weights dominate: the new population overlaps the old one weakly. That is a warning, not a standard error; estimate the standard error directly, <span class="math inline">\(\mathrm{sd}(w_j\ell_j)/\sqrt{8000}\)</span>, which with weights this uneven is itself usually too small. Get outcomes at the second hospital.</p></li>
 </ol>
 </div>
 </div>
@@ -2804,7 +2804,7 @@ window.Quarto = {
 <ol type="a">
 <li><p>The only arrow out of <span class="math inline">\(S\)</span> goes into <span class="math inline">\(A\)</span>. What does it say? Does it say that the training and test rows differ in age? What would an arrow <span class="math inline">\(S \to Y\)</span> mean?</p></li>
 <li><p>Model 1 uses both <span class="math inline">\(A\)</span> and <span class="math inline">\(M\)</span> as inputs. Explain why the new region is covariate shift for this model: why is <span class="math inline">\(p(y \mid a, m)\)</span> the same for all three values of <span class="math inline">\(S\)</span>?</p></li>
-<li><p>Model 2 uses only <span class="math inline">\(M\)</span>. Is the new region covariate shift for this model? What goes wrong if you reweight its tuning rows by <span class="math inline">\(w(m) = p_{\text{new}}(m)/p_{\text{train}}(m)\)</span>? Can you still estimate Model 2’s risk in the new region from the tuning rows, and with which weights?</p></li>
+<li><p>Model 2 uses only <span class="math inline">\(M\)</span>. Is the new region covariate shift for this model? What goes wrong if you reweight its test rows by <span class="math inline">\(w(m) = p_{\text{new}}(m)/p_{\text{train}}(m)\)</span>? Can you still estimate Model 2’s risk in the new region from the test rows, and with which weights?</p></li>
 <li><p>In the lecture, two shifted populations were made from the patients kept back: the sicker one by keeping each patient with a probability that rose with last year’s chronic conditions, and the other by keeping every high-cost patient and a third of the others. Write <span class="math inline">\(K\)</span> for “kept”, <span class="math inline">\(X\)</span> for last year’s inputs, and <span class="math inline">\(Y\)</span> for high cost. The two DAGs below add <span class="math inline">\(K\)</span>. For each, which conditional distribution is the same for the kept patients as for all patients, why does the graph say so, and so which kind of shift is it?</p></li>
 </ol>
 <div class="cell">
@@ -3232,7 +3232,7 @@ window.Quarto = {
 </div>
 <div id="callout-34" class="callout-34-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
-<p>The error’s standard deviation grows from 0.006 at <span class="math inline">\(\mu = 0.5\)</span> to 0.43 at <span class="math inline">\(\mu = 3\)</span>, while the median effective sample size falls from 3,115 to 21. The identity still holds, but a few rows carry the estimate; at <span class="math inline">\(\mu = 3\)</span> a typical run is far off.</p>
+<p>The error’s standard deviation grows from 0.006 at <span class="math inline">\(\mu = 0.5\)</span> to several tenths or more at <span class="math inline">\(\mu = 3\)</span> (0.43 here; with so few informative rows it varies a lot between simulations), while the median effective sample size falls from 3,115 to 21. The identity still holds, but a few rows carry the estimate; at <span class="math inline">\(\mu = 3\)</span> a typical run is far off.</p>
 </div>
 </div>
 </div>

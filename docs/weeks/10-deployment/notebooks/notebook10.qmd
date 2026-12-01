@@ -87,7 +87,7 @@ Each exercise has hints, collapsed below it. Do not open a hint unless you have 
 
 Most of these problems ask which idea from the course applies, and why. A good answer names the idea and gives the reason in a sentence or two; a short calculation helps where one is asked for.
 
-**Problem 1 (find the problems in this report).** <!-- About 16 min: 8 in groups, 8 together. --> A hospital trust wants to phone patients after discharge if a model predicts they are at high risk of being readmitted within 30 days. Below is an invented evaluation report for such a model. It had 20,000 past discharges, one per patient, and 400 candidate inputs.
+**Problem 1 (find the problems in this report).** <!-- About 16 min: 8 in groups, 8 together. --> A hospital trust wants to phone patients after discharge if a model predicts they are at high risk of being readmitted within 30 days. Below is an invented evaluation report for such a model. The analysts had 20,000 past discharges, one per patient, and 400 candidate inputs.
 
 > 1. We split the 20,000 discharges at random into training (12,000), tuning (4,000), and test (4,000) rows.
 > 2. We dropped the inputs with more than 30% missing values. Of those left, we kept the 40 with the largest absolute correlation with readmission, computed on all 20,000 discharges so that the correlations would be as precise as possible.
@@ -96,9 +96,9 @@ Most of these problems ask which idea from the course applies, and why. A good a
 > 5. We tuned boosted trees over 200 configurations (depth 2 to 6, learning rates from 0.01 to 0.3, 100 to 2,000 rounds), fitting each on the training rows. The best had a tuning Brier score of 0.142, which we report as the model's expected Brier score on new discharges.
 > 6. The lasso, with its penalty chosen by 10-fold cross-validation on the training rows, scored 0.145 on the same tuning rows, so boosted trees are the better model.
 > 7. We refit the chosen configuration on the training and tuning rows together and scored it once on the test rows: a Brier score of 0.149, with a standard error of 0.004 (the standard deviation of the 4,000 losses divided by $\sqrt{4000}$).
-> 8. To turn probabilities into decisions, we compared thresholds from 0.05 to 0.95 in steps of 0.01 and kept 0.31, which gave the highest accuracy, 0.87, on the 4,000 test discharges.
-> 9. On the test rows the model is well calibrated: grouping the test discharges into tenths by predicted probability, the readmission rate in each group is within 0.02 of the group's mean prediction.
-> 10. The trust's second hospital, whose patients are on average seven years older, uses the same records system, so every input is available there. Since the model is calibrated, its probabilities will be right there too.
+> 8. To turn probabilities into decisions, we compared thresholds from 0.05 to 0.95 in steps of 0.01 and kept 0.46, which gave the highest accuracy, 0.81, on the 4,000 test discharges.
+> 9. We grouped the test discharges into tenths by predicted probability. In each group, the readmission rate was within 0.03 of the group's mean prediction.
+> 10. The trust's second hospital, whose patients are on average seven years older, uses the same records system, so every input is available there. Since the model is calibrated on the test rows, its probabilities will be right there too.
 > 11. The partial dependence plot for the number of follow-up calls a patient received after earlier discharges slopes down: each extra call lowers the model's predicted probability of readmission by about 2 percentage points, so the phone program will work.
 > 12. The lasso kept 12 of the 40 inputs, and kept the same 12 in 9 of the 10 cross-validation folds. These are the causes of readmission, and the trust should target them.
 > 13. In use, the model will flag patients whose predicted probability is above 0.5. A readmission costs the trust about five times as much as a phone call.
@@ -123,7 +123,7 @@ For each line with a problem, name the idea from the course that it breaks, and 
 
 (b) In flu season, readmissions are three times as common; the patients who are readmitted look like those readmitted before, and so do those who are not.
 
-(c) A new guideline doubles the length of stay for heart failure patients, which halves their readmissions.
+(c) A new follow-up clinic for heart failure patients lowers their readmissions, by an amount that varies between patients and is not yet known.
 
 (d) The trust starts phoning the patients the model flags, and the calls work. Next year the model is retrained on that year's discharges.
 
@@ -154,7 +154,7 @@ If every path between two variables (or two sets of variables) is blocked, they 
 
 (b) Model 1 uses both $A$ and $M$ as inputs. Explain why the new region is covariate shift for this model: why is $p(y \mid a, m)$ the same for all three values of $S$?
 
-(c) Model 2 uses only $M$. Is the new region covariate shift for this model? What goes wrong if you reweight its tuning rows by $w(m) = p_{\text{new}}(m)/p_{\text{train}}(m)$? Can you still estimate Model 2's risk in the new region from the tuning rows, and with which weights?
+(c) Model 2 uses only $M$. Is the new region covariate shift for this model? What goes wrong if you reweight its test rows by $w(m) = p_{\text{new}}(m)/p_{\text{train}}(m)$? Can you still estimate Model 2's risk in the new region from the test rows, and with which weights?
 
 (d) In the lecture, two shifted populations were made from the patients kept back: the sicker one by keeping each patient with a probability that rose with last year's chronic conditions, and the other by keeping every high-cost patient and a third of the others. Write $K$ for "kept", $X$ for last year's inputs, and $Y$ for high cost. The two DAGs below add $K$. For each, which conditional distribution is the same for the kept patients as for all patients, why does the graph say so, and so which kind of shift is it?
 
