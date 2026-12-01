@@ -1,0 +1,660 @@
+---
+title: "Week 10 seminar (complete)"
+author: "Joshua Loftus"
+format:
+  html:
+    toc: true
+    embed-resources: false
+execute:
+  echo: true
+  warning: false
+  message: false
+  error: false
+---
+
+<!-- Teacher version. Nothing in this file is addressed to the teacher except this
+comment. Boxes: blue "Hint 1, 2, ..." and green "Reveal solution/answer", all
+collapsed; click to open. Hints are revealed in order, after the room has had a few
+minutes, the answer last. Hints and answers carrying the class .answer are removed
+from the student file notebook10.qmd by _build_env/make_incomplete.py; hints without
+it (the pre-seminar exercises) stay in the student file, behind a warning not to open
+them early. Do not edit the student file by hand.
+
+The teacher shows the instructor notebook, notebook10_instructor, which the build
+makes from this file: each full answer (class .full) replaced by its short twin
+(class .brief, hidden here). Edit a full answer and its short twin together.
+
+How this seminar runs: this week is mostly problems that ask which idea applies, with
+little algebra. Students do exercises 1 to 3 at home. In the room: problems 1 to 5
+(about 50 minutes), then coding part 1 (about 10). Coding part 2, a simulation, is
+for home; it is not labeled optional (convenor, 1 December). The teacher note has the
+minutes and the cut order. One seed, set at the data split in coding part 1: every
+student who runs the chunks in order sees the numbers in the teacher note. -->
+
+```{r}
+#| label: setup
+library(tidyverse)   # should've already install.packages("tidyverse")
+library(xgboost)     # coding part 1; version 3 or later
+library(ggdag)       # drawing DAGs; might need to install.packages("ggdag")
+library(patchwork)   # two plots side by side
+theme_set(theme_minimal())
+brier <- function(y, p) mean((y - p)^2)
+pct <- function(v) sprintf("%.0f%%", 100 * v)
+```
+
+## Before the seminar
+
+<!-- At home, before the seminar. -->
+
+Exercise 1 is the derivation from the lecture with the slides closed; exercises 2 and 3 apply the label-shift identity and Hoeffding's inequality with numbers. Do all three on paper before the seminar.
+
+::: {.callout-warning title="Hints"}
+Each exercise has hints, collapsed below it. Do not open a hint unless you have been stuck for at least a few minutes, and open them in order. Solutions are shown in the seminar if you ask.
+:::
+
+**Exercise 1 (the covariate-shift identity).** A model $f$ has been fitted and is now fixed. Under training, $(X, Y)$ has density $p_{\text{train}}(x, y)$; where the model will be used, $p_{\text{test}}(x, y)$. The risks are $R_{\text{train}}(f) = \mathbb E_{\text{train}}[\ell(Y, f(X))]$ and $R_{\text{test}}(f) = \mathbb E_{\text{test}}[\ell(Y, f(X))]$. Assume $p_{\text{test}}(y \mid x) = p_{\text{train}}(y \mid x)$ for every $x$, and $p_{\text{train}}(x) > 0$ wherever $p_{\text{test}}(x) > 0$.
+
+(a) With the slides closed, show that $R_{\text{test}}(f) = \mathbb E_{\text{train}}\big[w(X)\,\ell(Y, f(X))\big]$, where $w(x) = p_{\text{test}}(x)/p_{\text{train}}(x)$. Say which assumption each step uses.
+
+(b) A model was trained and tuned on patients aged 18 to 64, with age among its inputs, and is to be used on patients over 65. Which step of (a) fails? Could any reweighting of the tuning rows estimate its risk on the new patients? What could?
+
+::: {.callout-note collapse="true" title="Hint 1"}
+(a) Write $r(x) = \mathbb E[\ell(Y, f(X)) \mid X = x]$. Which assumption makes $r$ the same under training and under deployment?
+:::
+
+::: {.callout-note collapse="true" title="Hint 2"}
+(a) $R_{\text{test}}(f) = \int r(x)\,p_{\text{test}}(x)\,dx$. Multiply and divide by $p_{\text{train}}(x)$.
+:::
+
+::: {.content-hidden .answer .brief title="Reveal solution"}
+(a) $R_{\text{test}}(f) = \mathbb E_{\text{test}}[r(X)] = \int r(x)\,p_{\text{test}}(x)\,dx = \int r(x)\,w(x)\,p_{\text{train}}(x)\,dx = \mathbb E_{\text{train}}[w(X)\,\ell(Y, f(X))]$: tower property, with $r$ the same in both because $p(y \mid x)$ is; overlap, to divide by $p_{\text{train}}$; tower property again.
+
+(b) Overlap fails: $p_{\text{train}}(x) = 0$ for every $x$ with age over 65, so $w$ is not defined there and no tuning row has those inputs. No reweighting can reach them. Only outcomes from patients over 65 can estimate the risk (or assumptions about how the model behaves outside its data).
+:::
+
+::: {.callout-tip .answer .full collapse="true" title="Reveal solution"}
+(a) Write $r(x) = \mathbb E[\ell(Y, f(X)) \mid X = x] = \int \ell(y, f(x))\,p(y \mid x)\,dy$. Because $p(y \mid x)$ is the same under training and deployment and $f$ is fixed, $r(x)$ is the same function in both. Then
+$$
+\begin{aligned}
+R_{\text{test}}(f) &= \mathbb E_{\text{test}}\big[r(X)\big] && \text{tower property; } r \text{ is the same in both}\\
+&= \int r(x)\,p_{\text{test}}(x)\,dx \\
+&= \int r(x)\,w(x)\,p_{\text{train}}(x)\,dx && \text{overlap: } p_{\text{train}}(x) > 0 \text{ wherever } p_{\text{test}}(x) > 0\\
+&= \mathbb E_{\text{train}}\big[w(X)\,r(X)\big] = \mathbb E_{\text{train}}\big[w(X)\,\ell(Y, f(X))\big] && \text{tower property again.}
+\end{aligned}
+$$
+The right-hand side is an average over training-distribution rows, so held-out rows from the training distribution estimate it, by $\frac1m\sum_j w(x_j)\,\ell_j$, without any outcome from the new population.
+
+(b) The third line fails. Where age is over 65, $p_{\text{train}}(x) = 0$ and $p_{\text{test}}(x) > 0$, so $p_{\text{test}}(x)$ cannot be written as $w(x)\,p_{\text{train}}(x)$: that part of the integral has no training rows to carry it. Any reweighting of the tuning rows is an average over patients aged 18 to 64, and so says nothing about how the model does above 65, where it has to extrapolate. What could: outcomes from patients over 65 (a small labeled sample is enough to estimate the risk), or an argument from outside the data for why the model's predictions should hold there, which would be model reasoning rather than outcome reasoning.
+
+Common errors: using the assumption on $p(y \mid x)$ to say that $R_{\text{test}} = R_{\text{train}}$ (the risks differ, because $p(x)$ does); in (b), proposing very large weights, which do not exist where $p_{\text{train}} = 0$.
+:::
+
+**Exercise 2 (label shift, with numbers).** A score is calibrated for a condition where 20% of patients have it: $s(x) = P_{\text{train}}(Y = 1 \mid X = x)$. It is to be used in a clinic where 2% of patients have it. How patients with and without the condition present, $p(x \mid y)$, is the same in both places.
+
+(a) For a patient with $s(x) = 0.5$, what is the probability that they have the condition, in the clinic?
+
+(b) Missing a case costs 9 times as much as a false alarm. What is the optimal threshold on the clinic's probability? What threshold on the old score $s(x)$ gives the same decisions?
+
+(c) Does ranking the clinic's patients by $s(x)$ give the same order as ranking them by the correct clinic probability?
+
+::: {.callout-note collapse="true" title="Hint 1"}
+(a) By Bayes' rule, the odds $P(Y = 1 \mid X = x)/P(Y = 0 \mid X = x)$ are $\frac{p(x \mid 1)}{p(x \mid 0)} \cdot \frac{q}{1 - q}$, with $q = P(Y = 1)$. Which factor changes?
+:::
+
+::: {.callout-note collapse="true" title="Hint 2"}
+(b) The optimal threshold theorem: predict 1 when the probability exceeds $c^\star = c_{FP}/(c_{FP} + c_{FN})$.
+:::
+
+::: {.content-hidden .answer .brief title="Reveal solution"}
+(a) The odds are multiplied by $\frac{0.02/0.98}{0.20/0.80} = 0.0816$: odds 1 become 0.0816, a probability of 0.075.
+
+(b) $c^\star = 1/(1 + 9) = 0.1$ on the clinic's probability, unchanged. On the old score: $\operatorname{logit} s > \operatorname{logit} 0.1 - \log 0.0816 = 0.308$, so $s > 0.576$.
+
+(c) Yes: the map from $s$ to the clinic probability is increasing.
+:::
+
+::: {.callout-tip .answer .full collapse="true" title="Reveal solution"}
+(a) Bayes' rule in odds: $\frac{P(Y = 1 \mid x)}{P(Y = 0 \mid x)} = \frac{p(x \mid 1)}{p(x \mid 0)} \cdot \frac{q}{1 - q}$. The likelihood ratio is the same in both places, so the clinic's odds are the training odds times
+$$
+\frac{q_{\text{test}}/(1 - q_{\text{test}})}{q_{\text{train}}/(1 - q_{\text{train}})} = \frac{0.02/0.98}{0.20/0.80} = `r sprintf("%.4f", (0.02/0.98)/(0.2/0.8))`.
+$$
+A score of 0.5 is odds 1, so the clinic odds are `r sprintf("%.4f", (0.02/0.98)/(0.2/0.8))` and the probability is $0.0816/1.0816 = `r sprintf("%.3f", plogis(log((0.02/0.98)/(0.2/0.8))))`$: about 1 in 13, not 1 in 2.
+
+(b) The costs have not changed, so the optimal threshold on the correct probability is $c^\star = c_{FP}/(c_{FP} + c_{FN}) = 1/(1 + 9) = 0.1$, as anywhere. In log-odds, the clinic's probability is $\operatorname{logit} s(x) + \log 0.0816$, so it exceeds 0.1 when
+$$
+\operatorname{logit} s(x) > \operatorname{logit}(0.1) - \log(0.0816) = `r sprintf("%.3f", qlogis(0.1))` + `r sprintf("%.3f", -log((0.02/0.98)/(0.2/0.8)))` = `r sprintf("%.3f", qlogis(0.1) - log((0.02/0.98)/(0.2/0.8)))`,
+$$
+that is, $s(x) > `r sprintf("%.3f", plogis(qlogis(0.1) - log((0.02/0.98)/(0.2/0.8))))`$. The threshold on the correct probability is the same; the old score needs a new threshold, because it is no longer that probability.
+
+(c) Yes. Adding the same constant to every log-odds is an increasing map, so the order of the patients is unchanged, and so is anything that depends only on the order (the AUC). The precision among the patients flagged changes, because it depends on how many have the condition.
+
+Common errors: moving $c^\star$ itself (the costs did not change); adding the prior ratio to the probability instead of the log-odds; using $q/(1 - q)$ of one place only.
+:::
+
+**Exercise 3 (how many rows?).** Losses are between 0 and 1. Hoeffding's inequality with the union bound says: for $K$ models fixed before the $m$ held-out rows are drawn, with probability at least $1 - \delta$ every score is within $t_K = \sqrt{\log(2K/\delta)/(2m)}$ of its risk.
+
+(a) How many held-out rows are needed so that 6 models are all within 0.01 of their risks, with probability at least 0.95? And 600 models?
+
+(b) After looking at the six scores, an analyst designs a seventh model and scores it on the same rows. Why does the guarantee in (a) not cover the seventh model, even though the union bound needs no independence between the scores? What would?
+
+::: {.callout-note collapse="true" title="Hint 1"}
+(a) Solve $t_K \le 0.01$ for $m$.
+:::
+
+::: {.callout-note collapse="true" title="Hint 2"}
+(b) The union bound adds up one bound per model. What does Hoeffding's inequality need, for one model, about the model and the rows?
+:::
+
+::: {.content-hidden .answer .brief title="Reveal solution"}
+(a) $m \ge \log(2K/\delta)/(2t^2)$: `r format(ceiling(log(2*6/0.05)/(2*0.01^2)), big.mark = ",")` rows for 6 models, `r format(ceiling(log(2*600/0.05)/(2*0.01^2)), big.mark = ",")` for 600. A hundred times the models needs less than twice the rows.
+
+(b) Hoeffding's inequality for one model needs the model fixed before the rows are drawn. The seventh model was built from these rows' scores, so its losses on them are biased estimates of its risk. Fresh rows, opened once, would cover it; or counting in advance every model the analyst could have built, a much larger $K$.
+:::
+
+::: {.callout-tip .answer .full collapse="true" title="Reveal solution"}
+(a) $t_K \le t$ when $m \ge \log(2K/\delta)/(2t^2)$. With $\delta = 0.05$ and $t = 0.01$: for $K = 6$, $\log(240)/0.0002 = `r sprintf("%.1f", log(240)/0.0002)`$, so `r format(ceiling(log(240)/0.0002), big.mark = ",")` rows; for $K = 600$, $\log(24{,}000)/0.0002 = `r sprintf("%.1f", log(24000)/0.0002)`$, so `r format(ceiling(log(24000)/0.0002), big.mark = ",")` rows. The number of models enters through $\log K$, so a hundred times as many models needs less than twice as many rows.
+
+(b) The union bound adds up one bound per model, $P(\text{any gap} \ge t) \le \sum_k P(\text{gap}_k \ge t)$, and needs no relation between the events. What fails for the seventh model is its own term. Hoeffding's inequality bounds that term when, given the model, its $m$ losses are independent draws with mean its risk, which holds for a model fixed before the rows are drawn. The seventh model was designed using these rows' scores, so given the model, these rows are the ones that led to it: its losses on them need not average to its risk, and its score is biased (usually low, since the design aimed to beat the six). Two things would cover it: scoring it on fresh rows, opened once after it is fixed; or deciding in advance every model the analyst could end up with, for every possible set of six scores, and putting all of them in $K$, which can make $K$ enormous.
+
+Common errors: saying the union bound fails because the scores are dependent (it never needs independence); in (a), forgetting the factor 2 in $2K$ or in $2t^2$.
+:::
+
+## Problems
+
+<!-- In the room, about 50 minutes. Minutes for each problem are in its own comment. Hints are revealed in order after a few minutes, the answer last. Each answer is written to stand alone. -->
+
+Most of these problems ask which idea from the course applies, and why. A good answer names the idea and gives the reason in a sentence or two; a short calculation helps where one is asked for.
+
+**Problem 1 (find the problems in this report).** <!-- About 16 min: 8 in groups, 8 together. --> A hospital trust wants to phone patients after discharge if a model predicts they are at high risk of being readmitted within 30 days. Below is an invented evaluation report for such a model. It had 20,000 past discharges and 400 candidate inputs.
+
+> 1. We kept the 40 inputs most correlated with readmission, computed on all 20,000 discharges.
+> 2. We split the discharges at random into training (12,000), tuning (4,000), and test (4,000) rows.
+> 3. We tried 200 configurations of boosted trees on the training rows, and report the best one's tuning Brier score, 0.142, as the model's expected performance.
+> 4. The lasso scored 0.145 on the same tuning rows, so boosted trees are the better model.
+> 5. We chose the threshold that maximized accuracy on the test rows, 0.31, and report the test accuracy at that threshold, 0.87.
+> 6. On the test rows the model is well calibrated. We will also use it at a second hospital, whose patients are older; since the model is calibrated, its probabilities will be right there too.
+> 7. The partial dependence plot for the number of follow-up calls a patient received after earlier discharges slopes down: each extra call lowers the risk of readmission by about 2 percentage points, so the phone program will work.
+> 8. The lasso kept 12 of the 40 inputs. These are the causes of readmission, and the trust should target them.
+> 9. In use, the model will flag patients whose predicted probability is above 0.5. A readmission costs the trust about five times as much as a phone call.
+
+For each line with a problem, name the idea from the course that it breaks, and say what you would do instead. One line has no problem: which?
+
+::: {.callout-note .answer collapse="true" title="Hint 1"}
+Ask of each number in the report: which rows were used to choose things, and which to measure them?
+:::
+
+::: {.callout-note .answer collapse="true" title="Hint 2"}
+Lines 7 and 8 make claims about what would happen if something were changed. Line 9: what does the optimal threshold theorem say?
+:::
+
+::: {.content-hidden .answer .brief title="Reveal answer"}
+Line 2 is fine.
+
+1. Leakage: the screen used the outcomes of the tuning and test rows. Screen on the training rows only.
+3. The best of 200 scores is biased low (the selected candidate's score). Report the test score, opened once.
+4. No standard error, and the pair was chosen on these rows. Paired differences, on the test rows.
+5. Threshold chosen on the test rows, so the test accuracy is optimistic. Choose it from the costs (line 9) or on the tuning rows.
+6. Calibration need not survive a shift. Check it with outcomes from the second hospital.
+7. A partial dependence plot describes the model, not an effect; who got calls was not random. A randomized trial.
+8. Inputs the lasso keeps are good predictors, not causes; the selection is unstable when inputs are correlated.
+9. $c^\star = 1/(1 + 5) = 1/6$, not 0.5.
+:::
+
+::: {.callout-tip .answer .full collapse="true" title="Reveal answer"}
+Line 2 has no problem: a random split into three sets is the held-out protocol.
+
+1. **Leakage.** The 40 inputs were chosen using the outcomes of all 20,000 discharges, including the 8,000 later used for tuning and testing. With 400 candidates, some correlate with readmission in this sample by chance, and the screen keeps them because they fit these particular outcomes, test rows included. Every later score is then optimistic. Instead: split first, and screen using the training rows only (inside each fold, if cross-validating).
+3. **The selected candidate's score is biased low.** The best of 200 tuning scores is partly the best of 200 pieces of noise: the minimum of many noisy scores is below the chosen model's risk. The tuning rows chose the model, so they cannot also measure it. Instead: report the score on the test rows, opened once, for the configuration fixed before they are opened.
+4. **Comparing two models.** A difference of 0.003 means nothing without its uncertainty, and the two scores come from the same rows, so the right uncertainty is that of the paired differences $\Delta_j$, $\mathrm{sd}(\Delta)/\sqrt m$. Also, these rows chose boosted trees as the winner, so the difference is optimistic for it. Instead: fix the pair, compute the paired difference with its standard error on the test rows.
+5. **The test set used for a choice.** The threshold that maximizes test accuracy is chosen on the test rows, so the accuracy reported at it is the best of many thresholds on those rows, biased up. Accuracy is also the wrong criterion when the two errors cost different amounts (line 9). Instead: choose the threshold from the costs, or on the tuning rows, then score once on the test rows.
+6. **Distribution shift.** Calibration measured on rows like the training rows says nothing guaranteed about another population. Under covariate shift it survives only if the model is $p(y \mid x)$ itself; if the hospitals differ in a way the inputs do not capture (their discharge policy, say), $p(y \mid x)$ differs and calibration is lost. Instead: collect outcomes at the second hospital and check calibration there, or at least reweight the tuning rows to estimate the risk there.
+7. **Prediction is not intervention.** A partial dependence plot shows how the model's prediction changes when one input is changed with the others held fixed. Patients who received more calls were chosen to receive them, perhaps because they looked sicker or because they were easy to reach, so the slope mixes the calls' effect with whatever decided who got them. Instead: a randomized trial of the calls, or an adjustment set that meets the adjustment theorem's condition.
+8. **Selection is not causation.** The lasso keeps inputs that predict well together; among correlated inputs it picks one and drops the others, and a different sample can pick differently. A predictor can be a consequence of the risk, or stand in for a cause that was not measured. Instead: treat the 12 as predictors only; a causal claim needs a causal argument.
+9. **The optimal threshold theorem.** For a calibrated probability, the expected cost is smallest when the patient is flagged if $p(x) > c^\star = c_{FP}/(c_{FP} + c_{FN})$. A false positive costs a call (1) and a false negative a readmission (5), so $c^\star = 1/6 \approx 0.17$. A threshold of 0.5 is right only when the two errors cost the same. (It also contradicts line 5's 0.31.)
+
+Common errors: calling line 2 a problem because the test set is small (4,000 rows gives a standard error for a Brier score of about 0.005); missing line 1, because the screen happens before the split.
+:::
+
+**Problem 2 (explain the result).** <!-- About 8 min. --> Each result below is what an idea from the course predicts. Name the idea, and explain the result in two or three sentences.
+
+(a) A regression has 5 informative inputs. Adding 30 inputs that are pure noise makes 10-nearest neighbors' test error much worse, and barely changes the lasso's.
+
+(b) Regressing house price on the number of bedrooms gives a positive coefficient. With floor area added as a second input, the coefficient on bedrooms is negative.
+
+(c) While a model is trained by gradient descent, the training loss keeps falling, but the tuning loss falls until iteration 300 and then rises.
+
+(d) For every model on a leaderboard, the training error is below the test error, and the gap is larger for a deep tree than for linear regression.
+
+(e) A random forest with 5,000 trees scores the same as one with 500 trees. Lowering the number of inputs considered at each split (`mtry`) made it better.
+
+::: {.callout-note .answer collapse="true" title="Hint 1"}
+(a) What happens to distances? (b) What does a coefficient in a regression with two inputs measure? (e) Write the variance of an average of correlated trees.
+:::
+
+::: {.content-hidden .answer .brief title="Reveal answer"}
+(a) Curse of dimensionality: distances are dominated by the 30 noise coordinates, so the nearest neighbors are not near in the 5 that matter. The lasso assumes sparsity and sets most noise coefficients to zero.
+
+(b) Partialling out (omitted-variable bias): with area in the model, the bedrooms coefficient compares houses of the same area, where more bedrooms means smaller rooms.
+
+(c) Early stopping: iterations act like flexibility; past 300 the fit follows the training rows' noise. Stop at the tuning minimum.
+
+(d) Optimism: training error underestimates the risk, more so for a more flexible class.
+
+(e) Correlated-average variance $\rho\tau^2 + (1 - \rho)\tau^2/B$: more trees shrink only the second term; lower `mtry` lowers $\rho$.
+:::
+
+::: {.callout-tip .answer .full collapse="true" title="Reveal answer"}
+(a) **The curse of dimensionality**, and sparsity. With 35 inputs, the distance between two rows is mostly made of the 30 noise coordinates, so the 10 rows nearest to a point are no nearer than others in the 5 inputs that determine $Y$; the average over them is biased toward the overall mean. The lasso assumes a sparse linear model: it sets most of the 30 noise coefficients to exactly zero, at a small cost that grows like $s\log p/n$, not exponentially in $p$. No free lunch: this works because the truth here is sparse; if all 35 inputs mattered a little, the lasso would lose its advantage.
+
+(b) **Partialling out** (Frisch--Waugh--Lovell), and omitted-variable bias. In the regression with both inputs, the coefficient on bedrooms is the slope on the part of bedrooms not explained by floor area: among houses of the same area, more bedrooms means smaller rooms, which buyers pay less for. Alone, bedrooms also stands in for area, so its coefficient picks up area's effect: $\mathbb E\hat\beta_{\text{short}} = \beta_{\text{bed}} + \beta_{\text{area}}\hat\delta$, with $\hat\delta > 0$ because the two are correlated. Both coefficients are correct answers to different questions.
+
+(c) **Early stopping.** Each iteration lets the fit follow the training rows more closely, so the number of iterations acts like flexibility: past about 300, further decreases in training loss come from fitting the training rows' noise, and the error on new rows rises. Stop at the iteration with the lowest tuning loss (whose tuning score is then itself slightly optimistic, being a minimum).
+
+(d) **The optimism theorem**: for a model chosen to minimize training error over a class, $\mathbb E[\hat R_n(\hat f)] \le R(f_{\mathcal F}) \le \mathbb E[R(\hat f)]$, so training error underestimates the risk. A deep tree can adapt to much more of the training rows' noise than a line can, so its training error is further below its risk. (A greedy tree is not exactly empirical risk minimization over a fixed class, but the reason is the same.)
+
+(e) **The correlated-average variance.** For $B$ trees, each with variance $\tau^2$ and pairwise correlation $\rho$, the average has variance $\rho\tau^2 + (1 - \rho)\tau^2/B$. At $B = 500$ the second term is already tiny, so 4,500 more trees change almost nothing; the first term is a floor. Lowering `mtry` makes the trees differ more, which lowers $\rho$ and the floor, possibly at some cost in each tree's bias.
+
+Common errors: (a) blaming overfitting by the lasso; (b) calling one of the two coefficients wrong; (e) saying more trees overfit.
+:::
+
+**Problem 3 (which shift?).** <!-- About 8 min. --> A readmission model was trained on one hospital's 2025 discharges. For each change below, say which kind of shift it is (covariate shift, label shift, or another change in $p(y \mid x)$), what happens to the model's calibration and ranking, and what you would need to estimate its risk after the change.
+
+(a) It is used at a second hospital, whose patients are older and have more chronic conditions; how treatment and discharge work is the same, and age and conditions are among the inputs.
+
+(b) In flu season, readmissions are three times as common; the patients who are readmitted look like those readmitted before, and so do those who are not.
+
+(c) A new guideline doubles the length of stay for heart failure patients, which halves their readmissions.
+
+(d) The trust starts phoning the patients the model flags, and the calls work. Next year the model is retrained on that year's discharges.
+
+(e) For (a), the reweighted tuning score has an effective sample size of 310, from 8,000 tuning rows. What does that tell you, and what would you do?
+
+::: {.callout-note .answer collapse="true" title="Hint 1"}
+For each, ask which of $p(x)$, $p(y)$, $p(y \mid x)$, $p(x \mid y)$ changed, and which stayed the same.
+:::
+
+::: {.content-hidden .answer .brief title="Reveal answer"}
+(a) Covariate shift: calibration kept only if the model is $p(y \mid x)$; reweight the tuning rows by $w(x)$, which needs the new inputs (no outcomes) and overlap.
+
+(b) Label shift: ranking kept, calibration lost; move the intercept by $\operatorname{logit} q_{\text{test}} - \operatorname{logit} q_{\text{train}}$, which needs $q_{\text{test}}$.
+
+(c) $p(y \mid x)$ changed: nothing from the old rows fixes it; new outcomes.
+
+(d) The model changes the outcome it predicts (performative). Flagged patients get calls and are readmitted less, so the retrained model learns that they are lower risk and may stop flagging them.
+
+(e) The weights are concentrated on a few rows: the estimate is about as noisy as one from 310 rows, and the new population overlaps the old one weakly. Get outcomes at the second hospital.
+:::
+
+::: {.callout-tip .answer .full collapse="true" title="Reveal answer"}
+(a) **Covariate shift**: $p(x)$ changes, and, since the processes are the same and the inputs include what differs, $p(y \mid x)$ does not. Calibration survives if the model is a good estimate of $p(y \mid x)$ where the new patients are; a misspecified model can lose it. The ranking of patients by the true $p(y \mid x)$ is the same, but the model's AUC can change with the mix of patients. To estimate the risk: reweight the tuning rows by $w(x) = p_{\text{new}}(x)/p_{\text{old}}(x)$, estimated, for example, by a classifier that tells old inputs from new ones. This needs the new hospital's inputs, not its outcomes, and overlap.
+
+(b) **Label shift**: $p(y)$ changes and $p(x \mid y)$ does not. Then $p(y \mid x)$ changes too, but in a known way: every log-odds moves by $\operatorname{logit} q_{\text{test}} - \operatorname{logit} q_{\text{train}}$. The ranking survives (the AUC is unchanged); calibration is lost, every probability too low; precision among the flagged changes. To fix: add that constant to the logit of every score, which needs $q_{\text{test}}$, known or estimated.
+
+(c) **Another change in $p(y \mid x)$**: the same patient now has a lower chance of readmission, a change in the mechanism, not in who arrives. Neither weights nor an intercept recovers it from old rows. Only outcomes after the guideline show the new relation.
+
+(d) **The model changes what it predicts** (performative prediction). Flagged patients get calls and are readmitted less, so next year's data show patients who look high-risk being readmitted less often. A model retrained on those data learns that they are lower risk and may stop flagging them, after which their readmissions rise again. The outcome without a call is no longer observed for the flagged patients, so the old question (who would be readmitted without help) cannot be answered from these data; randomizing a small share of the calls would keep it answerable.
+
+(e) The effective sample size $(\sum_j w_j)^2/\sum_j w_j^2$ is the number of equally weighted rows that would give about the same variance. 310 of 8,000 means a few rows carry large weights: the new population lives where the old one has few patients. The reweighted score is about as noisy as a score on 310 rows, with a standard error about $\sqrt{8000/310} \approx 5$ times the unweighted one, and estimated weights make it worse. Before deploying: collect outcomes for a sample of the second hospital's patients, or limit claims to the patients whose inputs the old data cover.
+
+Common errors: (b) calling it covariate shift because $p(x)$ changes too (it does, through the mix of the classes; what is fixed is $p(x \mid y)$); (c) proposing reweighting; (e) reading 310 as the number of rows used.
+:::
+
+**Problem 4 (shift in a graph).** <!-- About 10 min. --> The DAG below is about the whole population of discharged patients. $S$ records which sample a patient is in: the training rows, the test rows, or the new hospital. Age $A$ affects the number of chronic conditions $C$ and readmission $Y$, and $C$ affects $Y$. The training and test rows are a random split of the first hospital's patients; the new hospital's patients are older.
+
+```{r}
+#| label: dag-hospital
+#| echo: false
+#| fig-width: 6
+#| fig-height: 2.6
+dag_hosp <- dagify(Y ~ A + C, C ~ A, A ~ S,
+                   coords = list(x = c(S = 0, A = 1, C = 2, Y = 3), y = c(S = 0, A = 0, C = 0.8, Y = 0)))
+ggdag(dag_hosp, node_size = 14, text_size = 5) + theme_dag() + scale_x_continuous(expand = expansion(mult = 0.15)) + scale_y_continuous(expand = expansion(mult = 0.25))
+```
+
+(a) The only arrow out of $S$ goes into $A$. What does it say? Does it say that the training and test rows differ in age? What would an arrow $S \to Y$ mean?
+
+(b) Model 1 uses both $A$ and $C$ as inputs. Explain why the new hospital is covariate shift for this model: why is $p(y \mid a, c)$ the same for all three values of $S$?
+
+(c) Model 2 uses only $C$. Is the new hospital covariate shift for this model? What goes wrong if you reweight its tuning rows by $w(c) = p_{\text{new}}(c)/p_{\text{train}}(c)$? Can you still estimate Model 2's risk at the new hospital from the tuning rows, and with which weights?
+
+(d) In the lecture, two shifted populations were made from the patients kept back: the sicker one by keeping each patient with a probability that rose with last year's chronic conditions, and the other by keeping every high-cost patient and a third of the others. Write $K$ for "kept", $X$ for last year's inputs and $Y$ for high cost. The two DAGs below add $K$. For each, which conditional distribution is the same for the kept patients as for all patients, and so which kind of shift is it?
+
+```{r}
+#| label: dag-kept
+#| echo: false
+#| fig-width: 7
+#| fig-height: 2.2
+co <- list(x = c(X = 0, Y = 2, K = 1), y = c(X = 0, Y = 0, K = -0.8))
+d1 <- ggdag(dagify(Y ~ X, K ~ X, coords = co), node_size = 12, text_size = 5) + theme_dag() + scale_x_continuous(expand = expansion(mult = 0.15)) + scale_y_continuous(expand = expansion(mult = 0.25)) + ggtitle("The sicker population")
+d2 <- ggdag(dagify(Y ~ X, K ~ Y, coords = co), node_size = 12, text_size = 5) + theme_dag() + scale_x_continuous(expand = expansion(mult = 0.15)) + scale_y_continuous(expand = expansion(mult = 0.25)) + ggtitle("High cost twice as common")
+d1 + d2
+```
+
+::: {.callout-note .answer collapse="true" title="Hint 1"}
+(b) Write the structural model: $Y = g(A, C, \varepsilon_Y)$, with $\varepsilon_Y$ independent of everything upstream. Where can $S$ enter?
+:::
+
+::: {.callout-note .answer collapse="true" title="Hint 2"}
+(c) Two patients with the same $C$, one from each hospital: who is likely older? Does age affect $Y$ other than through $C$?
+:::
+
+::: {.content-hidden .answer .brief title="Reveal answer"}
+(a) The distribution of $A$ may differ across some values of $S$; nothing else does. It does not say every two samples differ: the random split makes training and test the same. $S \to Y$: at the same age and conditions, readmission differs at the new hospital (a change in $p(y \mid x)$).
+
+(b) $Y = g(A, C, \varepsilon_Y)$ with $\varepsilon_Y$ not depending on $S$: given $(A, C)$, $S$ changes nothing about $Y$. Every path from $S$ to $Y$ goes through $A$.
+
+(c) No: at the same $C$ the new patients are older, and age raises $Y$ directly ($S \to A \to Y$), so $p(y \mid c)$ differs. Weights in $c$ alone give a biased estimate. Model 2 is a fixed function of $(A, C)$, so weights $w(a, c)$ still work: build the weights from variables that make $Y$ independent of $S$, not from the model's inputs.
+
+(d) $X \to K$: $p(y \mid x)$ is the same, covariate shift. $Y \to K$: $p(x \mid y)$ is the same, label shift.
+:::
+
+::: {.callout-tip .answer .full collapse="true" title="Reveal answer"}
+(a) An arrow $S \to A$ says that the distribution of age may depend on which sample a patient is in, and the missing arrows say that nothing else does directly: given age, conditions and readmission are produced the same way in every sample. An arrow says only that the distribution *can* differ across some values of $S$. Here it differs for the new hospital; for the training and test rows the random split makes the distribution of $A$ the same, which is why a test score estimates the training-distribution risk. An arrow $S \to Y$ would say that, at the same age and number of conditions, readmission works differently at the new hospital (another discharge policy, say): $p(y \mid a, c)$ changes, and no correction from the old rows recovers it.
+
+(b) Read the DAG as a structural model: $A = h_A(S, \varepsilon_A)$, $C = h_C(A, \varepsilon_C)$, $Y = g(A, C, \varepsilon_Y)$, with the noises independent of each other and of $S$. Given $A = a$ and $C = c$, $Y = g(a, c, \varepsilon_Y)$, whose distribution does not involve $S$. So $p(y \mid a, c)$ is the same in every sample, which is the covariate-shift assumption for a model with inputs $(A, C)$. In terms of the graph: every path from $S$ to $Y$ passes through $A$, and fixing $A$ (and $C$) cuts them all.
+
+(c) No. Given only $C$, the path $S \to A \to Y$ is still open: two patients with the same number of conditions, one from each hospital, differ in expected age, and age affects readmission directly. So $p(y \mid c)$ is higher at the new hospital, and the condition for covariate shift fails for Model 2's inputs. Weights $w(c)$ match the distribution of $C$ but not the distribution of age given $C$; the reweighted tuning score averages losses over patients who are too young for their conditions, and is biased (here, most likely too optimistic). But Model 2 is a fixed function of $(A, C)$ that happens to ignore $A$, so the covariate-shift identity with weights $w(a, c) = p_{\text{new}}(a, c)/p_{\text{train}}(a, c)$ still holds for it, as long as age is recorded in both samples. The weights have to be built from variables that make $Y$ independent of $S$, not from whatever the model uses.
+
+(d) With $X \to K$, the decision to keep a patient used only $X$ (a coin whose probability depends on $X$). Given $X$, knowing that the patient was kept tells nothing more about $Y$, so $p(y \mid x)$ is the same for the kept patients: covariate shift. With $Y \to K$, keeping depended only on $Y$, so given $Y$, being kept tells nothing about $X$: $p(x \mid y)$ is the same, and $p(y)$ changes (high cost about twice as common): label shift. In both, the selection node plays the role of $S$: which conditional distribution survives is decided by where the arrow into or out of the selection node attaches.
+
+Common errors: (a) reading the arrow as "every sample differs"; (c) saying Model 2 cannot be evaluated because it does not use $A$; (d) reversing the two.
+:::
+
+**Problem 5 (should this be predicted at all?).** <!-- About 8 min: groups take one task each, 4 minutes, then report. --> For each task below: which of the four MARA(s) conditions (measurement, adaptability, resilience, agnosis) is most in doubt, and for which stakeholders? Name one of Wang et al.'s objections that applies. Would a model with a better score make the decision better?
+
+1. Which patients will cost the most next year, to offer them extra care.
+2. Which defendants will be re-arrested before trial, to decide who is released.
+3. Which job applicants will stay for two years, to decide who is hired.
+4. Which drivers will make an insurance claim, to set the price they pay.
+
+::: {.content-hidden .answer .brief title="Reveal answer"}
+No single verdict. Points to hear: (1) cost is not need; enrolling changes cost. (2) Detained defendants have no outcome (measurement); re-arrest is not offending; errors are a person jailed. (3) Rejected applicants have no outcome; tenure is not performance. (4) Claims are observed (measurement holds), but pricing by circumstances that are not the driver's fault is objected to even when accurate (Kiviat). A better score on the same target fixes none of these.
+:::
+
+::: {.callout-tip .answer .full collapse="true" title="Reveal answer"}
+There is no single right verdict; a good answer ties each claim to a condition or an objection. Points to look for:
+
+1. **Extra care by predicted cost.** The target is not the construct: cost measures care received, not need, and less is spent on some patients at the same need (Obermeyer et al.). Adaptability: enrolling patients changes their costs, so the model's own use changes what it predicts. Measurement holds for the health system (costs are observed) but not for the health of a patient left out. A better score on cost selects more accurately on cost, and keeps the gap between cost and need.
+2. **Release by predicted re-arrest.** Measurement fails: a detained defendant has no re-arrest outcome, so the errors that matter are never observed. The target is re-arrest, which depends on where police look, not offending. Resilience fails for the defendant: an error is a person held in jail. Acting on the prediction can change the outcome (detention can raise later offending). Contestability: the defendant is owed reasons. A better score on re-arrest does not answer these.
+3. **Hiring by predicted tenure.** Measurement fails for the rejected applicants (selective labels). Tenure is a proxy for what the employer wants, and may track circumstances (caring responsibilities, health) more than ability. Applicants adapt their applications once the model is used to decide (strategic behavior). The applicant pool shifts as the economy changes.
+4. **Pricing by predicted claims.** Here measurement and adaptability largely hold: claims are observed for insured drivers, and the model can be updated. The objection is agnosis, for the drivers: Kiviat found that policymakers resisted credit-based prices that held people accountable for circumstances that were not their fault, even though the scores predicted claims. A better score sharpens the price differences without settling whether they are fair.
+
+Common errors: answering "no" to every task without naming a condition; treating "the model is accurate" as settling the question.
+:::
+
+## Coding
+
+<!-- In the room, about 10 minutes: part 1. Part 2 is for home (convenor, 1 December); it is not labeled optional. Skeleton lines in comments are scaffolds: the statistical operation is what you write. -->
+
+### 1. Another target
+
+The lecture's competition asked which model best predicts whether a patient's cost next year is in the top quarter. Here the same learner, with the same settings and the same inputs, is trained on another target, and we compare who would be offered extra care. The data are the synthetic patient-years from the lecture ([data note](https://ml4ds.com/data/obermeyer.html)), split as in the lecture.
+
+```{r}
+#| label: data
+hs <- read_csv("https://gitlab.com/labsysmed/dissecting-bias/-/raw/master/data/data_new.csv", show_col_types = FALSE)
+outcomes_t <- c("risk_score_t", "program_enrolled_t", "gagne_sum_t", "cost_t", "cost_avoidable_t",
+                "bps_mean_t", "ghba1c_mean_t", "hct_mean_t", "cre_mean_t", "ldl_mean_t")
+inputs <- setdiff(names(hs), c(outcomes_t, "race"))   # the year before, without race
+X <- as.matrix(hs[inputs])
+set.seed(310)   # change this number: a different split, and different numbers below
+id <- sample(nrow(hs))
+i_train <- id[1:16000]; i_test <- id[24001:36000]   # the lecture's training and test rows
+high <- as.numeric(hs$cost_t > quantile(hs$cost_t[i_train], 0.75))   # top quarter of next year's cost
+test <- hs[i_test, ]
+boost <- function(target, objective) xgboost(x = X[i_train, ], y = target, objective = objective,
+  max_depth = 4, learning_rate = 0.05, nrounds = 400, nthread = 2)
+fit_cost <- boost(factor(high[i_train]), "binary:logistic")   # the competition's winner
+```
+
+**Question 1.** Train the same learner to predict the number of active chronic conditions next year (`gagne_sum_t`), with the objective `"reg:squarederror"`. Write `top3()`, which marks the 3% of test patients with the highest scores. Then compare the two targets: how many of those marked are Black, their mean number of chronic conditions next year, and their share of all next-year cost among the test patients.
+
+```{r}
+#| eval: false
+# fit_cond <- boost(____, "reg:squarederror")
+# top3 <- function(score) ____    # TRUE for the 3% with the highest scores
+```
+
+::: {.callout-tip .answer collapse="true" title="Reveal solution"}
+```{r}
+fit_cond <- boost(hs$gagne_sum_t[i_train], "reg:squarederror")
+top3 <- function(score) rank(score, ties.method = "first") > 0.97 * length(score)
+```
+:::
+
+```{r}
+#| label: compare-targets
+#| eval: !expr exists("fit_cond") && exists("top3")
+scores <- list(`top-quarter cost` = predict(fit_cost, X[i_test, ]),
+               `chronic conditions` = predict(fit_cond, X[i_test, ]))
+compare <- imap_dfr(scores, function(s, target) {
+  f <- top3(s)
+  tibble(target, marked = sum(f), black = sum(test$race[f] == "black"),
+         conditions = mean(test$gagne_sum_t[f]), share_of_cost = sum(test$cost_t[f]) / sum(test$cost_t))
+})
+compare
+```
+
+Checkpoint: each target marks the same number of patients.
+
+```{r}
+#| eval: !expr exists("compare")
+stopifnot(all(compare$marked == round(0.03 * nrow(test))))
+```
+
+::: {.content-hidden .answer .brief}
+Of `r compare$marked[1]` patients, `r compare$black[1]` are Black with cost as the target and `r compare$black[2]` with chronic conditions, with `r sprintf("%.1f", compare$conditions[1])` against `r sprintf("%.1f", compare$conditions[2])` conditions on average. Cost as the target selects patients who will be expensive; conditions as the target selects sicker patients, and more Black patients.
+:::
+
+::: {.callout-tip .answer .full collapse="true" title="Reveal answer"}
+Of the `r compare$marked[1]` patients marked, `r compare$black[1]` (`r pct(compare$black[1] / compare$marked[1])`) are Black when the target is top-quarter cost, and `r compare$black[2]` (`r pct(compare$black[2] / compare$marked[2])`) when it is the number of chronic conditions; `r pct(mean(test$race == "black"))` of all test patients are Black. The patients marked by the condition model have `r sprintf("%.1f", compare$conditions[2])` active chronic conditions next year on average, against `r sprintf("%.1f", compare$conditions[1])`; they account for `r pct(compare$share_of_cost[2])` of next year's cost, against `r pct(compare$share_of_cost[1])`. Same learner, same inputs, same rows: only the target changed, and with it who would be offered care. In Obermeyer et al.'s Table 2 (p. 452), with their models and data, the share of Black patients among the top 3% was 14.1% with total cost as the target and 26.7% with active chronic conditions.
+
+Common errors: `rank(score) > 0.97` (forgetting to scale by the number of patients); comparing the top 3% of all rows instead of the test rows; `test$race == "Black"` (the column is lower case).
+:::
+
+**Question 2.** Suppose a competitor beats boosted trees on the top-quarter cost leaderboard by a clear margin, on fresh test rows. Would that change the comparison in question 1? We can see who gets selected; what evidence would tell us who *benefits* from the program?
+
+::: {.content-hidden .answer .brief}
+No: a better model on the same target selects more accurately on cost, and keeps the gap between cost and need; changing the target moved the selection far more. Who benefits is a causal question: the effect of the program on health (not cost) for each kind of patient, from a randomized trial or an adjustment argument. The patients at highest risk need not be the ones the program helps most.
+:::
+
+::: {.callout-tip .answer .full collapse="true" title="Reveal answer"}
+A better model on the same target selects, more accurately, the patients who will cost the most. It inherits the target's problem: at the same need, less is spent on some patients, so their predicted cost is lower however good the model. The leaderboard cannot show this, because every competitor is scored on cost. Changing the target moved the selection far more than a difference in Brier scores of a few thousandths would.
+
+Who benefits is a question about an intervention: what enrollment does to a patient's health (not their cost), compared with not being enrolled. Prediction of risk does not answer it; the patients at highest risk may be helped little (too sick, or already well cared for) while others are helped a lot. Evidence would come from a randomized trial of enrollment among eligible patients, or from observational data with an adjustment set that meets the adjustment theorem's condition, with outcomes that measure health.
+:::
+
+### 2. Shift by simulation
+
+In a simulation we know $p(y \mid x)$ and can draw outcomes in the population where a model will be used, so each method can be checked against the truth. Throughout, $P(Y = 1 \mid x)$ is the same curve; only the distribution of the inputs, or the share of each class, changes.
+
+```{r}
+#| label: sim-setup
+p_true <- function(x) plogis(-1 + 1.5 * x - 0.5 * x^2)   # P(Y = 1 | x), the same in every population below
+draw <- function(n, mu) {                                 # inputs centered at mu
+  x <- rnorm(n, mean = mu)
+  tibble(x = x, y = rbinom(n, 1, p_true(x)))
+}
+sim_train <- draw(4000, mu = 0)
+sim_tune <- draw(4000, mu = 0)
+sim_new <- draw(4000, mu = 1.5)   # with outcomes, which only a simulation gives us
+```
+
+**Question 3.** Fit a logistic regression with a straight line in `x` on `sim_train` (no $x^2$ term, so it is misspecified). Compute its Brier score on `sim_tune` and on `sim_new`. Why does its risk change, when $p(y \mid x)$ did not?
+
+```{r}
+#| eval: false
+# fit_lin <- glm(____, family = binomial, data = sim_train)
+# p_tune <- predict(fit_lin, sim_tune, type = "response")
+# p_new <- predict(fit_lin, sim_new, type = "response")
+# c(tune = brier(sim_tune$y, p_tune), new = brier(sim_new$y, p_new))
+```
+
+::: {.callout-tip .answer collapse="true" title="Reveal solution"}
+```{r}
+fit_lin <- glm(y ~ x, family = binomial, data = sim_train)
+p_tune <- predict(fit_lin, sim_tune, type = "response")
+p_new <- predict(fit_lin, sim_new, type = "response")
+c(tune = brier(sim_tune$y, p_tune), new = brier(sim_new$y, p_new))
+```
+:::
+
+::: {.content-hidden .answer .brief}
+`r sprintf("%.3f", brier(sim_tune$y, p_tune))` on the tuning rows, `r sprintf("%.3f", brier(sim_new$y, p_new))` on the new population. The risk is the average of the expected loss at $x$ over $p(x)$; the new population lives where the line fits the curve worst, and where $p(y \mid x)$ is nearer $\frac12$.
+:::
+
+::: {.callout-tip .answer .full collapse="true" title="Reveal answer"}
+The Brier score is `r sprintf("%.3f", brier(sim_tune$y, p_tune))` on the tuning rows and `r sprintf("%.3f", brier(sim_new$y, p_new))` on the new population. The risk is $\int r(x)\,p(x)\,dx$, the expected loss at $x$ averaged over the inputs. Under covariate shift $r(x)$ is unchanged and $p(x)$ moves. Here the new population lives around $x = 1.5$, where two things make $r(x)$ larger: the line on the logit scale misses the curved truth most away from where it was fitted, and $p(y \mid x)$ is nearer $\frac12$, where even the true probability has the largest Brier score, $p(1 - p)$.
+:::
+
+**Question 4.** Estimate the new population's score from the tuning rows alone, with the true weights $w(x) = p_{\text{new}}(x)/p_{\text{train}}(x)$, here the ratio of two normal densities. Compute the effective sample size $(\sum_j w_j)^2/\sum_j w_j^2$.
+
+```{r}
+#| eval: false
+# loss_tune <- (sim_tune$y - p_tune)^2
+# w <- ____
+# c(reweighted = mean(w * loss_tune), truth = brier(sim_new$y, p_new), ess = ____)
+```
+
+::: {.callout-tip .answer collapse="true" title="Reveal solution"}
+```{r}
+loss_tune <- (sim_tune$y - p_tune)^2
+w <- dnorm(sim_tune$x, mean = 1.5) / dnorm(sim_tune$x, mean = 0)
+c(reweighted = mean(w * loss_tune), truth = brier(sim_new$y, p_new), ess = sum(w)^2 / sum(w^2))
+```
+:::
+
+::: {.content-hidden .answer .brief}
+Reweighted `r sprintf("%.3f", mean(w * loss_tune))` against `r sprintf("%.3f", brier(sim_new$y, p_new))` on the new population, from an effective sample size of `r round(sum(w)^2/sum(w^2))` of 4,000 (about $4000\,e^{-1.5^2}$ = `r round(4000*exp(-1.5^2))`).
+:::
+
+::: {.callout-tip .answer .full collapse="true" title="Reveal answer"}
+The reweighted tuning score is `r sprintf("%.3f", mean(w * loss_tune))`, against `r sprintf("%.3f", brier(sim_new$y, p_new))` on the new population, without using any of its outcomes. The effective sample size is `r round(sum(w)^2/sum(w^2))` of 4,000: for a shift of $\mu$ standard deviations between two normals, $\mathbb E[w^2] = e^{\mu^2}$, so about $4000\,e^{-2.25} = `r round(4000*exp(-2.25))`$. The estimate is right on average, but as noisy as a score on a few hundred rows, so a gap of 0.01 or 0.02 from the truth is expected.
+
+Common errors: the weights the wrong way round, $p_{\text{train}}/p_{\text{new}}$; weighting the predictions instead of the losses.
+:::
+
+**Question 5.** In practice $w$ is unknown. We have the new population's inputs, without outcomes. Pool the tuning inputs (label 0) with 4,000 new inputs (label 1), fit a logistic regression of the label on `x`, and estimate $w(x)$ by the odds $\hat P(\text{new} \mid x)/\hat P(\text{tuning} \mid x)$ (the two samples are the same size). Compare with question 4. Why is a logistic regression on `x` a good classifier here?
+
+```{r}
+#| eval: false
+# pool <- tibble(x = c(sim_tune$x, draw(4000, mu = 1.5)$x), new = rep(0:1, each = 4000))
+# fit_w <- glm(____, family = binomial, data = pool)
+# p_w <- predict(fit_w, sim_tune, type = "response")
+# w_hat <- ____
+# mean(w_hat * loss_tune)
+```
+
+::: {.callout-tip .answer collapse="true" title="Reveal solution"}
+```{r}
+pool <- tibble(x = c(sim_tune$x, draw(4000, mu = 1.5)$x), new = rep(0:1, each = 4000))
+fit_w <- glm(new ~ x, family = binomial, data = pool)
+p_w <- predict(fit_w, sim_tune, type = "response")
+w_hat <- p_w / (1 - p_w)
+mean(w_hat * loss_tune)
+```
+:::
+
+::: {.content-hidden .answer .brief}
+`r sprintf("%.3f", mean(w_hat * loss_tune))` with estimated weights, against `r sprintf("%.3f", mean(w * loss_tune))` with the true ones: both noisy. For two normals with the same variance, $\log w(x) = 1.5x - 1.125$ is linear in $x$, so the logistic regression is correctly specified.
+:::
+
+::: {.callout-tip .answer .full collapse="true" title="Reveal answer"}
+With estimated weights the score is `r sprintf("%.3f", mean(w_hat * loss_tune))`, against `r sprintf("%.3f", mean(w * loss_tune))` with the true weights and `r sprintf("%.3f", brier(sim_new$y, p_new))` on the new population; with an effective sample size of about 400, differences of a few hundredths are expected (question 6). The fitted slope is `r sprintf("%.2f", coef(fit_w)[2])` against the true 1.5. By Bayes' rule, with equal sample sizes, $P(\text{new} \mid x)/P(\text{tuning} \mid x) = p_{\text{new}}(x)/p_{\text{train}}(x) = w(x)$, and for two normals with the same variance $\log w(x) = \mu x - \mu^2/2$, a straight line in $x$: logistic regression on $x$ is the right model for the log-odds. With real inputs the classifier is misspecified to some degree, and its errors pass into the weights.
+:::
+
+**Question 6.** Now make overlap weaker. For $\mu$ = 0.5, 1, 2, and 3, repeat 100 times: draw new tuning and new-population rows, compute the true-weight estimate, the truth, and the effective sample size. Summarize the error of the estimate (its mean and standard deviation) and the median effective sample size. What happens as $\mu$ grows?
+
+```{r}
+#| eval: false
+# one_run <- function(mu) {
+#   tune <- draw(4000, mu = 0)
+#   new <- draw(4000, mu = mu)
+#   loss <- (tune$y - predict(fit_lin, tune, type = "response"))^2
+#   w <- ____
+#   tibble(mu, estimate = mean(w * loss), truth = brier(new$y, predict(fit_lin, new, type = "response")),
+#          ess = ____)
+# }
+# runs <- map_dfr(rep(c(0.5, 1, 2, 3), each = 100), one_run)
+# runs |> group_by(mu) |> summarise(bias = mean(estimate - truth), sd = sd(estimate - truth), ess = median(ess))
+```
+
+::: {.callout-tip .answer collapse="true" title="Reveal solution"}
+```{r}
+one_run <- function(mu) {
+  tune <- draw(4000, mu = 0)
+  new <- draw(4000, mu = mu)
+  loss <- (tune$y - predict(fit_lin, tune, type = "response"))^2
+  w <- dnorm(tune$x, mean = mu) / dnorm(tune$x, mean = 0)
+  tibble(mu, estimate = mean(w * loss), truth = brier(new$y, predict(fit_lin, new, type = "response")),
+         ess = sum(w)^2 / sum(w^2))
+}
+runs <- map_dfr(rep(c(0.5, 1, 2, 3), each = 100), one_run)
+overlap <- runs |> group_by(mu) |> summarise(bias = mean(estimate - truth), sd = sd(estimate - truth), ess = median(ess))
+overlap
+```
+:::
+
+::: {.content-hidden .answer .brief}
+The error's standard deviation grows from `r sprintf("%.3f", overlap$sd[1])` at $\mu = 0.5$ to `r sprintf("%.2f", overlap$sd[4])` at $\mu = 3$, while the median effective sample size falls from `r round(overlap$ess[1])` to `r round(overlap$ess[4])`. The identity still holds, but a few rows carry the estimate; at $\mu = 3$ a typical run is far off.
+:::
+
+::: {.callout-tip .answer .full collapse="true" title="Reveal answer"}
+```{r}
+#| echo: false
+knitr::kable(overlap, digits = 3)
+```
+The estimate is unbiased at every $\mu$ in principle, and the mean errors are small next to their standard deviations. But the standard deviation grows from `r sprintf("%.3f", overlap$sd[1])` to `r sprintf("%.2f", overlap$sd[4])`, while the median effective sample size falls from `r round(overlap$ess[1])` to `r round(overlap$ess[4])` (about $4000\,e^{-\mu^2}$). At $\mu = 3$ the new population is centered where the tuning rows have density $e^{-4.5}$ of their peak: the estimate depends on a handful of rows with huge weights. Most runs miss those rows' share of the loss and come out too low, and an occasional run with one heavy row comes out far too high, so the mean error says little about any one run. The overlap condition holds for every $\mu$, but in practice it is how much the populations overlap that decides whether reweighting works. Estimated weights (question 5) add their own errors, largest exactly where the weights are large.
+:::
+
+**Question 7.** Label shift. Fit a logistic regression with `x` and `x^2` on `sim_train` (correctly specified, so calibrated in the training distribution). Make a label-shifted population: from 12,000 new rows with $\mu = 0$, keep every row with `y == 1` and each other row with probability $\frac13$. On the shifted rows, compare the mean prediction with the share of `y == 1`, and the AUC with the AUC on `sim_tune`. Then correct the predictions with the known share and compare again.
+
+```{r}
+auc <- function(p, y) {   # the probability that a random 1 is scored above a random 0
+  r <- rank(p); n1 <- sum(y); n0 <- length(y) - n1
+  (sum(r[y == 1]) - n1 * (n1 + 1) / 2) / (n1 * n0)
+}
+```
+
+```{r}
+#| eval: false
+# fit_q <- glm(y ~ x + I(x^2), family = binomial, data = sim_train)
+# big <- draw(12000, mu = 0)
+# sim_lab <- big[big$y == 1 | rbinom(12000, 1, 1/3) == 1, ]
+# p_lab <- predict(fit_q, sim_lab, type = "response")
+# q_train <- mean(sim_train$y); q_test <- mean(sim_lab$y)
+# p_fixed <- ____    # move every log-odds by the same amount
+# c(share = q_test, mean_pred = mean(p_lab), mean_fixed = mean(p_fixed),
+#   auc_tune = auc(predict(fit_q, sim_tune, type = "response"), sim_tune$y), auc_shifted = auc(p_lab, sim_lab$y))
+```
+
+::: {.callout-tip .answer collapse="true" title="Reveal solution"}
+```{r}
+fit_q <- glm(y ~ x + I(x^2), family = binomial, data = sim_train)
+big <- draw(12000, mu = 0)
+sim_lab <- big[big$y == 1 | rbinom(12000, 1, 1/3) == 1, ]
+p_lab <- predict(fit_q, sim_lab, type = "response")
+q_train <- mean(sim_train$y); q_test <- mean(sim_lab$y)
+p_fixed <- plogis(qlogis(p_lab) + qlogis(q_test) - qlogis(q_train))
+lab <- c(share = q_test, mean_pred = mean(p_lab), mean_fixed = mean(p_fixed),
+         auc_tune = auc(predict(fit_q, sim_tune, type = "response"), sim_tune$y), auc_shifted = auc(p_lab, sim_lab$y))
+lab
+```
+:::
+
+::: {.content-hidden .answer .brief}
+On the shifted rows `r pct(lab[["share"]])` have `y == 1`, but the mean prediction is `r pct(lab[["mean_pred"]])`; after the correction, `r pct(lab[["mean_fixed"]])`. The AUC is `r sprintf("%.3f", lab[["auc_tune"]])` on the tuning rows and `r sprintf("%.3f", lab[["auc_shifted"]])` on the shifted rows: the ranking survives, calibration does not, and one intercept repairs it.
+:::
+
+::: {.callout-tip .answer .full collapse="true" title="Reveal answer"}
+Keeping every positive and a third of the negatives raises the share of positives from `r pct(q_train)` to `r pct(lab[["share"]])`, and leaves $p(x \mid y)$ unchanged: within each class, which rows are kept does not depend on $x$. The model, calibrated for the training distribution, predicts `r pct(lab[["mean_pred"]])` on average: every probability is too low. Adding $\operatorname{logit} q_{\text{test}} - \operatorname{logit} q_{\text{train}}$ to every log-odds gives a mean of `r pct(lab[["mean_fixed"]])`. The AUC is `r sprintf("%.3f", lab[["auc_tune"]])` on the tuning rows and `r sprintf("%.3f", lab[["auc_shifted"]])` on the shifted rows, the same up to noise: it depends only on the distributions of the score within each class, which label shift leaves alone. The correction needs $q_{\text{test}}$; here it was computed from the shifted rows' outcomes, which in practice are what is missing, so it has to be known from elsewhere or estimated.
+
+Common errors: adding the shift to the probabilities instead of the log-odds; computing the AUC on the corrected predictions and concluding that the correction changed the ranking (it cannot).
+:::
+
+## References
+
+- Kiviat, B. (2019). The moral limits of predictive practices: the case of credit-based insurance scores. *American Sociological Review* 84(6), 1134--1158. [doi:10.1177/0003122419884917](https://doi.org/10.1177/0003122419884917)
+- Obermeyer, Z., Powers, B., Vogeli, C. and Mullainathan, S. (2019). Dissecting racial bias in an algorithm used to manage the health of populations. *Science* 366(6464), 447--453. [doi:10.1126/science.aax2342](https://doi.org/10.1126/science.aax2342)
+- Rodu, J. and Baiocchi, M. (2023). When black box algorithms are (not) appropriate: a principled prediction-problem ontology. *Observational Studies* 9(2), 79--101. [doi:10.1353/obs.2023.0018](https://doi.org/10.1353/obs.2023.0018)
+- Wang, A., Kapoor, S., Barocas, S. and Narayanan, A. (2024). Against predictive optimization: on the legitimacy of decision-making algorithms that optimize predictive accuracy. *ACM Journal on Responsible Computing* 1(1), 1--45. [doi:10.1145/3636509](https://doi.org/10.1145/3636509)
