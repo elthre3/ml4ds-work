@@ -87,19 +87,23 @@ Each exercise has hints, collapsed below it. Do not open a hint unless you have 
 
 Most of these problems ask which idea from the course applies, and why. A good answer names the idea and gives the reason in a sentence or two; a short calculation helps where one is asked for.
 
-**Problem 1 (find the problems in this report).** <!-- About 16 min: 8 in groups, 8 together. --> A hospital trust wants to phone patients after discharge if a model predicts they are at high risk of being readmitted within 30 days. Below is an invented evaluation report for such a model. It had 20,000 past discharges, one per patient, and 400 candidate inputs.
+**Problem 1 (find the problems in this report).** <!-- About 16 min: 8 in groups, 8 together. --> A hospital trust wants to phone patients after discharge if a model predicts they are at high risk of being readmitted within 30 days. Below is an invented evaluation report for such a model. The analysts had 20,000 past discharges, one per patient, and 400 candidate inputs.
 
-> 1. We kept the 40 inputs most correlated with readmission, computed on all 20,000 discharges.
-> 2. We split the discharges at random into training (12,000), tuning (4,000), and test (4,000) rows.
-> 3. We tried 200 configurations of boosted trees on the training rows, and report the best one's tuning Brier score, 0.142, as the model's expected performance.
-> 4. The lasso scored 0.145 on the same tuning rows, so boosted trees are the better model.
-> 5. We chose the threshold that maximized accuracy on the test rows, 0.31, and report the test accuracy at that threshold, 0.87.
-> 6. On the test rows the model is well calibrated. We will also use it at a second hospital, whose patients are older; since the model is calibrated, its probabilities will be right there too.
-> 7. The partial dependence plot for the number of follow-up calls a patient received after earlier discharges slopes down: each extra call lowers the risk of readmission by about 2 percentage points, so the phone program will work.
-> 8. The lasso kept 12 of the 40 inputs. These are the causes of readmission, and the trust should target them.
-> 9. In use, the model will flag patients whose predicted probability is above 0.5. A readmission costs the trust about five times as much as a phone call.
+> 1. We split the 20,000 discharges at random into training (12,000), tuning (4,000), and test (4,000) rows.
+> 2. We dropped the inputs with more than 30% missing values. Of those left, we kept the 40 with the largest absolute correlation with readmission, computed on all 20,000 discharges so that the correlations would be as precise as possible.
+> 3. We standardized each input using the mean and standard deviation of the training rows, and applied the same transformation to the tuning and test rows.
+> 4. About 20% of discharges were followed by a readmission. A model that predicts no readmission for everyone would have accuracy 0.80, so we compared models by their Brier score, not their accuracy.
+> 5. We tuned boosted trees over 200 configurations (depth 2 to 6, learning rates from 0.01 to 0.3, 100 to 2,000 rounds), fitting each on the training rows. The best had a tuning Brier score of 0.142, which we report as the model's expected Brier score on new discharges.
+> 6. The lasso, with its penalty chosen by 10-fold cross-validation on the training rows, scored 0.145 on the same tuning rows, so boosted trees are the better model.
+> 7. We refit the chosen configuration on the training and tuning rows together and scored it once on the test rows: a Brier score of 0.149, with a standard error of 0.004 (the standard deviation of the 4,000 losses divided by $\sqrt{4000}$).
+> 8. To turn probabilities into decisions, we compared thresholds from 0.05 to 0.95 in steps of 0.01 and kept 0.46, which gave the highest accuracy, 0.81, on the 4,000 test discharges.
+> 9. We grouped the test discharges into tenths by predicted probability. In each group, the readmission rate was within 0.03 of the group's mean prediction.
+> 10. The trust's second hospital, whose patients are on average seven years older, uses the same records system, so every input is available there. Since the model is calibrated on the test rows, its probabilities will be right there too.
+> 11. The partial dependence plot for the number of follow-up calls a patient received after earlier discharges slopes down: each extra call lowers the model's predicted probability of readmission by about 2 percentage points, so the phone program will work.
+> 12. The lasso kept 12 of the 40 inputs, and kept the same 12 in 9 of the 10 cross-validation folds. These are the causes of readmission, and the trust should target them.
+> 13. In use, the model will flag patients whose predicted probability is above 0.5. A readmission costs the trust about five times as much as a phone call.
 
-For each line with a problem, name the idea from the course that it breaks, and say what you would do instead. One line has no problem: which? Finally, which of the problems could a fresh test set fix, and which need evidence about what the calls do?
+For each line with a problem, name the idea from the course that it breaks, and say what you would do instead. Some lines have no problem: which, and why are they fine? Finally, which of the problems could a fresh test set fix, and which need evidence about what the calls do?
 
 **Problem 2 (explain the result).** <!-- About 8 min. --> Each result below is what an idea from the course predicts. Name the idea, and explain the result in two or three sentences.
 
@@ -119,29 +123,38 @@ For each line with a problem, name the idea from the course that it breaks, and 
 
 (b) In flu season, readmissions are three times as common; the patients who are readmitted look like those readmitted before, and so do those who are not.
 
-(c) A new guideline doubles the length of stay for heart failure patients, which halves their readmissions.
+(c) A new follow-up clinic for heart failure patients lowers their readmissions, by an amount that varies between patients and is not yet known.
 
 (d) The trust starts phoning the patients the model flags, and the calls work. Next year the model is retrained on that year's discharges.
 
 (e) For (a), the reweighted tuning score has an effective sample size $(\sum_j w_j)^2/\sum_j w_j^2$ of 310, from 8,000 tuning rows. What does that tell you, and what would you do?
 
-**Problem 4 (shift in a graph).** <!-- About 10 min. --> The DAG below is about the whole population of discharged patients. $S$ records which sample a patient is in: the training rows, the test rows, or the new hospital. Age $A$ affects the number of chronic conditions $C$ and readmission $Y$, and $C$ affects $Y$. The training and test rows are a random split of the first hospital's patients; the new hospital's patients are older.
+**Problem 4 (shift in a graph).** <!-- About 10 min. --> A firm that runs vehicle inspections predicts whether a car will fail its annual safety inspection. The DAG below is about the whole population of cars brought for inspection. $S$ records which sample a car is in: the training rows, the test rows, or a new region the firm is moving into. A car's age $A$ affects its mileage $M$ and whether it fails, $Y$, and mileage affects $Y$. The training and test rows are a random split of the firm's records from its first region; the cars in the new region are older.
 
 ```{r}
-#| label: dag-hospital
+#| label: dag-cars
 #| echo: false
 #| fig-width: 6
 #| fig-height: 2.6
-dag_hosp <- dagify(Y ~ A + C, C ~ A, A ~ S,
-                   coords = list(x = c(S = 0, A = 1, C = 2, Y = 3), y = c(S = 0, A = 0, C = 0.8, Y = 0)))
-ggdag(dag_hosp, node_size = 14, text_size = 5) + theme_dag() + scale_x_continuous(expand = expansion(mult = 0.15)) + scale_y_continuous(expand = expansion(mult = 0.25))
+dag_cars <- dagify(Y ~ A + M, M ~ A, A ~ S,
+                   coords = list(x = c(S = 0, A = 1, M = 2, Y = 3), y = c(S = 0, A = 0, M = 0.8, Y = 0)))
+ggdag(dag_cars, node_size = 14, text_size = 5) + theme_dag() + scale_x_continuous(expand = expansion(mult = 0.15)) + scale_y_continuous(expand = expansion(mult = 0.25))
 ```
+
+::: {.callout-note title="Reminder: reading independence off a DAG"}
+Read the DAG as a structural model: each variable is a function of its parents and its own noise, with all the noises independent. Two variables can be dependent only through a path between them, with the arrows along it pointing either way. Given the variables you condition on, a path is **blocked** if somewhere along it there is
+
+- a chain $U \to V \to W$ or a fork $U \leftarrow V \to W$ whose middle variable $V$ is conditioned on, or
+- a collider $U \to V \leftarrow W$ whose middle variable $V$ is not conditioned on, and neither is any descendant of $V$.
+
+If every path between two variables (or two sets of variables) is blocked, they are independent given what you conditioned on, in every distribution the structural model can produce. If some path is open, the graph allows them to be dependent, and they usually are. A selection variable such as $S$ is read like any other: $p(y \mid x)$ is the same in every sample when $Y$ and $S$ are independent given $X$.
+:::
 
 (a) The only arrow out of $S$ goes into $A$. What does it say? Does it say that the training and test rows differ in age? What would an arrow $S \to Y$ mean?
 
-(b) Model 1 uses both $A$ and $C$ as inputs. Explain why the new hospital is covariate shift for this model: why is $p(y \mid a, c)$ the same for all three values of $S$?
+(b) Model 1 uses both $A$ and $M$ as inputs. Explain why the new region is covariate shift for this model: why is $p(y \mid a, m)$ the same for all three values of $S$?
 
-(c) Model 2 uses only $C$. Is the new hospital covariate shift for this model? What goes wrong if you reweight its tuning rows by $w(c) = p_{\text{new}}(c)/p_{\text{train}}(c)$? Can you still estimate Model 2's risk at the new hospital from the tuning rows, and with which weights?
+(c) Model 2 uses only $M$. Is the new region covariate shift for this model? What goes wrong if you reweight its test rows by $w(m) = p_{\text{new}}(m)/p_{\text{train}}(m)$? Can you still estimate Model 2's risk in the new region from the test rows, and with which weights?
 
 (d) In the lecture, two shifted populations were made from the patients kept back: the sicker one by keeping each patient with a probability that rose with last year's chronic conditions, and the other by keeping every high-cost patient and a third of the others. Write $K$ for "kept", $X$ for last year's inputs, and $Y$ for high cost. The two DAGs below add $K$. For each, which conditional distribution is the same for the kept patients as for all patients, why does the graph say so, and so which kind of shift is it?
 
