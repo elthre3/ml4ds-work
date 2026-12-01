@@ -321,7 +321,7 @@ Teal: plus or minus two standard errors, one model at a time. Pink: plus or minu
 ```{r}
 #| label: leaderboard
 #| fig-width: 10
-#| fig-height: 4
+#| fig-height: 3.5
 #| fig-align: center
 lb_d <- lb |> mutate(name = fct_reorder(name, -brier), yy = as.numeric(name))
 lb_bars <- bind_rows(
@@ -387,7 +387,7 @@ The central limit theorem makes the normal shape plausible, but does not control
 ## Hoeffding's inequality {minutes="3"}
 
 ::: {.notes}
-The proof is the seminar problem with Markov's inequality on e^(lambda D); the lemma is stated.
+The proof is an earlier seminar problem with Markov's inequality on e^(lambda D); the lemma is stated.
 Loose here: the range, 1, in place of the losses' sd, `r f3(sd_loss)`; and each score separately, not the difference.
 :::
 
@@ -602,7 +602,7 @@ From the `r big(length(i_res))` patients kept back, two populations where we kno
 ```{r}
 #| label: shift-pictures
 #| fig-width: 12
-#| fig-height: 3.4
+#| fig-height: 2.9
 pops <- c("tuning rows", "sicker", "high cost twice as common")
 cond <- bind_rows(tibble(pop = pops[1], k = hs$gagne_sum_tm1[i_tune]), tibble(pop = pops[2], k = hs$gagne_sum_tm1[i_cov])) |>
   mutate(k = pmin(k, 8)) |> count(pop, k) |> group_by(pop) |> mutate(share = n / sum(n)) |> ungroup()
@@ -618,7 +618,7 @@ pb <- ggplot(hi, aes(pop, share, fill = pop)) + geom_col(width = 0.55) +
 patchwork::wrap_plots(pa, pb, nrow = 1, widths = c(1.6, 1))
 ```
 
-The winner's Brier score: `r f3(shift_tab$tune[shift_tab$model == lead])` on the tuning rows, `r f3(shift_tab$cov[shift_tab$model == lead])` sicker, `r f3(shift_tab$lab[shift_tab$model == lead])` with high cost twice as common
+Winner's Brier score: `r f3(shift_tab$tune[shift_tab$model == lead])` tuning, `r f3(shift_tab$cov[shift_tab$model == lead])` sicker, `r f3(shift_tab$lab[shift_tab$model == lead])` high cost twice as common
 
 ## Covariate shift {minutes="4"}
 
@@ -655,6 +655,7 @@ Inverse propensity weighting: weight $1/\pi(Z)$, needing $0 < \pi(Z) < 1$
 ## Reweighting the tuning rows {minutes="2"}
 
 ::: {.notes}
+The weights are needed to evaluate a fixed model's risk on the new population; whether to fit with them is a separate question.
 w is known because we built the shift; in practice it is estimated, and that is the seminar's complication.
 Effective sample size of the weights: `r big(ess)` of `r big(m_tune)`.
 :::
@@ -664,7 +665,7 @@ The covariate-shift identity on the tuning rows, $\frac1m\sum_j w(x_j)\,\ell_j$,
 ```{r}
 #| label: reweight-dots
 #| fig-width: 11
-#| fig-height: 3.9
+#| fig-height: 3.3
 rw <- shift_tab |> mutate(name = fct_reorder(name, -tune))
 rwl <- rw |> select(name, tune, weighted, cov) |> pivot_longer(-name, names_to = "kind", values_to = "brier") |>
   mutate(kind = factor(kind, c("tune", "weighted", "cov"), c("tuning rows, unweighted", "tuning rows, reweighted (estimate)", "sicker population (truth)")))
@@ -678,8 +679,6 @@ ggplot(rwl, aes(brier, name)) +
   scale_shape_manual(values = c(16, 16, 1), name = NULL) + scale_size_manual(values = c(3, 3.5, 6), name = NULL) +
   labs(x = "Brier score", y = NULL) + theme(legend.position = "right", legend.text = element_text(size = 14))
 ```
-
-The weights are needed to evaluate a fixed model's risk on the new population. Whether to fit with them is a separate question
 
 The weights add variance: for `r nice[lead]`, the reweighted score has standard error `r f4(se_w)`, against `r f4(lb$se[1])` unweighted
 
@@ -1029,10 +1028,10 @@ With theoretical understanding it's possible to predict in a new setting, before
 ## More warnings for data about humans {minutes="2"}
 
 ::: {.notes}
-Legacy slide (links as in the legacy deck), with the Fragile Families numbers added. Salganik et al. (2020): 4,242 families, 12,942 variables from birth to age 9, six outcomes at age 15, about 160 teams.
+Legacy slide (links as in the legacy deck), with the Fragile Families numbers added. R² values from Salganik's slides of 3 June 2024 (NICHD Advisory Council), the paper's figure not opened. Salganik et al. (2020): 4,242 families, 12,942 variables from birth to age 9, six outcomes at age 15, about 160 teams.
 :::
 
-Social science is hard! Health is also (at least partially) social. It is very difficult to [predict life outcomes](https://www.pnas.org/content/117/15/8398), even with machine learning models and [big data](https://hdsr.mitpress.mit.edu/pub/uan1b4m9/release/3). Fragile Families Challenge: 4,242 families, 12,942 variables, about 160 teams; the best held-out $R^2$ was about 0.2 for the best-predicted outcomes, and near 0 for others
+Social science is hard! Health is also (at least partially) social. It is very difficult to [predict life outcomes](https://www.pnas.org/content/117/15/8398), even with machine learning models and [big data](https://hdsr.mitpress.mit.edu/pub/uan1b4m9/release/3). Fragile Families Challenge: 4,242 families, 12,942 variables, about 160 teams; the best held-out $R^2$ was 0.23 for material hardship and 0.19 for GPA, and 0.06 or less for the other four outcomes
 
 Strategic/adversarial/adaptive behavior: [Goodhart's law / Campbell's law](https://twitter.com/CT_Bergstrom/status/1329175501882019841) / [Lucas critique](https://en.wikipedia.org/wiki/Lucas_critique) / [Friedman's thermostat](https://worthwhile.typepad.com/worthwhile_canadian_initi/2012/07/why-are-almost-all-economists-unaware-of-milton-friedmans-thermostat.html) / [Washback effect](https://en.wikipedia.org/wiki/Washback_effect) / [Performativity](https://en.wikipedia.org/wiki/Performativity) / [Reflexivity](https://en.wikipedia.org/wiki/Reflexivity_%28social_theory%29) / [Hammer's law](https://twitter.com/MCHammer/status/1363908982289559553)
 

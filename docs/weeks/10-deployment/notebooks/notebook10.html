@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.10.18">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="author" content="Joshua Loftus">
+
+<title>Week 10 seminar – machine learning 4 data science</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../../../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../../../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../../../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../../../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../../../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../../../site_libs/quarto-html/popper.min.js"></script>
+<script src="../../../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../../../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../../../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../../../site_libs/quarto-html/quarto-syntax-highlighting-64a204ab8560d761af7679ceaba22944.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../../../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../../../site_libs/bootstrap/bootstrap-2933ca209de16f787bfe4fe53c4e45ee.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="../../../styles.css">
+</head>
+
+<body class="nav-fixed quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a href="https://ml4ds.com" class="navbar-brand navbar-brand-logo">
+    <img src="../../../files/sticker.png" alt="ml4ds" class="navbar-logo light-content">
+    <img src="../../../files/sticker.png" alt="ml4ds" class="navbar-logo dark-content">
+    </a>
+    <a class="navbar-brand" href="https://ml4ds.com">
+    <span class="navbar-title">machine learning 4 data science</span>
+    </a>
+  </div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-references" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">references</span>
+    </a>
+    <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="nav-menu-references">    
+        <li>
+    <a class="dropdown-item" href="https://www.statlearning.com/">
+ <span class="dropdown-text">ISLR</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://mlstory.org/">
+ <span class="dropdown-text">PPA (Patterns, Predictions, and Actions)</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://causalml-book.org/">
+ <span class="dropdown-text">CausalML</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://r4ds.hadley.nz/">
+ <span class="dropdown-text">R4DS</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://hastie.su.domains/ElemStatLearn/">
+ <span class="dropdown-text">ESL</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://hastie.su.domains/CASI/">
+ <span class="dropdown-text">CASI</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://christophm.github.io/interpretable-ml-book/">
+ <span class="dropdown-text">IML</span></a>
+  </li>  
+    </ul>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link" href="../../../index.html"> 
+<span class="menu-text">content</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../../../about.html"> 
+<span class="menu-text">about</span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul class="collapse">
+  <li><a href="#before-the-seminar" id="toc-before-the-seminar" class="nav-link active" data-scroll-target="#before-the-seminar">Before the seminar</a></li>
+  <li><a href="#problems" id="toc-problems" class="nav-link" data-scroll-target="#problems">Problems</a></li>
+  <li><a href="#coding" id="toc-coding" class="nav-link" data-scroll-target="#coding">Coding</a></li>
+  <li><a href="#references" id="toc-references" class="nav-link" data-scroll-target="#references">References</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">Week 10 seminar</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    <div>
+    <div class="quarto-title-meta-heading">Author</div>
+    <div class="quarto-title-meta-contents">
+             <p>Joshua Loftus </p>
+          </div>
+  </div>
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Note
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>This is the student version of the notebook. The code you write goes where a line says <code># ...</code> or has a <code>____</code>. A code chunk with a blank starts with <code>#| eval: false</code>, so the file renders as it stands; delete that line once you have filled the blank. Working through the chunks one at a time in RStudio (Ctrl/Cmd+Enter) is unaffected. Answers are revealed in the seminar.</p>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidyverse)   <span class="co"># should've already install.packages("tidyverse")</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(xgboost)     <span class="co"># coding part 1; version 3 or later</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(ggdag)       <span class="co"># drawing DAGs; might need to install.packages("ggdag")</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(patchwork)   <span class="co"># two plots side by side</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="fu">theme_set</span>(<span class="fu">theme_minimal</span>())</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>brier <span class="ot">&lt;-</span> <span class="cf">function</span>(y, p) <span class="fu">mean</span>((y <span class="sc">-</span> p)<span class="sc">^</span><span class="dv">2</span>)</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>pct <span class="ot">&lt;-</span> <span class="cf">function</span>(v) <span class="fu">sprintf</span>(<span class="st">"%.0f%%"</span>, <span class="dv">100</span> <span class="sc">*</span> v)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<section id="before-the-seminar" class="level2">
+<h2 class="anchored" data-anchor-id="before-the-seminar">Before the seminar</h2>
+<!-- At home, before the seminar. -->
+<p>Exercise 1 is the derivation from the lecture with the slides closed; exercises 2 and 3 apply the label-shift identity and Hoeffding’s inequality with numbers. Do all three on paper before the seminar.</p>
+<div class="callout callout-style-default callout-warning callout-titled" title="Hints">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Warning</span>Hints
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Each exercise has hints, collapsed below it. Do not open a hint unless you have been stuck for at least a few minutes, and open them in order. Solutions are shown in the seminar if you ask.</p>
+</div>
+</div>
+<p><strong>Exercise 1 (the covariate-shift identity).</strong> A model <span class="math inline">\(f\)</span> has been fitted and is now fixed. Under training, <span class="math inline">\((X, Y)\)</span> has density <span class="math inline">\(p_{\text{train}}(x, y)\)</span>; where the model will be used, <span class="math inline">\(p_{\text{test}}(x, y)\)</span>. The risks are <span class="math inline">\(R_{\text{train}}(f) = \mathbb E_{\text{train}}[\ell(Y, f(X))]\)</span> and <span class="math inline">\(R_{\text{test}}(f) = \mathbb E_{\text{test}}[\ell(Y, f(X))]\)</span>. Assume <span class="math inline">\(p_{\text{test}}(y \mid x) = p_{\text{train}}(y \mid x)\)</span> for every <span class="math inline">\(x\)</span>, and <span class="math inline">\(p_{\text{train}}(x) &gt; 0\)</span> wherever <span class="math inline">\(p_{\text{test}}(x) &gt; 0\)</span>.</p>
+<ol type="a">
+<li><p>With the slides closed, show that <span class="math inline">\(R_{\text{test}}(f) = \mathbb E_{\text{train}}\big[w(X)\,\ell(Y, f(X))\big]\)</span>, where <span class="math inline">\(w(x) = p_{\text{test}}(x)/p_{\text{train}}(x)\)</span>. Say which assumption each step uses.</p></li>
+<li><p>A model was trained and tuned on patients aged 18 to 64, with age among its inputs, and is to be used on patients aged 65 and over. Which step of (a) fails? Could any reweighting of the tuning rows estimate its risk on the new patients? What could?</p></li>
+</ol>
+<div class="callout callout-style-default callout-note callout-titled" title="Hint 1">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-3-contents" aria-controls="callout-3" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Hint 1
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-3" class="callout-3-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<ol type="a">
+<li>Write <span class="math inline">\(r(x) = \mathbb E[\ell(Y, f(X)) \mid X = x]\)</span>. Which assumption makes <span class="math inline">\(r\)</span> the same under training and under deployment?</li>
+</ol>
+</div>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="Hint 2">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-4-contents" aria-controls="callout-4" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Hint 2
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-4" class="callout-4-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<ol type="a">
+<li>Write <span class="math inline">\(R_{\text{test}}(f) = \int r(x)\,p_{\text{test}}(x)\,dx\)</span>. What happens if you multiply and divide by <span class="math inline">\(p_{\text{train}}(x)\)</span>, and where is that allowed?</li>
+</ol>
+</div>
+</div>
+</div>
+<p><strong>Exercise 2 (label shift, with numbers).</strong> A score is calibrated for a condition where 20% of patients have it: <span class="math inline">\(s(x) = P_{\text{train}}(Y = 1 \mid X = x)\)</span>. It is to be used in a clinic where 2% of patients have it. How patients with and without the condition present, <span class="math inline">\(p(x \mid y)\)</span>, is the same in both places.</p>
+<ol type="a">
+<li><p>For a patient with <span class="math inline">\(s(x) = 0.5\)</span>, what is the probability that they have the condition, in the clinic?</p></li>
+<li><p>Missing a case costs 9 times as much as a false alarm. What is the optimal threshold on the clinic’s probability? What threshold on the old score <span class="math inline">\(s(x)\)</span> gives the same decisions?</p></li>
+<li><p>Does ranking the clinic’s patients by <span class="math inline">\(s(x)\)</span> give the same order as ranking them by the correct clinic probability?</p></li>
+</ol>
+<div class="callout callout-style-default callout-note callout-titled" title="Hint 1">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-5-contents" aria-controls="callout-5" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Hint 1
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-5" class="callout-5-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<ol type="a">
+<li>By Bayes’ rule, the odds <span class="math inline">\(P(Y = 1 \mid X = x)/P(Y = 0 \mid X = x)\)</span> are <span class="math inline">\(\frac{p(x \mid 1)}{p(x \mid 0)} \cdot \frac{q}{1 - q}\)</span>, with <span class="math inline">\(q = P(Y = 1)\)</span>. Which factor changes?</li>
+</ol>
+</div>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="Hint 2">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-6-contents" aria-controls="callout-6" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Hint 2
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-6" class="callout-6-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<ol start="2" type="a">
+<li>Did the costs change? The optimal threshold theorem gives a threshold from the costs alone: a threshold on which probability?</li>
+</ol>
+</div>
+</div>
+</div>
+<p><strong>Exercise 3 (how many rows?).</strong> Losses are between 0 and 1. Hoeffding’s inequality with the union bound says: for <span class="math inline">\(K\)</span> models fixed before <span class="math inline">\(m\)</span> independent held-out rows are drawn, with probability at least <span class="math inline">\(1 - \delta\)</span> every score is within <span class="math inline">\(t_K = \sqrt{\log(2K/\delta)/(2m)}\)</span> of its risk.</p>
+<ol type="a">
+<li><p>How many held-out rows are needed so that 6 models are all within 0.01 of their risks, with probability at least 0.95? And 600 models?</p></li>
+<li><p>After looking at the six scores, an analyst designs a seventh model and scores it on the same rows. Why does the guarantee in (a) not cover the seventh model, even though the union bound needs no independence between the scores? What would?</p></li>
+</ol>
+<div class="callout callout-style-default callout-note callout-titled" title="Hint 1">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-7-contents" aria-controls="callout-7" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Hint 1
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-7" class="callout-7-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<ol type="a">
+<li>Solve <span class="math inline">\(t_K \le 0.01\)</span> for <span class="math inline">\(m\)</span>.</li>
+</ol>
+</div>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="Hint 2">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-8-contents" aria-controls="callout-8" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Hint 2
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-8" class="callout-8-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<ol start="2" type="a">
+<li>The union bound adds up one bound per model. What does Hoeffding’s inequality need, for one model, about the model and the rows?</li>
+</ol>
+</div>
+</div>
+</div>
+</section>
+<section id="problems" class="level2">
+<h2 class="anchored" data-anchor-id="problems">Problems</h2>
+<!-- In the room, about 50 minutes. Minutes for each problem are in its own comment. Hints are revealed in order after a few minutes, the answer last. Each answer is written to stand alone. -->
+<p>Most of these problems ask which idea from the course applies, and why. A good answer names the idea and gives the reason in a sentence or two; a short calculation helps where one is asked for.</p>
+<p><strong>Problem 1 (find the problems in this report).</strong> <!-- About 16 min: 8 in groups, 8 together. --> A hospital trust wants to phone patients after discharge if a model predicts they are at high risk of being readmitted within 30 days. Below is an invented evaluation report for such a model. It had 20,000 past discharges, one per patient, and 400 candidate inputs.</p>
+<blockquote class="blockquote">
+<ol type="1">
+<li>We kept the 40 inputs most correlated with readmission, computed on all 20,000 discharges.</li>
+<li>We split the discharges at random into training (12,000), tuning (4,000), and test (4,000) rows.</li>
+<li>We tried 200 configurations of boosted trees on the training rows, and report the best one’s tuning Brier score, 0.142, as the model’s expected performance.</li>
+<li>The lasso scored 0.145 on the same tuning rows, so boosted trees are the better model.</li>
+<li>We chose the threshold that maximized accuracy on the test rows, 0.31, and report the test accuracy at that threshold, 0.87.</li>
+<li>On the test rows the model is well calibrated. We will also use it at a second hospital, whose patients are older; since the model is calibrated, its probabilities will be right there too.</li>
+<li>The partial dependence plot for the number of follow-up calls a patient received after earlier discharges slopes down: each extra call lowers the risk of readmission by about 2 percentage points, so the phone program will work.</li>
+<li>The lasso kept 12 of the 40 inputs. These are the causes of readmission, and the trust should target them.</li>
+<li>In use, the model will flag patients whose predicted probability is above 0.5. A readmission costs the trust about five times as much as a phone call.</li>
+</ol>
+</blockquote>
+<p>For each line with a problem, name the idea from the course that it breaks, and say what you would do instead. One line has no problem: which? Finally, which of the problems could a fresh test set fix, and which need evidence about what the calls do?</p>
+<p><strong>Problem 2 (explain the result).</strong> <!-- About 8 min. --> Each result below is what an idea from the course predicts. Name the idea, and explain the result in two or three sentences.</p>
+<ol type="a">
+<li><p>A regression has 5 informative inputs. Adding 30 inputs that are pure noise makes 10-nearest neighbors’ test error much worse, and barely changes the lasso’s.</p></li>
+<li><p>Regressing house price on the number of bedrooms gives a positive coefficient. With floor area added as a second input, the coefficient on bedrooms is negative.</p></li>
+<li><p>While a model is trained by gradient descent, the training loss keeps falling, but the tuning loss falls until iteration 300 and then rises.</p></li>
+<li><p>For every model on a leaderboard, the training error is below the test error, and the gap is larger for a deep tree than for linear regression.</p></li>
+<li><p>A random forest with 5,000 trees scores the same as one with 500 trees. Lowering the number of inputs considered at each split (<code>mtry</code>) made it better.</p></li>
+</ol>
+<p><strong>Problem 3 (which shift?).</strong> <!-- About 8 min. --> A readmission model was trained on one hospital’s 2025 discharges. For each change below, say which kind of shift it is (covariate shift, label shift, or another change in <span class="math inline">\(p(y \mid x)\)</span>), what happens to the model’s calibration and ranking, and what you would need to estimate its risk after the change.</p>
+<ol type="a">
+<li><p>It is used at a second hospital, whose patients are older and have more chronic conditions; how treatment and discharge work is the same, and age and conditions are among the inputs.</p></li>
+<li><p>In flu season, readmissions are three times as common; the patients who are readmitted look like those readmitted before, and so do those who are not.</p></li>
+<li><p>A new guideline doubles the length of stay for heart failure patients, which halves their readmissions.</p></li>
+<li><p>The trust starts phoning the patients the model flags, and the calls work. Next year the model is retrained on that year’s discharges.</p></li>
+<li><p>For (a), the reweighted tuning score has an effective sample size <span class="math inline">\((\sum_j w_j)^2/\sum_j w_j^2\)</span> of 310, from 8,000 tuning rows. What does that tell you, and what would you do?</p></li>
+</ol>
+<p><strong>Problem 4 (shift in a graph).</strong> <!-- About 10 min. --> The DAG below is about the whole population of discharged patients. <span class="math inline">\(S\)</span> records which sample a patient is in: the training rows, the test rows, or the new hospital. Age <span class="math inline">\(A\)</span> affects the number of chronic conditions <span class="math inline">\(C\)</span> and readmission <span class="math inline">\(Y\)</span>, and <span class="math inline">\(C\)</span> affects <span class="math inline">\(Y\)</span>. The training and test rows are a random split of the first hospital’s patients; the new hospital’s patients are older.</p>
+<div class="cell">
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="notebook10_files/figure-html/dag-hospital-1.png" class="img-fluid figure-img" width="900"></p>
+</figure>
+</div>
+</div>
+</div>
+<ol type="a">
+<li><p>The only arrow out of <span class="math inline">\(S\)</span> goes into <span class="math inline">\(A\)</span>. What does it say? Does it say that the training and test rows differ in age? What would an arrow <span class="math inline">\(S \to Y\)</span> mean?</p></li>
+<li><p>Model 1 uses both <span class="math inline">\(A\)</span> and <span class="math inline">\(C\)</span> as inputs. Explain why the new hospital is covariate shift for this model: why is <span class="math inline">\(p(y \mid a, c)\)</span> the same for all three values of <span class="math inline">\(S\)</span>?</p></li>
+<li><p>Model 2 uses only <span class="math inline">\(C\)</span>. Is the new hospital covariate shift for this model? What goes wrong if you reweight its tuning rows by <span class="math inline">\(w(c) = p_{\text{new}}(c)/p_{\text{train}}(c)\)</span>? Can you still estimate Model 2’s risk at the new hospital from the tuning rows, and with which weights?</p></li>
+<li><p>In the lecture, two shifted populations were made from the patients kept back: the sicker one by keeping each patient with a probability that rose with last year’s chronic conditions, and the other by keeping every high-cost patient and a third of the others. Write <span class="math inline">\(K\)</span> for “kept”, <span class="math inline">\(X\)</span> for last year’s inputs, and <span class="math inline">\(Y\)</span> for high cost. The two DAGs below add <span class="math inline">\(K\)</span>. For each, which conditional distribution is the same for the kept patients as for all patients, why does the graph say so, and so which kind of shift is it?</p></li>
+</ol>
+<div class="cell">
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="notebook10_files/figure-html/dag-kept-1.png" class="img-fluid figure-img" width="1050"></p>
+</figure>
+</div>
+</div>
+</div>
+<p><strong>Problem 5 (should this be predicted at all?).</strong> <!-- About 8 min: groups take one task each, 4 minutes, then report. --> For each task below: which of the four MARA(s) conditions (measurement, adaptability, resilience, agnosis) is most in doubt, and for which stakeholders? Name one of Wang et al.’s objections that applies. Would a model with a better score make the decision better?</p>
+<ol type="1">
+<li>Which patients will cost the most next year, to offer them extra care.</li>
+<li>Which defendants will be re-arrested before trial, to decide who is released.</li>
+<li>Which job applicants will stay for two years, to decide who is hired.</li>
+<li>Which drivers will make an insurance claim, to set the price they pay.</li>
+</ol>
+</section>
+<section id="coding" class="level2">
+<h2 class="anchored" data-anchor-id="coding">Coding</h2>
+<!-- In the room, about 10 minutes: part 1. Skeleton lines in comments are scaffolds: the statistical operation is what you write. -->
+<section id="another-target" class="level3">
+<h3 class="anchored" data-anchor-id="another-target">1. Another target</h3>
+<p>The lecture’s competition asked which model best predicts whether a patient’s cost next year is in the top quarter. Here the same learner, with the same settings and the same inputs, is trained on another target, and we compare who would be offered extra care. The data are the synthetic patient-years from the lecture (<a href="https://ml4ds.com/data/obermeyer.html">data note</a>), split as in the lecture.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>hs <span class="ot">&lt;-</span> <span class="fu">read_csv</span>(<span class="st">"https://gitlab.com/labsysmed/dissecting-bias/-/raw/master/data/data_new.csv"</span>, <span class="at">show_col_types =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>outcomes_t <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"risk_score_t"</span>, <span class="st">"program_enrolled_t"</span>, <span class="st">"gagne_sum_t"</span>, <span class="st">"cost_t"</span>, <span class="st">"cost_avoidable_t"</span>,</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>                <span class="st">"bps_mean_t"</span>, <span class="st">"ghba1c_mean_t"</span>, <span class="st">"hct_mean_t"</span>, <span class="st">"cre_mean_t"</span>, <span class="st">"ldl_mean_t"</span>)</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>inputs <span class="ot">&lt;-</span> <span class="fu">setdiff</span>(<span class="fu">names</span>(hs), <span class="fu">c</span>(outcomes_t, <span class="st">"race"</span>))   <span class="co"># the year before, without race</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>X <span class="ot">&lt;-</span> <span class="fu">as.matrix</span>(hs[inputs])</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">310</span>)   <span class="co"># change this number: a different split, and different numbers below</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>id <span class="ot">&lt;-</span> <span class="fu">sample</span>(<span class="fu">nrow</span>(hs))</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>i_train <span class="ot">&lt;-</span> id[<span class="dv">1</span><span class="sc">:</span><span class="dv">16000</span>]; i_test <span class="ot">&lt;-</span> id[<span class="dv">24001</span><span class="sc">:</span><span class="dv">36000</span>]   <span class="co"># the lecture's training and test rows</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>high <span class="ot">&lt;-</span> <span class="fu">as.numeric</span>(hs<span class="sc">$</span>cost_t <span class="sc">&gt;</span> <span class="fu">quantile</span>(hs<span class="sc">$</span>cost_t[i_train], <span class="fl">0.75</span>))   <span class="co"># top quarter of next year's cost</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>test <span class="ot">&lt;-</span> hs[i_test, ]</span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>boost <span class="ot">&lt;-</span> <span class="cf">function</span>(target, objective) <span class="fu">xgboost</span>(<span class="at">x =</span> X[i_train, ], <span class="at">y =</span> target, <span class="at">objective =</span> objective,</span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>  <span class="at">max_depth =</span> <span class="dv">4</span>, <span class="at">learning_rate =</span> <span class="fl">0.05</span>, <span class="at">nrounds =</span> <span class="dv">400</span>, <span class="at">nthread =</span> <span class="dv">2</span>)</span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>fit_cost <span class="ot">&lt;-</span> <span class="fu">boost</span>(<span class="fu">factor</span>(high[i_train]), <span class="st">"binary:logistic"</span>)   <span class="co"># the competition's winner</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p><strong>Question 1.</strong> Train the same learner to predict the number of active chronic conditions next year (<code>gagne_sum_t</code>), with the objective <code>"reg:squarederror"</code>. Write <code>top3()</code>, which marks the 3% of test patients with the highest scores. Then compare the two targets: how many of those marked are Black, their mean number of chronic conditions next year, and their share of all next-year cost among the test patients.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co"># fit_cond &lt;- boost(____, "reg:squarederror")</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="co"># top3 &lt;- function(score) ____    # TRUE for the 3% with the highest scores</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>scores <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="st">`</span><span class="at">top-quarter cost</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">predict</span>(fit_cost, X[i_test, ]),</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>               <span class="st">`</span><span class="at">chronic conditions</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">predict</span>(fit_cond, X[i_test, ]))</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>compare <span class="ot">&lt;-</span> <span class="fu">imap_dfr</span>(scores, <span class="cf">function</span>(s, target) {</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>  f <span class="ot">&lt;-</span> <span class="fu">top3</span>(s)</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tibble</span>(target, <span class="at">marked =</span> <span class="fu">sum</span>(f), <span class="at">black =</span> <span class="fu">sum</span>(test<span class="sc">$</span>race[f] <span class="sc">==</span> <span class="st">"black"</span>),</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>         <span class="at">conditions =</span> <span class="fu">mean</span>(test<span class="sc">$</span>gagne_sum_t[f]), <span class="at">share_of_cost =</span> <span class="fu">sum</span>(test<span class="sc">$</span>cost_t[f]) <span class="sc">/</span> <span class="fu">sum</span>(test<span class="sc">$</span>cost_t))</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>})</span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>compare</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Checkpoint: each target marks the same number of patients.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">stopifnot</span>(<span class="fu">all</span>(compare<span class="sc">$</span>marked <span class="sc">==</span> <span class="fu">round</span>(<span class="fl">0.03</span> <span class="sc">*</span> <span class="fu">nrow</span>(test))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p><strong>Question 2.</strong> Suppose a competitor beats boosted trees on the top-quarter cost leaderboard by a clear margin, on fresh test rows. Would that change the comparison in question 1? We can see who gets selected; what evidence would tell us who <em>benefits</em> from the program?</p>
+</section>
+<section id="shift-by-simulation" class="level3">
+<h3 class="anchored" data-anchor-id="shift-by-simulation">2. Shift by simulation</h3>
+<p>Complete this part after the seminar.</p>
+<p>In a simulation we know <span class="math inline">\(p(y \mid x)\)</span> and can draw outcomes in the population where a model will be used, so each method can be checked against the truth. In questions 3 to 6, <span class="math inline">\(P(Y = 1 \mid x)\)</span> is the same curve and only the distribution of the inputs changes; in question 7 the share of each class changes, and with it <span class="math inline">\(P(Y = 1 \mid x)\)</span>.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>p_true <span class="ot">&lt;-</span> <span class="cf">function</span>(x) <span class="fu">plogis</span>(<span class="sc">-</span><span class="dv">1</span> <span class="sc">+</span> <span class="fl">1.5</span> <span class="sc">*</span> x <span class="sc">-</span> <span class="fl">0.5</span> <span class="sc">*</span> x<span class="sc">^</span><span class="dv">2</span>)   <span class="co"># P(Y = 1 | x); the same in questions 3 to 6</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>draw <span class="ot">&lt;-</span> <span class="cf">function</span>(n, mu) {                                 <span class="co"># inputs centered at mu</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>  x <span class="ot">&lt;-</span> <span class="fu">rnorm</span>(n, <span class="at">mean =</span> mu)</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tibble</span>(<span class="at">x =</span> x, <span class="at">y =</span> <span class="fu">rbinom</span>(n, <span class="dv">1</span>, <span class="fu">p_true</span>(x)))</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>sim_train <span class="ot">&lt;-</span> <span class="fu">draw</span>(<span class="dv">4000</span>, <span class="at">mu =</span> <span class="dv">0</span>)</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>sim_tune <span class="ot">&lt;-</span> <span class="fu">draw</span>(<span class="dv">4000</span>, <span class="at">mu =</span> <span class="dv">0</span>)</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>sim_new <span class="ot">&lt;-</span> <span class="fu">draw</span>(<span class="dv">4000</span>, <span class="at">mu =</span> <span class="fl">1.5</span>)   <span class="co"># with outcomes, which only a simulation gives us</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p><strong>Question 3.</strong> Fit a logistic regression with a straight line in <code>x</code> on <code>sim_train</code> (no <span class="math inline">\(x^2\)</span> term, so it is misspecified). Compute its Brier score on <code>sim_tune</code> and on <code>sim_new</code>. Why does its risk change, when <span class="math inline">\(p(y \mid x)\)</span> did not?</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="co"># fit_lin &lt;- ____</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="co"># p_tune &lt;- predict(fit_lin, sim_tune, type = "response")</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="co"># p_new &lt;- predict(fit_lin, sim_new, type = "response")</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="co"># c(tune = brier(sim_tune$y, p_tune), new = brier(sim_new$y, p_new))</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p><strong>Question 4.</strong> Estimate the new population’s score from the tuning rows alone, with the true weights <span class="math inline">\(w(x) = p_{\text{new}}(x)/p_{\text{train}}(x)\)</span>, here the ratio of two normal densities. Compute the effective sample size <span class="math inline">\((\sum_j w_j)^2/\sum_j w_j^2\)</span>.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="co"># loss_tune &lt;- (sim_tune$y - p_tune)^2</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="co"># w &lt;- ____</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="co"># c(reweighted = mean(w * loss_tune), truth = brier(sim_new$y, p_new), ess = ____)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p><strong>Question 5.</strong> In practice <span class="math inline">\(w\)</span> is unknown. We have the new population’s inputs, without outcomes. How could a classifier that tells tuning inputs from new inputs give an estimate of <span class="math inline">\(w(x)\)</span>? Estimate <span class="math inline">\(w\)</span> this way, with a logistic regression on <code>x</code> and the inputs of <code>sim_new</code> (not its outcomes), and compare the reweighted score with question 4. Why is a logistic regression on <code>x</code> a good classifier here?</p>
+<div class="callout callout-style-default callout-note callout-titled" title="Hint">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-9-contents" aria-controls="callout-9" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Hint
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-9" class="callout-9-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>Pool the tuning inputs (label 0) with the new inputs (label 1) and fit the classifier. By Bayes’ rule, with two samples of the same size, what are the odds <span class="math inline">\(P(\text{new} \mid x)/P(\text{tuning} \mid x)\)</span>?</p>
+</div>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="co"># pool &lt;- tibble(x = c(sim_tune$x, sim_new$x), new = rep(0:1, each = 4000))</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="co"># fit_w &lt;- ____</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="co"># p_w &lt;- predict(fit_w, sim_tune, type = "response")</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="co"># w_hat &lt;- ____</span></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a><span class="co"># mean(w_hat * loss_tune)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p><strong>Question 6.</strong> Now make overlap weaker. For <span class="math inline">\(\mu\)</span> = 0.5, 1, 2, and 3, repeat 100 times: draw new tuning and new-population rows, compute the true-weight estimate, the truth, and the effective sample size. Summarize the error of the estimate (its mean and standard deviation) and the median effective sample size. What happens as <span class="math inline">\(\mu\)</span> grows?</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="co"># one_run &lt;- function(mu) {</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="co">#   tune &lt;- draw(4000, mu = 0)</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="co">#   new &lt;- draw(4000, mu = mu)</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a><span class="co">#   loss &lt;- (tune$y - predict(fit_lin, tune, type = "response"))^2</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a><span class="co">#   w &lt;- ____</span></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a><span class="co">#   tibble(mu, estimate = mean(w * loss), truth = brier(new$y, predict(fit_lin, new, type = "response")),</span></span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a><span class="co">#          ess = ____)</span></span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a><span class="co"># }</span></span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a><span class="co"># runs &lt;- map_dfr(rep(c(0.5, 1, 2, 3), each = 100), one_run)</span></span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a><span class="co"># runs |&gt; group_by(mu) |&gt; summarise(bias = mean(estimate - truth), sd = sd(estimate - truth), ess = median(ess))</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p><strong>Question 7.</strong> Label shift. Fit a logistic regression with <code>x</code> and <code>x^2</code> on <code>sim_train</code> (correctly specified, so calibrated in the training distribution). Make a label-shifted population: from 12,000 new rows with <span class="math inline">\(\mu = 0\)</span>, keep every row with <code>y == 1</code> and each other row with probability <span class="math inline">\(\frac13\)</span>. Explain why this triples the odds of <code>y == 1</code> at every <span class="math inline">\(x\)</span>, and use that alone, before looking at the shifted outcomes, to correct the predictions. Then use the shifted rows’ outcomes to check: compare the mean prediction, before and after the correction, with the share of <code>y == 1</code>; compare the predicted and observed shares within five bins of the corrected prediction; and compare the AUC with the AUC on <code>sim_tune</code>.</p>
+<div class="callout callout-style-default callout-note callout-titled" title="Hint">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-10-contents" aria-controls="callout-10" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Hint
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-10" class="callout-10-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>By Bayes’ rule, what is <span class="math inline">\(P(Y = 1 \mid x, \text{kept})\)</span>, in terms of <span class="math inline">\(p(x) = P(Y = 1 \mid x)\)</span> and the two keeping probabilities? What are its odds?</p>
+</div>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>auc <span class="ot">&lt;-</span> <span class="cf">function</span>(p, y) {   <span class="co"># the probability that a random 1 is scored above a random 0</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>  r <span class="ot">&lt;-</span> <span class="fu">rank</span>(p); n1 <span class="ot">&lt;-</span> <span class="fu">sum</span>(y); n0 <span class="ot">&lt;-</span> <span class="fu">length</span>(y) <span class="sc">-</span> n1</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>  (<span class="fu">sum</span>(r[y <span class="sc">==</span> <span class="dv">1</span>]) <span class="sc">-</span> n1 <span class="sc">*</span> (n1 <span class="sc">+</span> <span class="dv">1</span>) <span class="sc">/</span> <span class="dv">2</span>) <span class="sc">/</span> (n1 <span class="sc">*</span> n0)</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="co"># fit_q &lt;- glm(y ~ x + I(x^2), family = binomial, data = sim_train)</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="co"># big &lt;- draw(12000, mu = 0)</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="co"># sim_lab &lt;- big[big$y == 1 | rbinom(12000, 1, 1/3) == 1, ]</span></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a><span class="co"># p_lab &lt;- predict(fit_q, sim_lab, type = "response")</span></span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a><span class="co"># p_fixed &lt;- ____    # move every log-odds by the amount the selection implies</span></span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a><span class="co"># q_train &lt;- mean(sim_train$y); q_test &lt;- mean(sim_lab$y)   # the check starts here</span></span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a><span class="co"># c(share = q_test, mean_pred = mean(p_lab), mean_fixed = mean(p_fixed),</span></span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a><span class="co">#   auc_tune = auc(predict(fit_q, sim_tune, type = "response"), sim_tune$y), auc_shifted = auc(p_lab, sim_lab$y))</span></span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a><span class="co"># calib &lt;- ____    # predicted and observed share of y == 1 in five bins of p_fixed</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+</section>
+<section id="references" class="level2">
+<h2 class="anchored" data-anchor-id="references">References</h2>
+<ul>
+<li>Kiviat, B. (2019). The moral limits of predictive practices: the case of credit-based insurance scores. <em>American Sociological Review</em> 84(6), 1134–1158. <a href="https://doi.org/10.1177/0003122419884917">doi:10.1177/0003122419884917</a></li>
+<li>Obermeyer, Z., Powers, B., Vogeli, C. and Mullainathan, S. (2019). Dissecting racial bias in an algorithm used to manage the health of populations. <em>Science</em> 366(6464), 447–453. <a href="https://doi.org/10.1126/science.aax2342">doi:10.1126/science.aax2342</a></li>
+<li>Rodu, J. and Baiocchi, M. (2023). When black box algorithms are (not) appropriate: a principled prediction-problem ontology. <em>Observational Studies</em> 9(2), 79–101. <a href="https://doi.org/10.1353/obs.2023.0018">doi:10.1353/obs.2023.0018</a></li>
+<li>Wang, A., Kapoor, S., Barocas, S. and Narayanan, A. (2024). Against predictive optimization: on the legitimacy of decision-making algorithms that optimize predictive accuracy. <em>ACM Journal on Responsible Computing</em> 1(1), 1–45. <a href="https://doi.org/10.1145/3636509">doi:10.1145/3636509</a></li>
+</ul>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/ml4ds\.com");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>ST310 Machine Learning, LSE. Original course content CC BY 4.0 except where otherwise credited; datasets and images carry their own licences.</p>
+</div>   
+    <div class="nav-footer-center">
+      &nbsp;
+    </div>
+    <div class="nav-footer-right">
+      &nbsp;
+    </div>
+  </div>
+</footer>
+
+
+
+
+</body></html>
