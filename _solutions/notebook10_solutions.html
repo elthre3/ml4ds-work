@@ -2702,103 +2702,7 @@ R_{\text{test}}(f) &amp;= \mathbb E_{\text{test}}\big[r(X)\big] &amp;&amp; \text
 </div>
 </div>
 </div>
-<p><strong>Problem 2 (explain the result).</strong> <!-- About 8 min. --> Each result below is what an idea from the course predicts. Name the idea, and explain the result in two or three sentences.</p>
-<ol type="a">
-<li><p>A regression has 5 informative inputs. Adding 30 inputs that are pure noise makes 10-nearest neighbors’ test error much worse, and barely changes the lasso’s.</p></li>
-<li><p>Regressing house price on the number of bedrooms gives a positive coefficient. With floor area added as a second input, the coefficient on bedrooms is negative.</p></li>
-<li><p>While a model is trained by gradient descent, the training loss keeps falling, but the tuning loss falls until iteration 300 and then rises.</p></li>
-<li><p>For every model on a leaderboard, the training error is below the test error, and the gap is larger for a deep tree than for linear regression.</p></li>
-<li><p>A random forest with 5,000 trees scores the same as one with 500 trees. Lowering the number of inputs considered at each split (<code>mtry</code>) made it better.</p></li>
-</ol>
-<div class="answer callout callout-style-default callout-note callout-titled" title="Hint 1">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-14-contents" aria-controls="callout-14" aria-expanded="false" aria-label="Toggle callout">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Note</span>Hint 1
-</div>
-<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
-</div>
-<div id="callout-14" class="callout-14-contents callout-collapse collapse">
-<div class="callout-body-container callout-body">
-<ol type="a">
-<li>What happens to distances? (b) What does a coefficient in a regression with two inputs measure? (e) What is the variance of an average of <span class="math inline">\(B\)</span> trees with pairwise correlation <span class="math inline">\(\rho\)</span>, and which term does <span class="math inline">\(B\)</span> shrink?</li>
-</ol>
-</div>
-</div>
-</div>
-<div class="answer full callout callout-style-default callout-tip callout-titled" title="Reveal answer">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-15-contents" aria-controls="callout-15" aria-expanded="false" aria-label="Toggle callout">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Tip</span>Reveal answer
-</div>
-<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
-</div>
-<div id="callout-15" class="callout-15-contents callout-collapse collapse">
-<div class="callout-body-container callout-body">
-<ol type="a">
-<li><p><strong>The curse of dimensionality</strong>, and sparsity. With 35 inputs, the distance between two rows is mostly made of the 30 noise coordinates, so the 10 rows nearest to a point need not be close to it in the 5 inputs that determine <span class="math inline">\(Y\)</span>; the average over them is biased toward the overall mean. The lasso assumes a sparse linear model: it sets most of the 30 noise coefficients to exactly zero, at a small cost that grows like <span class="math inline">\(s\log p/n\)</span>, not exponentially in <span class="math inline">\(p\)</span>. No free lunch: this works because the truth here is sparse; if all 35 inputs mattered a little, the lasso would lose its advantage over least squares or ridge.</p></li>
-<li><p><strong>Partialling out</strong> (Frisch–Waugh–Lovell), and omitted-variable bias. In the regression with both inputs, the coefficient on bedrooms is the slope on the part of bedrooms not explained by floor area: among houses of the same area, more bedrooms means smaller rooms, a plausible reading of the negative coefficient, though these regressions describe associations, not what buyers value. Alone, bedrooms also stands in for area: in the sample, exactly, <span class="math inline">\(\hat\beta_{\text{short}} = \hat\beta_{\text{bed}} + \hat\beta_{\text{area}}\hat\delta\)</span>, where <span class="math inline">\(\hat\delta\)</span> is the slope from regressing floor area on bedrooms, positive because the two are correlated. Both coefficients are correct answers to different questions.</p></li>
-<li><p><strong>Early stopping.</strong> Each iteration lets the fit follow the training rows more closely, so the number of iterations acts like flexibility: past about 300, further decreases in training loss come from fitting the training rows’ noise, and the error on new rows rises. Stop at the iteration with the lowest tuning loss (whose tuning score is then itself slightly optimistic, being a minimum).</p></li>
-<li><p><strong>The optimism theorem</strong>: for a model chosen to minimize training error over a class, <span class="math inline">\(\mathbb E[\hat R_n(\hat f)] \le R(f_{\mathcal F}) \le \mathbb E[R(\hat f)]\)</span>, so training error underestimates the risk. A deep tree can adapt to much more of the training rows’ noise than a line can, so its training error is further below its risk. (A greedy tree is not exactly empirical risk minimization over a fixed class, but the reason is the same.)</p></li>
-<li><p><strong>The correlated-average variance.</strong> For <span class="math inline">\(B\)</span> trees, each with variance <span class="math inline">\(\tau^2\)</span> and pairwise correlation <span class="math inline">\(\rho\)</span>, the average has variance <span class="math inline">\(\rho\tau^2 + (1 - \rho)\tau^2/B\)</span>. At <span class="math inline">\(B = 500\)</span> the second term is already tiny, so 4,500 more trees change almost nothing; the first term is a floor. Lowering <code>mtry</code> makes the trees differ more, which lowers <span class="math inline">\(\rho\)</span> and the floor, possibly at some cost in each tree’s bias.</p></li>
-</ol>
-<p>Common errors: (a) blaming overfitting by the lasso; (b) calling one of the two coefficients wrong; (e) saying more trees overfit.</p>
-</div>
-</div>
-</div>
-<p><strong>Problem 3 (which shift?).</strong> <!-- About 8 min. --> A readmission model was trained on one hospital’s 2025 discharges. For each change below, say which kind of shift it is (covariate shift, label shift, or another change in <span class="math inline">\(p(y \mid x)\)</span>), what happens to the model’s calibration and ranking, and what you would need to estimate its risk after the change.</p>
-<ol type="a">
-<li><p>It is used at a second hospital, whose patients are older and have more chronic conditions; how treatment and discharge work is the same, and age and conditions are among the inputs.</p></li>
-<li><p>In flu season, readmissions are three times as common; the patients who are readmitted look like those readmitted before, and so do those who are not.</p></li>
-<li><p>A new follow-up clinic for heart failure patients lowers their readmissions, by an amount that varies between patients and is not yet known.</p></li>
-<li><p>The trust starts phoning the patients the model flags, and the calls work. Next year the model is retrained on that year’s discharges.</p></li>
-<li><p>For (a), the reweighted tuning score has an effective sample size <span class="math inline">\((\sum_j w_j)^2/\sum_j w_j^2\)</span> of 310, from 8,000 tuning rows. What does that tell you, and what would you do?</p></li>
-</ol>
-<div class="answer callout callout-style-default callout-note callout-titled" title="Hint 1">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-16-contents" aria-controls="callout-16" aria-expanded="false" aria-label="Toggle callout">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Note</span>Hint 1
-</div>
-<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
-</div>
-<div id="callout-16" class="callout-16-contents callout-collapse collapse">
-<div class="callout-body-container callout-body">
-<p>For each, ask which of <span class="math inline">\(p(x)\)</span>, <span class="math inline">\(p(y)\)</span>, <span class="math inline">\(p(y \mid x)\)</span>, <span class="math inline">\(p(x \mid y)\)</span> changed, and which stayed the same.</p>
-</div>
-</div>
-</div>
-<div class="answer full callout callout-style-default callout-tip callout-titled" title="Reveal answer">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-17-contents" aria-controls="callout-17" aria-expanded="false" aria-label="Toggle callout">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Tip</span>Reveal answer
-</div>
-<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
-</div>
-<div id="callout-17" class="callout-17-contents callout-collapse collapse">
-<div class="callout-body-container callout-body">
-<ol type="a">
-<li><p><strong>Covariate shift</strong>: <span class="math inline">\(p(x)\)</span> changes, and, since the processes are the same and the inputs include what differs, <span class="math inline">\(p(y \mid x)\)</span> does not. Calibration survives if the model is a good estimate of <span class="math inline">\(p(y \mid x)\)</span> where the new patients are; a misspecified model can lose it. The ranking of patients by the true <span class="math inline">\(p(y \mid x)\)</span> is the same, but the model’s AUC can change with the mix of patients. To estimate the risk: reweight the tuning rows by <span class="math inline">\(w(x) = p_{\text{new}}(x)/p_{\text{old}}(x)\)</span>, estimated, for example, by a classifier that tells old inputs from new ones. This needs the new hospital’s inputs, not its outcomes, and overlap.</p></li>
-<li><p><strong>Label shift</strong>: <span class="math inline">\(p(y)\)</span> changes and <span class="math inline">\(p(x \mid y)\)</span> does not. Then <span class="math inline">\(p(y \mid x)\)</span> changes too, but in a known way: every log-odds moves by <span class="math inline">\(\operatorname{logit} q_{\text{test}} - \operatorname{logit} q_{\text{train}}\)</span>. The ranking survives (the AUC is unchanged); calibration is lost, every probability too low; precision among the flagged changes. To fix: add that constant to the logit of every score, which needs <span class="math inline">\(q_{\text{test}}\)</span>, known or estimated. To estimate the risk of a fixed model after the change, from the old held-out rows: compute its mean loss <span class="math inline">\(\bar\ell_1\)</span> among the positives and <span class="math inline">\(\bar\ell_0\)</span> among the negatives, and average them with the new proportions, <span class="math inline">\(q_{\text{test}}\,\bar\ell_1 + (1 - q_{\text{test}})\,\bar\ell_0\)</span>. This works because, within each class, the inputs, and so the losses, are distributed as before.</p></li>
-<li><p><strong>Another change in <span class="math inline">\(p(y \mid x)\)</span></strong>: the same patient now has a lower chance of readmission, a change in the mechanism, not in who arrives. The model’s probabilities for heart failure patients are now too high, so calibration is lost for them, and the ranking can change, since they should move down relative to other patients. Neither weights nor an intercept recovers it from old rows. Only outcomes after the clinic opens show the new relation. (If the change at each <span class="math inline">\(x\)</span> were known, say every heart failure patient’s risk halving, it could be applied to the old model directly; here it is not.)</p></li>
-<li><p><strong>The model changes what it predicts</strong> (performative prediction). Flagged patients get calls and are readmitted less, so next year’s data show patients who look high-risk being readmitted less often. A model retrained on those data learns that they are lower risk and may stop flagging them, after which their readmissions rise again. The outcome without a call is no longer observed for the flagged patients, so the old question (who would be readmitted without help) cannot be answered from these data; randomizing a small share of the calls would keep it answerable.</p></li>
-<li><p>The effective sample size <span class="math inline">\((\sum_j w_j)^2/\sum_j w_j^2\)</span> equals the number of rows when the weights are equal, and falls as a few weights come to dominate; it is the number of equally weighted rows that would give the same variance if the losses were unrelated to the weights. 310 of 8,000 means a few rows carry large weights: the new population is concentrated where the old one has few patients. It is a warning, not a standard error: how noisy the reweighted score is depends on the losses too. With known weights and independent rows, estimate the standard error directly, as <span class="math inline">\(\mathrm{sd}(w_j \ell_j)/\sqrt{8000}\)</span>; with weights this uneven that estimate is itself usually too small, because the rare rows that dominate the error are mostly missing from the sample, and estimated weights add their own error. Before deploying: collect outcomes for a sample of the second hospital’s patients, or limit claims to the patients whose inputs the old data cover.</p></li>
-</ol>
-<p>Common errors: (b) calling it covariate shift because <span class="math inline">\(p(x)\)</span> changes too (it does, through the mix of the classes; what is fixed is <span class="math inline">\(p(x \mid y)\)</span>); (c) proposing reweighting; (e) reading 310 as the number of rows used, or as an exact standard error.</p>
-</div>
-</div>
-</div>
-<p><strong>Problem 4 (shift in a graph).</strong> <!-- About 10 min. --> A firm that runs vehicle inspections predicts whether a car will fail its annual safety inspection. The DAG below is about the whole population of cars brought for inspection. <span class="math inline">\(S\)</span> records which sample a car is in: the training rows, the test rows, or a new region the firm is moving into. A car’s age <span class="math inline">\(A\)</span> affects its mileage <span class="math inline">\(M\)</span> and whether it fails, <span class="math inline">\(Y\)</span>, and mileage affects <span class="math inline">\(Y\)</span>. The training and test rows are a random split of the firm’s records from its first region; the cars in the new region are older.</p>
+<p><strong>Problem 2 (shift in a graph).</strong> <!-- About 10 min. --> A firm that runs vehicle inspections predicts whether a car will fail its annual safety inspection. The DAG below is about the whole population of cars brought for inspection. <span class="math inline">\(S\)</span> records which sample a car is in: the training rows, the test rows, or a new region the firm is moving into. A car’s age <span class="math inline">\(A\)</span> affects its mileage <span class="math inline">\(M\)</span> and whether it fails, <span class="math inline">\(Y\)</span>, and mileage affects <span class="math inline">\(Y\)</span>. The training and test rows are a random split of the firm’s records from its first region; the cars in the new region are older.</p>
 <div class="cell">
 <div class="cell-output-display">
 <div>
@@ -2842,7 +2746,7 @@ R_{\text{test}}(f) &amp;= \mathbb E_{\text{test}}\big[r(X)\big] &amp;&amp; \text
 </div>
 </div>
 <div class="answer callout callout-style-default callout-note callout-titled" title="Hint 1">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-19-contents" aria-controls="callout-19" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-15-contents" aria-controls="callout-15" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -2851,7 +2755,7 @@ R_{\text{test}}(f) &amp;= \mathbb E_{\text{test}}\big[r(X)\big] &amp;&amp; \text
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-19" class="callout-19-contents callout-collapse collapse">
+<div id="callout-15" class="callout-15-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <ol start="2" type="a">
 <li>List the paths between <span class="math inline">\(S\)</span> and <span class="math inline">\(Y\)</span>. Which kind of middle variable does each pass through, and which of them are conditioned on?</li>
@@ -2860,7 +2764,7 @@ R_{\text{test}}(f) &amp;= \mathbb E_{\text{test}}\big[r(X)\big] &amp;&amp; \text
 </div>
 </div>
 <div class="answer callout callout-style-default callout-note callout-titled" title="Hint 2">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-20-contents" aria-controls="callout-20" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-16-contents" aria-controls="callout-16" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -2869,11 +2773,106 @@ R_{\text{test}}(f) &amp;= \mathbb E_{\text{test}}\big[r(X)\big] &amp;&amp; \text
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-20" class="callout-20-contents callout-collapse collapse">
+<div id="callout-16" class="callout-16-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <ol start="3" type="a">
 <li>Two cars with the same <span class="math inline">\(M\)</span>, one from each region: must their ages have the same distribution? Does age affect <span class="math inline">\(Y\)</span> other than through <span class="math inline">\(M\)</span>? Whose distribution is the only one that changes?</li>
 </ol>
+</div>
+</div>
+</div>
+<div class="answer full callout callout-style-default callout-tip callout-titled" title="Reveal answer">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-17-contents" aria-controls="callout-17" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Reveal answer
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-17" class="callout-17-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<ol type="a">
+<li><p>An arrow <span class="math inline">\(S \to A\)</span> says that the distribution of age may depend on which sample a car is in, and the missing arrows say that only the age mechanism changes directly: given age, mileage and failing are produced the same way in every sample. An arrow says only that the distribution <em>can</em> differ across some values of <span class="math inline">\(S\)</span>. Here it differs for the new region; for the training and test rows the random split makes the distribution of <span class="math inline">\(A\)</span> the same, which is why a test score estimates the training-distribution risk. An arrow <span class="math inline">\(S \to Y\)</span> would say that, at the same age and mileage, cars fail differently in the new region (stricter inspectors, or salted winter roads, say): <span class="math inline">\(p(y \mid a, m)\)</span> changes, and no correction from the old rows recovers it.</p></li>
+<li><p>The paths between <span class="math inline">\(S\)</span> and <span class="math inline">\(Y\)</span> are <span class="math inline">\(S \to A \to Y\)</span> and <span class="math inline">\(S \to A \to M \to Y\)</span>. Both are chains whose middle variable <span class="math inline">\(A\)</span> is conditioned on, so given <span class="math inline">\((A, M)\)</span> both are blocked, and <span class="math inline">\(Y\)</span> is independent of <span class="math inline">\(S\)</span> given <span class="math inline">\((A, M)\)</span>: <span class="math inline">\(p(y \mid a, m)\)</span> is the same in every sample, which is the covariate-shift assumption for a model with inputs <span class="math inline">\((A, M)\)</span>. The same thing from the structural model: <span class="math inline">\(A = h_A(S, \varepsilon_A)\)</span>, <span class="math inline">\(M = h_M(A, \varepsilon_M)\)</span>, <span class="math inline">\(Y = g(A, M, \varepsilon_Y)\)</span>, with the noises independent of each other and of <span class="math inline">\(S\)</span>. Given <span class="math inline">\(A = a\)</span> and <span class="math inline">\(M = m\)</span>, <span class="math inline">\(Y = g(a, m, \varepsilon_Y)\)</span>, whose distribution does not involve <span class="math inline">\(S\)</span>.</p></li>
+<li><p>No. Given only <span class="math inline">\(M\)</span>, the path <span class="math inline">\(S \to A \to Y\)</span> is still open: <span class="math inline">\(A\)</span> is the middle of a chain and is not conditioned on. (The other path, <span class="math inline">\(S \to A \to M \to Y\)</span>, is blocked at <span class="math inline">\(M\)</span>.) Two cars with the same mileage, one from each region, need not have the same distribution of age, and age affects failing directly (rust, worn parts). So <span class="math inline">\(p(y \mid m)\)</span> can differ between the regions, and the graph does not guarantee covariate shift for Model 2’s inputs. Weights <span class="math inline">\(w(m)\)</span> match the distribution of <span class="math inline">\(M\)</span> but not the distribution of age given <span class="math inline">\(M\)</span>, so the reweighted test score need not estimate the risk in the new region (the graph does not say whether it errs high or low). But Model 2 is a fixed function of <span class="math inline">\((A, M)\)</span> that happens to ignore <span class="math inline">\(A\)</span>, so the covariate-shift identity with weights <span class="math inline">\(w(a, m) = p_{\text{new}}(a, m)/p_{\text{train}}(a, m)\)</span> still holds for it, given overlap and age recorded in both samples. Weights in age alone also work: given <span class="math inline">\(A\)</span>, every path from <span class="math inline">\(S\)</span> to <span class="math inline">\(M\)</span> and to <span class="math inline">\(Y\)</span> is blocked, so <span class="math inline">\((M, Y)\)</span> is independent of <span class="math inline">\(S\)</span> given <span class="math inline">\(A\)</span>, <span class="math inline">\(p(m, y \mid a)\)</span> is the same in every sample, and <span class="math inline">\(w(a, m) = \frac{p_{\text{new}}(a)\,p(m \mid a)}{p_{\text{train}}(a)\,p(m \mid a)} = w(a)\)</span>. The weights have to be built from variables given which the model’s inputs and <span class="math inline">\(Y\)</span> do not depend on <span class="math inline">\(S\)</span> (here <span class="math inline">\(A\)</span>), not from whatever the model uses.</p></li>
+<li><p>With <span class="math inline">\(X \to K\)</span>, the decision to keep a patient used only <span class="math inline">\(X\)</span> (a coin whose probability depends on <span class="math inline">\(X\)</span>). The only path between <span class="math inline">\(K\)</span> and <span class="math inline">\(Y\)</span> is the fork <span class="math inline">\(K \leftarrow X \to Y\)</span>, blocked given <span class="math inline">\(X\)</span>: knowing that the patient was kept tells nothing more about <span class="math inline">\(Y\)</span>, so <span class="math inline">\(p(y \mid x)\)</span> is the same for the kept patients: covariate shift. With <span class="math inline">\(Y \to K\)</span>, keeping depended only on <span class="math inline">\(Y\)</span>; the only path between <span class="math inline">\(X\)</span> and <span class="math inline">\(K\)</span> is the chain <span class="math inline">\(X \to Y \to K\)</span>, blocked given <span class="math inline">\(Y\)</span>, so being kept tells nothing about <span class="math inline">\(X\)</span>: <span class="math inline">\(p(x \mid y)\)</span> is the same, and <span class="math inline">\(p(y)\)</span> changes (high cost about twice as common): label shift. In both, the selection node plays the role of <span class="math inline">\(S\)</span>: which conditional distribution survives is decided by where the arrow into or out of the selection node attaches.</p></li>
+</ol>
+<p>Common errors: (a) reading the arrow as “every sample differs”; (c) thinking that conditioning on <span class="math inline">\(M\)</span> blocks <span class="math inline">\(S \to A \to Y\)</span>, or saying Model 2 cannot be evaluated because it does not use <span class="math inline">\(A\)</span>; (d) reversing the two.</p>
+</div>
+</div>
+</div>
+<p><strong>Problem 3 (explain the result).</strong> <!-- About 8 min. --> Each result below is what an idea from the course predicts. Name the idea, and explain the result in two or three sentences.</p>
+<ol type="a">
+<li><p>A regression has 5 informative inputs. Adding 30 inputs that are pure noise makes 10-nearest neighbors’ test error much worse, and barely changes the lasso’s.</p></li>
+<li><p>Regressing house price on the number of bedrooms gives a positive coefficient. With floor area added as a second input, the coefficient on bedrooms is negative.</p></li>
+<li><p>While a model is trained by gradient descent, the training loss keeps falling, but the tuning loss falls until iteration 300 and then rises.</p></li>
+<li><p>For every model on a leaderboard, the training error is below the test error, and the gap is larger for a deep tree than for linear regression.</p></li>
+<li><p>A random forest with 5,000 trees scores the same as one with 500 trees. Lowering the number of inputs considered at each split (<code>mtry</code>) made it better.</p></li>
+</ol>
+<div class="answer callout callout-style-default callout-note callout-titled" title="Hint 1">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-18-contents" aria-controls="callout-18" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Hint 1
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-18" class="callout-18-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<ol type="a">
+<li>What happens to distances? (b) What does a coefficient in a regression with two inputs measure? (e) What is the variance of an average of <span class="math inline">\(B\)</span> trees with pairwise correlation <span class="math inline">\(\rho\)</span>, and which term does <span class="math inline">\(B\)</span> shrink?</li>
+</ol>
+</div>
+</div>
+</div>
+<div class="answer full callout callout-style-default callout-tip callout-titled" title="Reveal answer">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-19-contents" aria-controls="callout-19" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Reveal answer
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-19" class="callout-19-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<ol type="a">
+<li><p><strong>The curse of dimensionality</strong>, and sparsity. With 35 inputs, the distance between two rows is mostly made of the 30 noise coordinates, so the 10 rows nearest to a point need not be close to it in the 5 inputs that determine <span class="math inline">\(Y\)</span>; the average over them is biased toward the overall mean. The lasso assumes a sparse linear model: it sets most of the 30 noise coefficients to exactly zero, at a small cost that grows like <span class="math inline">\(s\log p/n\)</span>, not exponentially in <span class="math inline">\(p\)</span>. No free lunch: this works because the truth here is sparse; if all 35 inputs mattered a little, the lasso would lose its advantage over least squares or ridge.</p></li>
+<li><p><strong>Partialling out</strong> (Frisch–Waugh–Lovell), and omitted-variable bias. In the regression with both inputs, the coefficient on bedrooms is the slope on the part of bedrooms not explained by floor area: among houses of the same area, more bedrooms means smaller rooms, a plausible reading of the negative coefficient, though these regressions describe associations, not what buyers value. Alone, bedrooms also stands in for area: in the sample, exactly, <span class="math inline">\(\hat\beta_{\text{short}} = \hat\beta_{\text{bed}} + \hat\beta_{\text{area}}\hat\delta\)</span>, where <span class="math inline">\(\hat\delta\)</span> is the slope from regressing floor area on bedrooms, positive because the two are correlated. Both coefficients are correct answers to different questions.</p></li>
+<li><p><strong>Early stopping.</strong> Each iteration lets the fit follow the training rows more closely, so the number of iterations acts like flexibility: past about 300, further decreases in training loss come from fitting the training rows’ noise, and the error on new rows rises. Stop at the iteration with the lowest tuning loss (whose tuning score is then itself slightly optimistic, being a minimum).</p></li>
+<li><p><strong>The optimism theorem</strong>: for a model chosen to minimize training error over a class, <span class="math inline">\(\mathbb E[\hat R_n(\hat f)] \le R(f_{\mathcal F}) \le \mathbb E[R(\hat f)]\)</span>, so training error underestimates the risk. A deep tree can adapt to much more of the training rows’ noise than a line can, so its training error is further below its risk. (A greedy tree is not exactly empirical risk minimization over a fixed class, but the reason is the same.)</p></li>
+<li><p><strong>The correlated-average variance.</strong> For <span class="math inline">\(B\)</span> trees, each with variance <span class="math inline">\(\tau^2\)</span> and pairwise correlation <span class="math inline">\(\rho\)</span>, the average has variance <span class="math inline">\(\rho\tau^2 + (1 - \rho)\tau^2/B\)</span>. At <span class="math inline">\(B = 500\)</span> the second term is already tiny, so 4,500 more trees change almost nothing; the first term is a floor. Lowering <code>mtry</code> makes the trees differ more, which lowers <span class="math inline">\(\rho\)</span> and the floor, possibly at some cost in each tree’s bias.</p></li>
+</ol>
+<p>Common errors: (a) blaming overfitting by the lasso; (b) calling one of the two coefficients wrong; (e) saying more trees overfit.</p>
+</div>
+</div>
+</div>
+<p><strong>Problem 4 (which shift?).</strong> <!-- About 8 min. --> A readmission model was trained on one hospital’s 2025 discharges. For each change below, say which kind of shift it is (covariate shift, label shift, or another change in <span class="math inline">\(p(y \mid x)\)</span>), what happens to the model’s calibration and ranking, and what you would need to estimate its risk after the change.</p>
+<ol type="a">
+<li><p>It is used at a second hospital, whose patients are older and have more chronic conditions; how treatment and discharge work is the same, and age and conditions are among the inputs.</p></li>
+<li><p>In flu season, readmissions are three times as common; the patients who are readmitted look like those readmitted before, and so do those who are not.</p></li>
+<li><p>A new follow-up clinic for heart failure patients lowers their readmissions, by an amount that varies between patients and is not yet known.</p></li>
+<li><p>The trust starts phoning the patients the model flags, and the calls work. Next year the model is retrained on that year’s discharges.</p></li>
+<li><p>For (a), the reweighted tuning score has an effective sample size <span class="math inline">\((\sum_j w_j)^2/\sum_j w_j^2\)</span> of 310, from 8,000 tuning rows. What does that tell you, and what would you do?</p></li>
+</ol>
+<div class="answer callout callout-style-default callout-note callout-titled" title="Hint 1">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-20-contents" aria-controls="callout-20" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Hint 1
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-20" class="callout-20-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>For each, ask which of <span class="math inline">\(p(x)\)</span>, <span class="math inline">\(p(y)\)</span>, <span class="math inline">\(p(y \mid x)\)</span>, <span class="math inline">\(p(x \mid y)\)</span> changed, and which stayed the same.</p>
 </div>
 </div>
 </div>
@@ -2890,12 +2889,13 @@ R_{\text{test}}(f) &amp;= \mathbb E_{\text{test}}\big[r(X)\big] &amp;&amp; \text
 <div id="callout-21" class="callout-21-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <ol type="a">
-<li><p>An arrow <span class="math inline">\(S \to A\)</span> says that the distribution of age may depend on which sample a car is in, and the missing arrows say that only the age mechanism changes directly: given age, mileage and failing are produced the same way in every sample. An arrow says only that the distribution <em>can</em> differ across some values of <span class="math inline">\(S\)</span>. Here it differs for the new region; for the training and test rows the random split makes the distribution of <span class="math inline">\(A\)</span> the same, which is why a test score estimates the training-distribution risk. An arrow <span class="math inline">\(S \to Y\)</span> would say that, at the same age and mileage, cars fail differently in the new region (stricter inspectors, or salted winter roads, say): <span class="math inline">\(p(y \mid a, m)\)</span> changes, and no correction from the old rows recovers it.</p></li>
-<li><p>The paths between <span class="math inline">\(S\)</span> and <span class="math inline">\(Y\)</span> are <span class="math inline">\(S \to A \to Y\)</span> and <span class="math inline">\(S \to A \to M \to Y\)</span>. Both are chains whose middle variable <span class="math inline">\(A\)</span> is conditioned on, so given <span class="math inline">\((A, M)\)</span> both are blocked, and <span class="math inline">\(Y\)</span> is independent of <span class="math inline">\(S\)</span> given <span class="math inline">\((A, M)\)</span>: <span class="math inline">\(p(y \mid a, m)\)</span> is the same in every sample, which is the covariate-shift assumption for a model with inputs <span class="math inline">\((A, M)\)</span>. The same thing from the structural model: <span class="math inline">\(A = h_A(S, \varepsilon_A)\)</span>, <span class="math inline">\(M = h_M(A, \varepsilon_M)\)</span>, <span class="math inline">\(Y = g(A, M, \varepsilon_Y)\)</span>, with the noises independent of each other and of <span class="math inline">\(S\)</span>. Given <span class="math inline">\(A = a\)</span> and <span class="math inline">\(M = m\)</span>, <span class="math inline">\(Y = g(a, m, \varepsilon_Y)\)</span>, whose distribution does not involve <span class="math inline">\(S\)</span>.</p></li>
-<li><p>No. Given only <span class="math inline">\(M\)</span>, the path <span class="math inline">\(S \to A \to Y\)</span> is still open: <span class="math inline">\(A\)</span> is the middle of a chain and is not conditioned on. (The other path, <span class="math inline">\(S \to A \to M \to Y\)</span>, is blocked at <span class="math inline">\(M\)</span>.) Two cars with the same mileage, one from each region, need not have the same distribution of age, and age affects failing directly (rust, worn parts). So <span class="math inline">\(p(y \mid m)\)</span> can differ between the regions, and the graph does not guarantee covariate shift for Model 2’s inputs. Weights <span class="math inline">\(w(m)\)</span> match the distribution of <span class="math inline">\(M\)</span> but not the distribution of age given <span class="math inline">\(M\)</span>, so the reweighted test score need not estimate the risk in the new region (the graph does not say whether it errs high or low). But Model 2 is a fixed function of <span class="math inline">\((A, M)\)</span> that happens to ignore <span class="math inline">\(A\)</span>, so the covariate-shift identity with weights <span class="math inline">\(w(a, m) = p_{\text{new}}(a, m)/p_{\text{train}}(a, m)\)</span> still holds for it, given overlap and age recorded in both samples. Weights in age alone also work: given <span class="math inline">\(A\)</span>, every path from <span class="math inline">\(S\)</span> to <span class="math inline">\(M\)</span> and to <span class="math inline">\(Y\)</span> is blocked, so <span class="math inline">\((M, Y)\)</span> is independent of <span class="math inline">\(S\)</span> given <span class="math inline">\(A\)</span>, <span class="math inline">\(p(m, y \mid a)\)</span> is the same in every sample, and <span class="math inline">\(w(a, m) = \frac{p_{\text{new}}(a)\,p(m \mid a)}{p_{\text{train}}(a)\,p(m \mid a)} = w(a)\)</span>. The weights have to be built from variables given which the model’s inputs and <span class="math inline">\(Y\)</span> do not depend on <span class="math inline">\(S\)</span> (here <span class="math inline">\(A\)</span>), not from whatever the model uses.</p></li>
-<li><p>With <span class="math inline">\(X \to K\)</span>, the decision to keep a patient used only <span class="math inline">\(X\)</span> (a coin whose probability depends on <span class="math inline">\(X\)</span>). The only path between <span class="math inline">\(K\)</span> and <span class="math inline">\(Y\)</span> is the fork <span class="math inline">\(K \leftarrow X \to Y\)</span>, blocked given <span class="math inline">\(X\)</span>: knowing that the patient was kept tells nothing more about <span class="math inline">\(Y\)</span>, so <span class="math inline">\(p(y \mid x)\)</span> is the same for the kept patients: covariate shift. With <span class="math inline">\(Y \to K\)</span>, keeping depended only on <span class="math inline">\(Y\)</span>; the only path between <span class="math inline">\(X\)</span> and <span class="math inline">\(K\)</span> is the chain <span class="math inline">\(X \to Y \to K\)</span>, blocked given <span class="math inline">\(Y\)</span>, so being kept tells nothing about <span class="math inline">\(X\)</span>: <span class="math inline">\(p(x \mid y)\)</span> is the same, and <span class="math inline">\(p(y)\)</span> changes (high cost about twice as common): label shift. In both, the selection node plays the role of <span class="math inline">\(S\)</span>: which conditional distribution survives is decided by where the arrow into or out of the selection node attaches.</p></li>
+<li><p><strong>Covariate shift</strong>: <span class="math inline">\(p(x)\)</span> changes, and, since the processes are the same and the inputs include what differs, <span class="math inline">\(p(y \mid x)\)</span> does not. Calibration survives if the model is a good estimate of <span class="math inline">\(p(y \mid x)\)</span> where the new patients are; a misspecified model can lose it. The ranking of patients by the true <span class="math inline">\(p(y \mid x)\)</span> is the same, but the model’s AUC can change with the mix of patients. To estimate the risk: reweight the tuning rows by <span class="math inline">\(w(x) = p_{\text{new}}(x)/p_{\text{old}}(x)\)</span>, estimated, for example, by a classifier that tells old inputs from new ones. This needs the new hospital’s inputs, not its outcomes, and overlap.</p></li>
+<li><p><strong>Label shift</strong>: <span class="math inline">\(p(y)\)</span> changes and <span class="math inline">\(p(x \mid y)\)</span> does not. Then <span class="math inline">\(p(y \mid x)\)</span> changes too, but in a known way: every log-odds moves by <span class="math inline">\(\operatorname{logit} q_{\text{test}} - \operatorname{logit} q_{\text{train}}\)</span>. The ranking survives (the AUC is unchanged); calibration is lost, every probability too low; precision among the flagged changes. To fix: add that constant to the logit of every score, which needs <span class="math inline">\(q_{\text{test}}\)</span>, known or estimated. To estimate the risk of a fixed model after the change, from the old held-out rows: compute its mean loss <span class="math inline">\(\bar\ell_1\)</span> among the positives and <span class="math inline">\(\bar\ell_0\)</span> among the negatives, and average them with the new proportions, <span class="math inline">\(q_{\text{test}}\,\bar\ell_1 + (1 - q_{\text{test}})\,\bar\ell_0\)</span>. This works because, within each class, the inputs, and so the losses, are distributed as before.</p></li>
+<li><p><strong>Another change in <span class="math inline">\(p(y \mid x)\)</span></strong>: the same patient now has a lower chance of readmission, a change in the mechanism, not in who arrives. The model’s probabilities for heart failure patients are now too high, so calibration is lost for them, and the ranking can change, since they should move down relative to other patients. Neither weights nor an intercept recovers it from old rows. Only outcomes after the clinic opens show the new relation. (If the change at each <span class="math inline">\(x\)</span> were known, say every heart failure patient’s risk halving, it could be applied to the old model directly; here it is not.)</p></li>
+<li><p><strong>The model changes what it predicts</strong> (performative prediction). Flagged patients get calls and are readmitted less, so next year’s data show patients who look high-risk being readmitted less often. A model retrained on those data learns that they are lower risk and may stop flagging them, after which their readmissions rise again. The outcome without a call is no longer observed for the flagged patients, so the old question (who would be readmitted without help) cannot be answered from these data; randomizing a small share of the calls would keep it answerable.</p></li>
+<li><p>The effective sample size <span class="math inline">\((\sum_j w_j)^2/\sum_j w_j^2\)</span> equals the number of rows when the weights are equal, and falls as a few weights come to dominate; it is the number of equally weighted rows that would give the same variance if the losses were unrelated to the weights. 310 of 8,000 means a few rows carry large weights: the new population is concentrated where the old one has few patients. It is a warning, not a standard error: how noisy the reweighted score is depends on the losses too. With known weights and independent rows, estimate the standard error directly, as <span class="math inline">\(\mathrm{sd}(w_j \ell_j)/\sqrt{8000}\)</span>; with weights this uneven that estimate is itself usually too small, because the rare rows that dominate the error are mostly missing from the sample, and estimated weights add their own error. Before deploying: collect outcomes for a sample of the second hospital’s patients, or limit claims to the patients whose inputs the old data cover.</p></li>
 </ol>
-<p>Common errors: (a) reading the arrow as “every sample differs”; (c) thinking that conditioning on <span class="math inline">\(M\)</span> blocks <span class="math inline">\(S \to A \to Y\)</span>, or saying Model 2 cannot be evaluated because it does not use <span class="math inline">\(A\)</span>; (d) reversing the two.</p>
+<p>Common errors: (b) calling it covariate shift because <span class="math inline">\(p(x)\)</span> changes too (it does, through the mix of the classes; what is fixed is <span class="math inline">\(p(x \mid y)\)</span>); (c) proposing reweighting; (e) reading 310 as the number of rows used, or as an exact standard error.</p>
 </div>
 </div>
 </div>

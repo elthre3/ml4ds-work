@@ -28,7 +28,7 @@ How this seminar runs: this week is mostly problems that ask which idea applies,
 little algebra. Students do exercises 1 to 3 at home. In the room: problems 1 to 5
 (about 50 minutes), then coding part 1 (about 10). Coding part 2, a simulation, is
 for home: the student text says to complete it after the seminar and does not call it
-optional (convenor, 1 December). If time is short, protect problem 1, problem 4 (b)
+optional (convenor, 1 December). If time is short, protect problem 1, problem 2 (b)
 and (c), and coding part 1. The teacher note has the
 minutes and the cut order. One seed, set at the data split in coding part 1: every
 student who runs the chunks in order sees the numbers in the teacher note. -->
@@ -233,91 +233,7 @@ Finally, a fresh test set, opened once after everything is fixed, repairs the sc
 Common errors: calling line 7 or 9 a problem because line 8 also used the test rows (the model's probabilities, and so its Brier score and calibration, do not depend on the threshold); calling line 3 leakage; missing line 2 because the screen sounds careful; in line 13, stopping at $c^\star = 1/6$ without asking what a call does (half the answer).
 :::
 
-**Problem 2 (explain the result).** <!-- About 8 min. --> Each result below is what an idea from the course predicts. Name the idea, and explain the result in two or three sentences.
-
-(a) A regression has 5 informative inputs. Adding 30 inputs that are pure noise makes 10-nearest neighbors' test error much worse, and barely changes the lasso's.
-
-(b) Regressing house price on the number of bedrooms gives a positive coefficient. With floor area added as a second input, the coefficient on bedrooms is negative.
-
-(c) While a model is trained by gradient descent, the training loss keeps falling, but the tuning loss falls until iteration 300 and then rises.
-
-(d) For every model on a leaderboard, the training error is below the test error, and the gap is larger for a deep tree than for linear regression.
-
-(e) A random forest with 5,000 trees scores the same as one with 500 trees. Lowering the number of inputs considered at each split (`mtry`) made it better.
-
-::: {.callout-note .answer collapse="true" title="Hint 1"}
-(a) What happens to distances? (b) What does a coefficient in a regression with two inputs measure? (e) What is the variance of an average of $B$ trees with pairwise correlation $\rho$, and which term does $B$ shrink?
-:::
-
-::: {.content-hidden .answer .brief title="Reveal answer"}
-(a) Curse of dimensionality: distances are dominated by the 30 noise coordinates, so the nearest neighbors are not near in the 5 that matter. The lasso assumes sparsity and sets most noise coefficients to zero.
-
-(b) Partialling out (omitted-variable bias): with area in the model, the bedrooms coefficient compares houses of the same area, where more bedrooms means smaller rooms.
-
-(c) Early stopping: iterations act like flexibility; past 300 the fit follows the training rows' noise. Stop at the tuning minimum.
-
-(d) Optimism: training error underestimates the risk, more so for a more flexible class.
-
-(e) Correlated-average variance $\rho\tau^2 + (1 - \rho)\tau^2/B$: more trees shrink only the second term; lower `mtry` lowers $\rho$.
-:::
-
-::: {.callout-tip .answer .full collapse="true" title="Reveal answer"}
-(a) **The curse of dimensionality**, and sparsity. With 35 inputs, the distance between two rows is mostly made of the 30 noise coordinates, so the 10 rows nearest to a point need not be close to it in the 5 inputs that determine $Y$; the average over them is biased toward the overall mean. The lasso assumes a sparse linear model: it sets most of the 30 noise coefficients to exactly zero, at a small cost that grows like $s\log p/n$, not exponentially in $p$. No free lunch: this works because the truth here is sparse; if all 35 inputs mattered a little, the lasso would lose its advantage over least squares or ridge.
-
-(b) **Partialling out** (Frisch--Waugh--Lovell), and omitted-variable bias. In the regression with both inputs, the coefficient on bedrooms is the slope on the part of bedrooms not explained by floor area: among houses of the same area, more bedrooms means smaller rooms, a plausible reading of the negative coefficient, though these regressions describe associations, not what buyers value. Alone, bedrooms also stands in for area: in the sample, exactly, $\hat\beta_{\text{short}} = \hat\beta_{\text{bed}} + \hat\beta_{\text{area}}\hat\delta$, where $\hat\delta$ is the slope from regressing floor area on bedrooms, positive because the two are correlated. Both coefficients are correct answers to different questions.
-
-(c) **Early stopping.** Each iteration lets the fit follow the training rows more closely, so the number of iterations acts like flexibility: past about 300, further decreases in training loss come from fitting the training rows' noise, and the error on new rows rises. Stop at the iteration with the lowest tuning loss (whose tuning score is then itself slightly optimistic, being a minimum).
-
-(d) **The optimism theorem**: for a model chosen to minimize training error over a class, $\mathbb E[\hat R_n(\hat f)] \le R(f_{\mathcal F}) \le \mathbb E[R(\hat f)]$, so training error underestimates the risk. A deep tree can adapt to much more of the training rows' noise than a line can, so its training error is further below its risk. (A greedy tree is not exactly empirical risk minimization over a fixed class, but the reason is the same.)
-
-(e) **The correlated-average variance.** For $B$ trees, each with variance $\tau^2$ and pairwise correlation $\rho$, the average has variance $\rho\tau^2 + (1 - \rho)\tau^2/B$. At $B = 500$ the second term is already tiny, so 4,500 more trees change almost nothing; the first term is a floor. Lowering `mtry` makes the trees differ more, which lowers $\rho$ and the floor, possibly at some cost in each tree's bias.
-
-Common errors: (a) blaming overfitting by the lasso; (b) calling one of the two coefficients wrong; (e) saying more trees overfit.
-:::
-
-**Problem 3 (which shift?).** <!-- About 8 min. --> A readmission model was trained on one hospital's 2025 discharges. For each change below, say which kind of shift it is (covariate shift, label shift, or another change in $p(y \mid x)$), what happens to the model's calibration and ranking, and what you would need to estimate its risk after the change.
-
-(a) It is used at a second hospital, whose patients are older and have more chronic conditions; how treatment and discharge work is the same, and age and conditions are among the inputs.
-
-(b) In flu season, readmissions are three times as common; the patients who are readmitted look like those readmitted before, and so do those who are not.
-
-(c) A new follow-up clinic for heart failure patients lowers their readmissions, by an amount that varies between patients and is not yet known.
-
-(d) The trust starts phoning the patients the model flags, and the calls work. Next year the model is retrained on that year's discharges.
-
-(e) For (a), the reweighted tuning score has an effective sample size $(\sum_j w_j)^2/\sum_j w_j^2$ of 310, from 8,000 tuning rows. What does that tell you, and what would you do?
-
-::: {.callout-note .answer collapse="true" title="Hint 1"}
-For each, ask which of $p(x)$, $p(y)$, $p(y \mid x)$, $p(x \mid y)$ changed, and which stayed the same.
-:::
-
-::: {.content-hidden .answer .brief title="Reveal answer"}
-(a) Covariate shift: calibration guaranteed only if the model is $p(y \mid x)$; reweight the tuning rows by $w(x)$, which needs the new inputs (no outcomes) and overlap.
-
-(b) Label shift: ranking kept, calibration lost; move the intercept by $\operatorname{logit} q_{\text{test}} - \operatorname{logit} q_{\text{train}}$, which needs $q_{\text{test}}$. Risk: the mean loss among positives and among negatives on the old held-out rows, averaged with the new class proportions.
-
-(c) $p(y \mid x)$ changed: heart failure patients' predictions are too high, and the ranking can change; nothing from the old rows fixes it; new outcomes.
-
-(d) The model changes the outcome it predicts (performative). Flagged patients get calls and are readmitted less, so the retrained model learns that they are lower risk and may stop flagging them.
-
-(e) A few weights dominate: the new population overlaps the old one weakly. That is a warning, not a standard error; estimate the standard error directly, $\mathrm{sd}(w_j\ell_j)/\sqrt{8000}$, which with weights this uneven is itself usually too small. Get outcomes at the second hospital.
-:::
-
-::: {.callout-tip .answer .full collapse="true" title="Reveal answer"}
-(a) **Covariate shift**: $p(x)$ changes, and, since the processes are the same and the inputs include what differs, $p(y \mid x)$ does not. Calibration survives if the model is a good estimate of $p(y \mid x)$ where the new patients are; a misspecified model can lose it. The ranking of patients by the true $p(y \mid x)$ is the same, but the model's AUC can change with the mix of patients. To estimate the risk: reweight the tuning rows by $w(x) = p_{\text{new}}(x)/p_{\text{old}}(x)$, estimated, for example, by a classifier that tells old inputs from new ones. This needs the new hospital's inputs, not its outcomes, and overlap.
-
-(b) **Label shift**: $p(y)$ changes and $p(x \mid y)$ does not. Then $p(y \mid x)$ changes too, but in a known way: every log-odds moves by $\operatorname{logit} q_{\text{test}} - \operatorname{logit} q_{\text{train}}$. The ranking survives (the AUC is unchanged); calibration is lost, every probability too low; precision among the flagged changes. To fix: add that constant to the logit of every score, which needs $q_{\text{test}}$, known or estimated. To estimate the risk of a fixed model after the change, from the old held-out rows: compute its mean loss $\bar\ell_1$ among the positives and $\bar\ell_0$ among the negatives, and average them with the new proportions, $q_{\text{test}}\,\bar\ell_1 + (1 - q_{\text{test}})\,\bar\ell_0$. This works because, within each class, the inputs, and so the losses, are distributed as before.
-
-(c) **Another change in $p(y \mid x)$**: the same patient now has a lower chance of readmission, a change in the mechanism, not in who arrives. The model's probabilities for heart failure patients are now too high, so calibration is lost for them, and the ranking can change, since they should move down relative to other patients. Neither weights nor an intercept recovers it from old rows. Only outcomes after the clinic opens show the new relation. (If the change at each $x$ were known, say every heart failure patient's risk halving, it could be applied to the old model directly; here it is not.)
-
-(d) **The model changes what it predicts** (performative prediction). Flagged patients get calls and are readmitted less, so next year's data show patients who look high-risk being readmitted less often. A model retrained on those data learns that they are lower risk and may stop flagging them, after which their readmissions rise again. The outcome without a call is no longer observed for the flagged patients, so the old question (who would be readmitted without help) cannot be answered from these data; randomizing a small share of the calls would keep it answerable.
-
-(e) The effective sample size $(\sum_j w_j)^2/\sum_j w_j^2$ equals the number of rows when the weights are equal, and falls as a few weights come to dominate; it is the number of equally weighted rows that would give the same variance if the losses were unrelated to the weights. 310 of 8,000 means a few rows carry large weights: the new population is concentrated where the old one has few patients. It is a warning, not a standard error: how noisy the reweighted score is depends on the losses too. With known weights and independent rows, estimate the standard error directly, as $\mathrm{sd}(w_j \ell_j)/\sqrt{8000}$; with weights this uneven that estimate is itself usually too small, because the rare rows that dominate the error are mostly missing from the sample, and estimated weights add their own error. Before deploying: collect outcomes for a sample of the second hospital's patients, or limit claims to the patients whose inputs the old data cover.
-
-Common errors: (b) calling it covariate shift because $p(x)$ changes too (it does, through the mix of the classes; what is fixed is $p(x \mid y)$); (c) proposing reweighting; (e) reading 310 as the number of rows used, or as an exact standard error.
-:::
-
-**Problem 4 (shift in a graph).** <!-- About 10 min. --> A firm that runs vehicle inspections predicts whether a car will fail its annual safety inspection. The DAG below is about the whole population of cars brought for inspection. $S$ records which sample a car is in: the training rows, the test rows, or a new region the firm is moving into. A car's age $A$ affects its mileage $M$ and whether it fails, $Y$, and mileage affects $Y$. The training and test rows are a random split of the firm's records from its first region; the cars in the new region are older.
+**Problem 2 (shift in a graph).** <!-- About 10 min. --> A firm that runs vehicle inspections predicts whether a car will fail its annual safety inspection. The DAG below is about the whole population of cars brought for inspection. $S$ records which sample a car is in: the training rows, the test rows, or a new region the firm is moving into. A car's age $A$ affects its mileage $M$ and whether it fails, $Y$, and mileage affects $Y$. The training and test rows are a random split of the firm's records from its first region; the cars in the new region are older.
 
 ```{r}
 #| label: dag-cars
@@ -385,6 +301,90 @@ d1 + d2
 (d) With $X \to K$, the decision to keep a patient used only $X$ (a coin whose probability depends on $X$). The only path between $K$ and $Y$ is the fork $K \leftarrow X \to Y$, blocked given $X$: knowing that the patient was kept tells nothing more about $Y$, so $p(y \mid x)$ is the same for the kept patients: covariate shift. With $Y \to K$, keeping depended only on $Y$; the only path between $X$ and $K$ is the chain $X \to Y \to K$, blocked given $Y$, so being kept tells nothing about $X$: $p(x \mid y)$ is the same, and $p(y)$ changes (high cost about twice as common): label shift. In both, the selection node plays the role of $S$: which conditional distribution survives is decided by where the arrow into or out of the selection node attaches.
 
 Common errors: (a) reading the arrow as "every sample differs"; (c) thinking that conditioning on $M$ blocks $S \to A \to Y$, or saying Model 2 cannot be evaluated because it does not use $A$; (d) reversing the two.
+:::
+
+**Problem 3 (explain the result).** <!-- About 8 min. --> Each result below is what an idea from the course predicts. Name the idea, and explain the result in two or three sentences.
+
+(a) A regression has 5 informative inputs. Adding 30 inputs that are pure noise makes 10-nearest neighbors' test error much worse, and barely changes the lasso's.
+
+(b) Regressing house price on the number of bedrooms gives a positive coefficient. With floor area added as a second input, the coefficient on bedrooms is negative.
+
+(c) While a model is trained by gradient descent, the training loss keeps falling, but the tuning loss falls until iteration 300 and then rises.
+
+(d) For every model on a leaderboard, the training error is below the test error, and the gap is larger for a deep tree than for linear regression.
+
+(e) A random forest with 5,000 trees scores the same as one with 500 trees. Lowering the number of inputs considered at each split (`mtry`) made it better.
+
+::: {.callout-note .answer collapse="true" title="Hint 1"}
+(a) What happens to distances? (b) What does a coefficient in a regression with two inputs measure? (e) What is the variance of an average of $B$ trees with pairwise correlation $\rho$, and which term does $B$ shrink?
+:::
+
+::: {.content-hidden .answer .brief title="Reveal answer"}
+(a) Curse of dimensionality: distances are dominated by the 30 noise coordinates, so the nearest neighbors are not near in the 5 that matter. The lasso assumes sparsity and sets most noise coefficients to zero.
+
+(b) Partialling out (omitted-variable bias): with area in the model, the bedrooms coefficient compares houses of the same area, where more bedrooms means smaller rooms.
+
+(c) Early stopping: iterations act like flexibility; past 300 the fit follows the training rows' noise. Stop at the tuning minimum.
+
+(d) Optimism: training error underestimates the risk, more so for a more flexible class.
+
+(e) Correlated-average variance $\rho\tau^2 + (1 - \rho)\tau^2/B$: more trees shrink only the second term; lower `mtry` lowers $\rho$.
+:::
+
+::: {.callout-tip .answer .full collapse="true" title="Reveal answer"}
+(a) **The curse of dimensionality**, and sparsity. With 35 inputs, the distance between two rows is mostly made of the 30 noise coordinates, so the 10 rows nearest to a point need not be close to it in the 5 inputs that determine $Y$; the average over them is biased toward the overall mean. The lasso assumes a sparse linear model: it sets most of the 30 noise coefficients to exactly zero, at a small cost that grows like $s\log p/n$, not exponentially in $p$. No free lunch: this works because the truth here is sparse; if all 35 inputs mattered a little, the lasso would lose its advantage over least squares or ridge.
+
+(b) **Partialling out** (Frisch--Waugh--Lovell), and omitted-variable bias. In the regression with both inputs, the coefficient on bedrooms is the slope on the part of bedrooms not explained by floor area: among houses of the same area, more bedrooms means smaller rooms, a plausible reading of the negative coefficient, though these regressions describe associations, not what buyers value. Alone, bedrooms also stands in for area: in the sample, exactly, $\hat\beta_{\text{short}} = \hat\beta_{\text{bed}} + \hat\beta_{\text{area}}\hat\delta$, where $\hat\delta$ is the slope from regressing floor area on bedrooms, positive because the two are correlated. Both coefficients are correct answers to different questions.
+
+(c) **Early stopping.** Each iteration lets the fit follow the training rows more closely, so the number of iterations acts like flexibility: past about 300, further decreases in training loss come from fitting the training rows' noise, and the error on new rows rises. Stop at the iteration with the lowest tuning loss (whose tuning score is then itself slightly optimistic, being a minimum).
+
+(d) **The optimism theorem**: for a model chosen to minimize training error over a class, $\mathbb E[\hat R_n(\hat f)] \le R(f_{\mathcal F}) \le \mathbb E[R(\hat f)]$, so training error underestimates the risk. A deep tree can adapt to much more of the training rows' noise than a line can, so its training error is further below its risk. (A greedy tree is not exactly empirical risk minimization over a fixed class, but the reason is the same.)
+
+(e) **The correlated-average variance.** For $B$ trees, each with variance $\tau^2$ and pairwise correlation $\rho$, the average has variance $\rho\tau^2 + (1 - \rho)\tau^2/B$. At $B = 500$ the second term is already tiny, so 4,500 more trees change almost nothing; the first term is a floor. Lowering `mtry` makes the trees differ more, which lowers $\rho$ and the floor, possibly at some cost in each tree's bias.
+
+Common errors: (a) blaming overfitting by the lasso; (b) calling one of the two coefficients wrong; (e) saying more trees overfit.
+:::
+
+**Problem 4 (which shift?).** <!-- About 8 min. --> A readmission model was trained on one hospital's 2025 discharges. For each change below, say which kind of shift it is (covariate shift, label shift, or another change in $p(y \mid x)$), what happens to the model's calibration and ranking, and what you would need to estimate its risk after the change.
+
+(a) It is used at a second hospital, whose patients are older and have more chronic conditions; how treatment and discharge work is the same, and age and conditions are among the inputs.
+
+(b) In flu season, readmissions are three times as common; the patients who are readmitted look like those readmitted before, and so do those who are not.
+
+(c) A new follow-up clinic for heart failure patients lowers their readmissions, by an amount that varies between patients and is not yet known.
+
+(d) The trust starts phoning the patients the model flags, and the calls work. Next year the model is retrained on that year's discharges.
+
+(e) For (a), the reweighted tuning score has an effective sample size $(\sum_j w_j)^2/\sum_j w_j^2$ of 310, from 8,000 tuning rows. What does that tell you, and what would you do?
+
+::: {.callout-note .answer collapse="true" title="Hint 1"}
+For each, ask which of $p(x)$, $p(y)$, $p(y \mid x)$, $p(x \mid y)$ changed, and which stayed the same.
+:::
+
+::: {.content-hidden .answer .brief title="Reveal answer"}
+(a) Covariate shift: calibration guaranteed only if the model is $p(y \mid x)$; reweight the tuning rows by $w(x)$, which needs the new inputs (no outcomes) and overlap.
+
+(b) Label shift: ranking kept, calibration lost; move the intercept by $\operatorname{logit} q_{\text{test}} - \operatorname{logit} q_{\text{train}}$, which needs $q_{\text{test}}$. Risk: the mean loss among positives and among negatives on the old held-out rows, averaged with the new class proportions.
+
+(c) $p(y \mid x)$ changed: heart failure patients' predictions are too high, and the ranking can change; nothing from the old rows fixes it; new outcomes.
+
+(d) The model changes the outcome it predicts (performative). Flagged patients get calls and are readmitted less, so the retrained model learns that they are lower risk and may stop flagging them.
+
+(e) A few weights dominate: the new population overlaps the old one weakly. That is a warning, not a standard error; estimate the standard error directly, $\mathrm{sd}(w_j\ell_j)/\sqrt{8000}$, which with weights this uneven is itself usually too small. Get outcomes at the second hospital.
+:::
+
+::: {.callout-tip .answer .full collapse="true" title="Reveal answer"}
+(a) **Covariate shift**: $p(x)$ changes, and, since the processes are the same and the inputs include what differs, $p(y \mid x)$ does not. Calibration survives if the model is a good estimate of $p(y \mid x)$ where the new patients are; a misspecified model can lose it. The ranking of patients by the true $p(y \mid x)$ is the same, but the model's AUC can change with the mix of patients. To estimate the risk: reweight the tuning rows by $w(x) = p_{\text{new}}(x)/p_{\text{old}}(x)$, estimated, for example, by a classifier that tells old inputs from new ones. This needs the new hospital's inputs, not its outcomes, and overlap.
+
+(b) **Label shift**: $p(y)$ changes and $p(x \mid y)$ does not. Then $p(y \mid x)$ changes too, but in a known way: every log-odds moves by $\operatorname{logit} q_{\text{test}} - \operatorname{logit} q_{\text{train}}$. The ranking survives (the AUC is unchanged); calibration is lost, every probability too low; precision among the flagged changes. To fix: add that constant to the logit of every score, which needs $q_{\text{test}}$, known or estimated. To estimate the risk of a fixed model after the change, from the old held-out rows: compute its mean loss $\bar\ell_1$ among the positives and $\bar\ell_0$ among the negatives, and average them with the new proportions, $q_{\text{test}}\,\bar\ell_1 + (1 - q_{\text{test}})\,\bar\ell_0$. This works because, within each class, the inputs, and so the losses, are distributed as before.
+
+(c) **Another change in $p(y \mid x)$**: the same patient now has a lower chance of readmission, a change in the mechanism, not in who arrives. The model's probabilities for heart failure patients are now too high, so calibration is lost for them, and the ranking can change, since they should move down relative to other patients. Neither weights nor an intercept recovers it from old rows. Only outcomes after the clinic opens show the new relation. (If the change at each $x$ were known, say every heart failure patient's risk halving, it could be applied to the old model directly; here it is not.)
+
+(d) **The model changes what it predicts** (performative prediction). Flagged patients get calls and are readmitted less, so next year's data show patients who look high-risk being readmitted less often. A model retrained on those data learns that they are lower risk and may stop flagging them, after which their readmissions rise again. The outcome without a call is no longer observed for the flagged patients, so the old question (who would be readmitted without help) cannot be answered from these data; randomizing a small share of the calls would keep it answerable.
+
+(e) The effective sample size $(\sum_j w_j)^2/\sum_j w_j^2$ equals the number of rows when the weights are equal, and falls as a few weights come to dominate; it is the number of equally weighted rows that would give the same variance if the losses were unrelated to the weights. 310 of 8,000 means a few rows carry large weights: the new population is concentrated where the old one has few patients. It is a warning, not a standard error: how noisy the reweighted score is depends on the losses too. With known weights and independent rows, estimate the standard error directly, as $\mathrm{sd}(w_j \ell_j)/\sqrt{8000}$; with weights this uneven that estimate is itself usually too small, because the rare rows that dominate the error are mostly missing from the sample, and estimated weights add their own error. Before deploying: collect outcomes for a sample of the second hospital's patients, or limit claims to the patients whose inputs the old data cover.
+
+Common errors: (b) calling it covariate shift because $p(x)$ changes too (it does, through the mix of the classes; what is fixed is $p(x \mid y)$); (c) proposing reweighting; (e) reading 310 as the number of rows used, or as an exact standard error.
 :::
 
 **Problem 5 (should this be predicted at all?).** <!-- About 8 min: groups take one task each, 4 minutes, then report. --> For each task below: which of the four MARA(s) conditions (measurement, adaptability, resilience, agnosis) is most in doubt, and for which stakeholders? Name one of Wang et al.'s objections that applies. Would a model with a better score make the decision better?
