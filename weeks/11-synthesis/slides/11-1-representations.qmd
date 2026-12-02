@@ -235,8 +235,7 @@ seed_runs <- map_dfr(1:20, function(s) {
          trained20 = mean((predict(net_fit(Xs, ys, 20, dec[["trained20"]], W20), Xs_te) - fs_te)^2),
          frozen200 = mean((predict(net_fit(Xs, ys, 200, dec[["frozen200"]], W200, frozen = TRUE), Xs_te) - fs_te)^2))
 })
-seed_gap <- mean(seed_runs$trained20) - mean(seed_runs$trained10)   # between the two widths, in the mean
-seed_range10 <- diff(range(seed_runs$trained10))                    # from the start alone, at width 10
+n_bad <- sum(seed_runs$trained10 > max(seed_runs$trained20))   # starts at width 10 worse than every run at width 20
 # How often one run of each would put M = 20 ahead of M = 10 (over all 400 pairings of the runs)
 p_wrong <- mean(outer(seed_runs$trained20, seed_runs$trained10, "<"))
 p_frozen <- mean(outer(seed_runs$frozen200, seed_runs$trained10, "<"))
@@ -1043,8 +1042,8 @@ seed_runs |> pivot_longer(-start, names_to = "version", values_to = "excess") |>
   labs(x = "excess risk, one run per starting point", y = NULL)
 ```
 
-- Only the starting weights differ. Trained, $M = 10$: `r f3(min(seed_runs$trained10))` to `r f3(max(seed_runs$trained10))`; $M = 20$: `r f3(min(seed_runs$trained20))` to `r f3(max(seed_runs$trained20))`
-- The gap between the two widths, `r f3(seed_gap)` in the mean, is `r ifelse(seed_gap < seed_range10, "smaller than", "larger than")` what the start alone does to width 10 (a range of `r f3(seed_range10)`); frozen against trained is not close
+- Only the starting weights differ. Trained, $M = 10$: median `r f3(median(seed_runs$trained10))`, from `r f3(min(seed_runs$trained10))` to `r f3(max(seed_runs$trained10))`; $M = 20$: median `r f3(median(seed_runs$trained20))`, from `r f3(min(seed_runs$trained20))` to `r f3(max(seed_runs$trained20))`
+- `r n_bad` of 20 starts at $M = 10$ scored worse than every run at $M = 20$: with one run each, $M = 20$ would have looked better in `r round(100 * p_wrong)`% of pairings. Frozen against trained is not close
 
 ## An ablation is an experiment
 
