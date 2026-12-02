@@ -139,12 +139,12 @@
 <section id="where-we-left-off" class="slide level2" data-minutes="2">
 <h2>Where we left off</h2>
 <p>A winning score shows that one model beats another, on one target and one distribution</p>
-<p>Choosing who gets extra care needs something a score does not give: how much the care changes the outcome, an <strong>effect</strong></p>
+<p>Deciding whether to offer extra care needs something a score does not give: how much the care changes the outcome, an <strong>effect</strong></p>
 <p>Today:</p>
 <ul>
 <li>An effect estimated with flexible fits: double machine learning</li>
 <li>Features fixed in advance (kernels) and fitted to the outcome (networks)</li>
-<li>How to tell which parts of a method are needed: ablation</li>
+<li>How to tell which parts of a method are needed</li>
 </ul>
 </section>
 <section id="section" class="slide level2 inverse">
@@ -162,7 +162,7 @@
 <h2>The target is an effect</h2>
 <div class="columns">
 <div class="column" style="width:62%;">
-<p>Treatment <span class="math inline">\(T\)</span>, outcome <span class="math inline">\(Y\)</span>, inputs <span class="math inline">\(Z\)</span> that hold every common cause of <span class="math inline">\(T\)</span> and <span class="math inline">\(Y\)</span> and no consequence of <span class="math inline">\(T\)</span></p>
+<p>Treatment <span class="math inline">\(T\)</span>, outcome <span class="math inline">\(Y\)</span>, and, in the model of the DAG beside this, inputs <span class="math inline">\(Z\)</span> that hold every common cause of <span class="math inline">\(T\)</span> and <span class="math inline">\(Y\)</span> and no consequence of <span class="math inline">\(T\)</span></p>
 <div class="retrieval">
 <p>Adjustment theorem: <span class="math inline">\(\mathbb E[Y \mid do(T = t)] = \mathbb E_Z\big[\mathbb E[Y \mid T = t, Z]\big]\)</span>, if <span class="math inline">\(P(T = t \mid Z) &gt; 0\)</span> (for a continuous <span class="math inline">\(T\)</span>, a positive density)</p>
 </div>
@@ -224,8 +224,8 @@ T &amp;= m(Z) + \varepsilon_T, &amp; \mathbb E[\varepsilon_T \mid Z] &amp;= 0
 \]</span></p>
 <ul>
 <li>The second term averages to zero</li>
-<li>The first is close to <span class="math inline">\(\mathbb E\big[m(Z)\,(g - \hat g)(Z)\big] / \mathbb E[T^2]\)</span>: <strong>first order</strong> in the learner’s error, unless <span class="math inline">\(T\)</span> does not depend on <span class="math inline">\(Z\)</span></li>
-<li>That is typically of the order of the learner’s error, which shrinks more slowly than <span class="math inline">\(n^{-1/2}\)</span>: as <span class="math inline">\(n\)</span> grows, the bias outgrows the standard error</li>
+<li>The first is close to <span class="math inline">\(\mathbb E\big[m(Z)\,(g - \hat g)(Z)\big] / \mathbb E[T^2]\)</span>: first order in the error of <span class="math inline">\(\hat g\)</span></li>
+<li>A learner’s error shrinks more slowly than <span class="math inline">\(n^{-1/2}\)</span>, so this term can dominate the standard error</li>
 </ul>
 <p>And there is no <span class="math inline">\(\hat g\)</span> to subtract: <span class="math inline">\(Y\)</span> on <span class="math inline">\(Z\)</span> estimates <span class="math inline">\(\ell\)</span>, not <span class="math inline">\(g\)</span></p>
 </section>
@@ -267,7 +267,7 @@ T &amp;= m(Z) + \varepsilon_T, &amp; \mathbb E[\varepsilon_T \mid Z] &amp;= 0
 \mathbb E_{T, Y, Z}[\psi] &amp;= \underbrace{\mathbb E[\varepsilon_T\varepsilon_Y] - \mathbb E[\varepsilon_T\, a] + \theta\,\mathbb E[\varepsilon_T\, b] - \mathbb E[b\,\varepsilon_Y]}_{0:\ \mathbb E[\varepsilon_Y \mid T, Z] = 0,\ \ \mathbb E[\varepsilon_T \mid Z] = 0} + \,\mathbb E[ab] - \theta\,\mathbb E[b^2]
 \end{aligned}
 \]</span></p>
-<p>So <span class="math inline">\(\hat\theta - \theta \approx \big(\mathbb E[ab] - \theta\,\mathbb E[b^2]\big)/\mathbb E[\varepsilon_T^2]\)</span>, plus noise of order <span class="math inline">\(n^{-1/2}\)</span>: the learners’ errors enter as <strong>products</strong> (the first try had one error, to the first power). Enough, with regularity conditions (Chernozhukov et al.&nbsp;2018): <span class="math display">\[
+<p>So <span class="math inline">\(\hat\theta - \theta \approx \big(\mathbb E[ab] - \theta\,\mathbb E[b^2]\big)/\mathbb E[\varepsilon_T^2]\)</span>, plus noise of order <span class="math inline">\(n^{-1/2}\)</span>: the learners’ errors enter as products (the first try had one error, to the first power). Enough, with regularity conditions (Chernozhukov et al.&nbsp;2018): <span class="math display">\[
 \|b\|_2\,\big(\|a\|_2 + \|b\|_2\big) = o_p\big(n^{-1/2}\big), \quad \text{for example both errors } o_p\big(n^{-1/4}\big)
 \]</span></p>
 <div class="retrieval">
@@ -315,16 +315,14 @@ T &amp;= m(Z) + \varepsilon_T, &amp; \mathbb E[\varepsilon_T \mid Z] &amp;= 0
 </div>
 </div>
 </div>
-<div class="leave">
 <p>Removing a part that matters shows as bias against the known <span class="math inline">\(\theta\)</span>. Removing cross-fitting cost nothing <em>for these trees on these data</em></p>
-</div>
 </section>
 <section id="the-interval" class="slide level2">
 <h2>The interval</h2>
-<p>Standard error from the residual regression, allowing unequal variances, with <span class="math inline">\(\tilde t_i = T_i - \hat m(Z_i)\)</span> and <span class="math inline">\(\hat e_i = Y_i - \hat\ell(Z_i) - \hat\theta\,\tilde t_i\)</span>: <span class="math display">\[
+<p>Standard error from the residual regression, allowing unequal variances (<code>lm()</code>’s default does not), with <span class="math inline">\(\tilde t_i = T_i - \hat m(Z_i)\)</span> and <span class="math inline">\(\hat e_i = Y_i - \hat\ell(Z_i) - \hat\theta\,\tilde t_i\)</span>: <span class="math display">\[
 \widehat{\mathrm{se}}(\hat\theta) = \frac{\sqrt{\sum_i \tilde t_i^{\,2}\,\hat e_i^{\,2}}}{\sum_i \tilde t_i^{\,2}}
-\]</span> (<code>lm()</code>’s default assumes equal variances: not this one)</p>
-<p>In the simulation, <span class="math inline">\(\hat\theta\)</span> averaged 0.996 with standard deviation 0.070; the standard error averaged 0.063; <span class="math inline">\(\hat\theta \pm 1.96\,\widehat{\mathrm{se}}\)</span> covered <span class="math inline">\(\theta\)</span> in 91 of 100 data sets</p>
+\]</span> One <span class="math inline">\(\theta\)</span> says how much the care helps on average, not whom it helps most: ranking patients needs an effect that varies with <span class="math inline">\(Z\)</span></p>
+<p>In the simulation, <span class="math inline">\(\hat\theta\)</span> averaged 1.010 with standard deviation 0.059; the standard error averaged 0.058; <span class="math inline">\(\hat\theta \pm 1.96\,\widehat{\mathrm{se}}\)</span> covered <span class="math inline">\(\theta\)</span> in 94 of 100 data sets</p>
 <div class="leave">
 <p>Nothing here makes <span class="math inline">\(\theta\)</span> causal. That is the adjustment condition, and no learner checks it</p>
 </div>
@@ -343,11 +341,11 @@ T &amp;= m(Z) + \varepsilon_T, &amp; \mathbb E[\varepsilon_T \mid Z] &amp;= 0
 </div>
 <p>Practically all methods assume this isn’t happening (some conduct sensitivity analysis)</p>
 </section>
-<section id="honest-trees" class="slide level2 inverse">
-<h2>Honest trees</h2>
+<section id="honest-treesforests" class="slide level2 inverse">
+<h2>Honest trees/forests</h2>
 <p>Split training data, use one subset for deciding tree structure (which variables to use for splitting) and the other subset for predictions</p>
 <p>e.g.&nbsp;Suppose we fit a tree with depth 1, on one subset of data we find the best split is <span class="math inline">\(X_7 &lt; c\)</span>. Then for predictions we use the values of <span class="math inline">\(Y\)</span> <em>in a separate subset of data</em>, averaging/voting those <span class="math inline">\(Y\)</span> values with <span class="math inline">\(X_7 &lt; c\)</span> for one prediction and those with <span class="math inline">\(X_7 \geq c\)</span> for the other prediction. (No test/validation yet)</p>
-<p><strong>Exercise</strong>: explain how this is different from the out-of-bag validation approach in bagging</p>
+<p><strong>Exercise</strong>: explain how this is different from the out-of-bag validation approach in bagging. Draw diagrams (perhaps with inspiration from ISLR Figure 5.5) to represent the two cases</p>
 </section>
 <section id="limits" class="slide level2 inverse">
 <h2>Limits</h2>
@@ -390,7 +388,7 @@ f(\mathbf x) = \color{#21918c}{\beta_0} + \color{#21918c}{\beta_1} x_1 + \color{
 \]</span></p>
 <ul>
 <li>A <span class="math inline">\(p \times p\)</span> system, or an <span class="math inline">\(n \times n\)</span> one</li>
-<li>A prediction, <span class="math inline">\(x^T\hat\beta_\lambda = (\mathbf X x)^T(\mathbf X\mathbf X^T + \lambda\mathbf I_n)^{-1}\mathbf y\)</span>, uses the inputs only through inner products: <span class="math inline">\(x_i^Tx_j\)</span> in <span class="math inline">\(\mathbf X\mathbf X^T\)</span>, and <span class="math inline">\(x_i^Tx\)</span> in <span class="math inline">\(\mathbf Xx\)</span></li>
+<li>A prediction, <span class="math inline">\(\bar y + x^T\hat\beta_\lambda = \bar y + (\mathbf X x)^T(\mathbf X\mathbf X^T + \lambda\mathbf I_n)^{-1}\mathbf y\)</span> (<span class="math inline">\(x\)</span> centered at the training means), uses the inputs only through inner products: <span class="math inline">\(x_i^Tx_j\)</span> in <span class="math inline">\(\mathbf X\mathbf X^T\)</span>, and <span class="math inline">\(x_i^Tx\)</span> in <span class="math inline">\(\mathbf Xx\)</span></li>
 </ul>
 </section>
 <section id="kernel-trick" class="slide level2">
@@ -401,6 +399,7 @@ f(\mathbf x) = \color{#21918c}{\beta_0} + \color{#21918c}{\beta_1} x_1 + \color{
 \langle \varphi(\mathbf x_i), \varphi(\mathbf x_j) \rangle
 = K(\mathbf x_i, \mathbf x_j) = (1 + \mathbf x_i^T \mathbf x_j)^d
 \]</span></p>
+<p>For <span class="math inline">\(p = d = 2\)</span>: <span class="math inline">\(\varphi(\mathbf x) = (1, \sqrt2\, x_1, \sqrt2\, x_2, x_1^2, \sqrt2\, x_1x_2, x_2^2)\)</span>, the polynomial embedding with a constant and weights</p>
 <div class="columns">
 <div class="column" style="width:50%;">
 <p>much higher dimensional inner product</p>
@@ -421,7 +420,7 @@ f(\mathbf x) = \color{#21918c}{\beta_0} + \color{#21918c}{\beta_1} x_1 + \color{
 <li>To predict at <span class="math inline">\(x\)</span>: the similarities of <span class="math inline">\(x\)</span> to each training point, then a weighted sum</li>
 </ul>
 <div class="leave">
-<p><strong>Representer theorem</strong> (Wahba 1990): minimizing squared error plus <span class="math inline">\(\lambda\)</span> times the squared norm over the whole space of functions that <span class="math inline">\(K\)</span> defines gives a fit of this form, a combination of <span class="math inline">\(K(\cdot, x_i)\)</span> over the <span class="math inline">\(n\)</span> training points</p>
+<p><strong>Representer theorem</strong>: minimizing squared error plus <span class="math inline">\(\lambda\)</span> times the squared norm over the whole space of functions that <span class="math inline">\(K\)</span> defines gives a fit of this form, a combination of <span class="math inline">\(K(\cdot, x_i)\)</span> over the <span class="math inline">\(n\)</span> training points</p>
 </div>
 </section>
 <section id="kernels-similarity" class="slide level2">
@@ -433,7 +432,7 @@ f(\mathbf x) = \color{#21918c}{\beta_0} + \color{#21918c}{\beta_1} x_1 + \color{
 <li><span class="math inline">\(K(\mathbf x, \mathbf x') = \langle \mathbf x, \mathbf x' \rangle\)</span> is a kernel, and so are</li>
 <li><span class="math inline">\((1 + \langle \mathbf x, \mathbf x' \rangle)^d\)</span>: degree <span class="math inline">\(d\)</span> polynomial</li>
 <li><span class="math inline">\(\exp(-\| \mathbf x - \mathbf x' \|^2 / 2h^2)\)</span>: radial basis, Gaussian, bandwidth <span class="math inline">\(h\)</span></li>
-<li><span class="math inline">\(\tanh(\kappa_1 \langle \mathbf x, \mathbf x' \rangle + \kappa_2)\)</span>: neural network</li>
+<li><span class="math inline">\(\tanh(\kappa_1 \langle \mathbf x, \mathbf x' \rangle + \kappa_2)\)</span>: neural network (for some <span class="math inline">\(\kappa_1, \kappa_2\)</span>)</li>
 </ul>
 </div><div class="column" style="width:56%;">
 <div class="cell">
@@ -458,9 +457,9 @@ f(\mathbf x) = \color{#21918c}{\beta_0} + \color{#21918c}{\beta_1} x_1 + \color{
 </div>
 </div>
 </div>
-<p>All three are weighted sums of the outcomes; kernel ridge’s weights are not normalized, and some are negative. The bandwidth plays the part of <span class="math inline">\(k\)</span>: <span class="math inline">\(h \asymp (k/n)^{1/p}\)</span>, and the <span class="math inline">\(k\)</span>-NN rate’s <span class="math inline">\((k/n)^{2/p} + 1/k\)</span> becomes <span class="math inline">\(h^2 + 1/(nh^p)\)</span></p>
+<p>All three are weighted sums of the outcomes, with weights that sum to one; kernel ridge’s can be negative. For the kernel-weighted average the bandwidth plays the part of <span class="math inline">\(k\)</span>: <span class="math inline">\(h \asymp (k/n)^{1/p}\)</span>, and the <span class="math inline">\(k\)</span>-NN rate’s <span class="math inline">\((k/n)^{2/p} + 1/k\)</span> becomes <span class="math inline">\(h^2 + 1/(nh^p)\)</span></p>
 <div class="retrieval">
-<p>The smooth cousin of <span class="math inline">\(k\)</span>-NN: weight every training point by how close it is</p>
+<p><span class="math inline">\(k\)</span>-NN rate: <span class="math inline">\(C_pL^2(k/n)^{2/p} + \sigma^2/k\)</span>, balanced at <span class="math inline">\(k \asymp n^{2/(p+2)}\)</span></p>
 </div>
 </section>
 <section id="cost-and-the-curse" class="slide level2">
@@ -468,10 +467,10 @@ f(\mathbf x) = \color{#21918c}{\beta_0} + \color{#21918c}{\beta_1} x_1 + \color{
 <ul>
 <li><strong>Fitting</strong>: an <span class="math inline">\(n \times n\)</span> system, about <span class="math inline">\(n^3\)</span> operations. With <span class="math inline">\(n = 10^5\)</span> rows, about <span class="math inline">\(10^{15}\)</span></li>
 <li><strong>Predicting</strong>: every training row kept and used, as in <span class="math inline">\(k\)</span>-NN</li>
-<li><strong>Many inputs</strong>: nothing is near. From a new point to 1,000 standard normal points, the nearest distance over the farthest is 0.0005 with <span class="math inline">\(p = 1\)</span>, 0.31 with <span class="math inline">\(p = 10\)</span>, and 0.68 with <span class="math inline">\(p = 100\)</span>. The nearest point is barely nearer than the farthest, so a kernel’s weights cannot single out a small neighborhood</li>
+<li><strong>Many inputs</strong>: nothing is near. From a new point to 1,000 standard normal points, the nearest distance over the farthest is 0.0005 with <span class="math inline">\(p = 1\)</span>, 0.27 with <span class="math inline">\(p = 10\)</span>, and 0.68 with <span class="math inline">\(p = 100\)</span>. At <span class="math inline">\(p = 100\)</span> the nearest point is 0.68 times as far away as the farthest (one draw), so a kernel’s weights cannot single out a small neighborhood</li>
 </ul>
 <div class="retrieval">
-<p>Curse of dimensionality: in many dimensions, the nearest 1% of the data is not near</p>
+<p>Curse of dimensionality: in many dimensions, the nearest 1% of the data is far away</p>
 </div>
 </section>
 <section id="lasting-impacts-of-kernels" class="slide level2">
@@ -524,7 +523,7 @@ f(\mathbf x) = \color{#21918c}{\beta_0} + \color{#21918c}{\beta_1} x_1 + \color{
 </div>
 </div></div>
 <div class="fragment">
-<p>Least squares on <span class="math inline">\(M\)</span> fixed features <span class="math inline">\(h_1(x), \ldots, h_M(x)\)</span>; with a penalty on the output weights, ridge. By part 2, kernel ridge with <span class="math inline">\(K(x, x') = \sum_{k=1}^M h_k(x)\,h_k(x')\)</span>: <strong>random features</strong> (Rahimi and Recht 2007). Training the first layer fits the features to <span class="math inline">\(y\)</span></p>
+<p>Least squares on <span class="math inline">\(M\)</span> fixed features <span class="math inline">\(h_1(x), \ldots, h_M(x)\)</span>; with a penalty on the output weights, ridge. By part 2, kernel ridge with <span class="math inline">\(K(x, x') = 1 + \sum_{k=1}^M h_k(x)\,h_k(x')\)</span>, the 1 for the output’s bias: <strong>random features</strong>, the name from Rahimi and Recht (2007). Training the first layer fits the features to <span class="math inline">\(y\)</span></p>
 <div class="retrieval">
 <p>A GLM of GLMs: <span class="math inline">\(h_k(x) = g^{-1}(w_{k0} + w_k^T x)\)</span>, <span class="math inline">\(f(x) = \beta_0 + \sum_k \beta_k h_k(x)\)</span></p>
 </div>
@@ -542,7 +541,7 @@ f(\mathbf x) = \color{#21918c}{\beta_0} + \color{#21918c}{\beta_1} x_1 + \color{
 </div>
 </div>
 </div>
-<p>Same network, same start, <span class="math inline">\(M = 10\)</span>: training the first layer takes the excess risk at <span class="math inline">\(n = 2{,}000\)</span> from 0.94 to 0.027; frozen at 20 times the width, 0.60</p>
+<p>Same network, same start, <span class="math inline">\(M = 10\)</span>: training the first layer takes the excess risk at <span class="math inline">\(n = 2{,}000\)</span> from 0.99 to 0.054; frozen at 20 times the width, 0.55</p>
 </section>
 <section id="the-trained-first-layer" class="slide level2" data-minutes="3">
 <h2>The trained first layer</h2>
@@ -555,7 +554,7 @@ f(\mathbf x) = \color{#21918c}{\beta_0} + \color{#21918c}{\beta_1} x_1 + \color{
 </div>
 </div>
 </div>
-<p>2 of 10 trained units point along <span class="math inline">\(v\)</span> (<span class="math inline">\(|\cos| &gt; 0.99\)</span>; at the start, at most 0.30). Radial truth: kernel ridge does best; training finds nothing</p>
+<p>3 of 10 trained units point along <span class="math inline">\(v\)</span> (<span class="math inline">\(|\cos| &gt; 0.99\)</span>; at the start, at most 0.71). Radial truth: kernel ridge does best; no network, frozen or trained, does better than linear regression</p>
 <div class="retrieval">
 <p>No free lunch theorem: choosing a method is an assumption about the world</p>
 </div>
@@ -568,8 +567,9 @@ f(\mathbf x) = \color{#21918c}{\beta_0} + \color{#21918c}{\beta_1} x_1 + \color{
 \]</span> with respect to all the <span class="math inline">\(\beta\)</span>’s (<span class="math inline">\(\sigma_l\)</span>: activation functions, the logistic <span class="math inline">\(g^{-1}\)</span> in our networks)</p>
 <div class="fragment">
 <p>Chain rule, automatic differentiation, <a href="https://en.wikipedia.org/wiki/Backpropagation">efficient implementations</a>, handling <a href="https://mlstory.org/deep.html#vanishing-gradients">numerical issues</a>, etc</p>
-<p><strong>Backpropagation</strong>: the chain rule from the output backward; each layer reuses the derivatives of the layer above, so all of them cost a small multiple of one evaluation</p>
+<p><strong>Backpropagation</strong>: the chain rule, run from the output backward</p>
 <p><strong>Epoch</strong>: one gradient descent pass over entire training data</p>
+<p><em>Algorithm and software side of the DL revolution</em></p>
 </div>
 </section>
 <section id="deep-multiple-hidden-layers" class="slide level2">
@@ -612,8 +612,8 @@ f(\mathbf x) = \color{#21918c}{\beta_0} + \color{#21918c}{\beta_1} x_1 + \color{
 </div>
 </div>
 <ul>
-<li>Only the starting weights differ. Trained, <span class="math inline">\(M = 10\)</span>: 0.067 to 0.160; <span class="math inline">\(M = 20\)</span>: 0.169 to 0.227</li>
-<li>The start alone moves a result by about as much as the gap between <span class="math inline">\(M = 10\)</span> and <span class="math inline">\(M = 20\)</span>; frozen against trained is not close</li>
+<li>Only the starting weights differ. Trained, <span class="math inline">\(M = 10\)</span>: 0.050 to 0.129; <span class="math inline">\(M = 20\)</span>: 0.096 to 0.113</li>
+<li>The gap between the two widths, 0.043 in the mean, is smaller than what the start alone does to width 10 (a range of 0.079); frozen against trained is not close</li>
 </ul>
 </section>
 <section id="an-ablation-is-an-experiment" class="slide level2">
@@ -627,7 +627,7 @@ f(\mathbf x) = \color{#21918c}{\beta_0} + \color{#21918c}{\beta_1} x_1 + \color{
 <li>Parts can interact: whether cross-fitting is needed depends on the learner, so removing one part at a time can mislead</li>
 </ul>
 <div class="retrieval">
-<p>Comparing two models on the same rows: pair the losses; the difference has a much smaller standard error than either score</p>
+<p>Comparing two models on the same rows: pair the losses, <span class="math inline">\(\Delta_j = \ell_{A,j} - \ell_{B,j}\)</span>; the standard error <span class="math inline">\(\mathrm{sd}(\Delta)/\sqrt m\)</span> is small when the models err on the same rows</p>
 </div>
 </section>
 <section id="ablations-already-run" class="slide level2">
@@ -762,7 +762,6 @@ f(\mathbf x) = \color{#21918c}{\beta_0} + \color{#21918c}{\beta_1} x_1 + \color{
 <li>Cybenko, G. (1989). Approximation by superpositions of a sigmoidal function. <em>Mathematics of Control, Signals and Systems</em> 2(4), 303–314. <a href="https://doi.org/10.1007/BF02551274">doi:10.1007/BF02551274</a></li>
 <li>Rahimi, A. and Recht, B. (2007). Random features for large-scale kernel machines. <em>Advances in Neural Information Processing Systems</em> 20, 1177–1184. <a href="https://papers.nips.cc/paper/3182-random-features-for-large-scale-kernel-machines">papers.nips.cc/paper/3182</a></li>
 <li>Tao, T. (2007). Learn the limitations of your tools. <em>What’s new</em> (blog), career advice. <a href="https://terrytao.wordpress.com/career-advice/learn-the-limitations-of-your-tools/">terrytao.wordpress.com/career-advice/learn-the-limitations-of-your-tools</a></li>
-<li>Wahba, G. (1990). <em>Spline Models for Observational Data</em>. CBMS-NSF Regional Conference Series in Applied Mathematics 59. Philadelphia: SIAM.</li>
 </ul>
 </div>
 
