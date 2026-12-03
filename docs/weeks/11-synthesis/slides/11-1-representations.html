@@ -227,7 +227,7 @@ T &amp;= m(Z) + \varepsilon_T, &amp; \mathbb E[\varepsilon_T \mid Z] &amp;= 0
 <li>The first is close to <span class="math inline">\(\mathbb E\big[m(Z)\,(g - \hat g)(Z)\big] / \mathbb E[T^2]\)</span>: first order in the error of <span class="math inline">\(\hat g\)</span></li>
 <li>A learner’s error shrinks more slowly than <span class="math inline">\(n^{-1/2}\)</span>, so this term can dominate the standard error</li>
 </ul>
-<p>And there is no <span class="math inline">\(\hat g\)</span> to subtract: <span class="math inline">\(Y\)</span> on <span class="math inline">\(Z\)</span> estimates <span class="math inline">\(\ell\)</span>, not <span class="math inline">\(g\)</span></p>
+<p>And <span class="math inline">\(Y\)</span> on <span class="math inline">\(Z\)</span> estimates <span class="math inline">\(\ell\)</span>, not <span class="math inline">\(g\)</span>: for a continuous <span class="math inline">\(T\)</span>, fitting <span class="math inline">\(g = \ell - \theta m\)</span> needs <span class="math inline">\(\theta\)</span> itself</p>
 </section>
 <section id="residual-on-residual" class="slide level2">
 <h2>Residual on residual</h2>
@@ -267,7 +267,7 @@ T &amp;= m(Z) + \varepsilon_T, &amp; \mathbb E[\varepsilon_T \mid Z] &amp;= 0
 \mathbb E_{T, Y, Z}[\psi] &amp;= \underbrace{\mathbb E[\varepsilon_T\varepsilon_Y] - \mathbb E[\varepsilon_T\, a] + \theta\,\mathbb E[\varepsilon_T\, b] - \mathbb E[b\,\varepsilon_Y]}_{0:\ \mathbb E[\varepsilon_Y \mid T, Z] = 0,\ \ \mathbb E[\varepsilon_T \mid Z] = 0} + \,\mathbb E[ab] - \theta\,\mathbb E[b^2]
 \end{aligned}
 \]</span></p>
-<p>So <span class="math inline">\(\hat\theta - \theta \approx \big(\mathbb E[ab] - \theta\,\mathbb E[b^2]\big)/\mathbb E[\varepsilon_T^2]\)</span>, plus noise of order <span class="math inline">\(n^{-1/2}\)</span>: the learners’ errors enter as products (the first try had one error, to the first power). Enough, with regularity conditions (Chernozhukov et al.&nbsp;2018): <span class="math display">\[
+<p>So, for <span class="math inline">\(\mathbb E[b^2] \ll \mathbb E[\varepsilon_T^2]\)</span>, <span class="math inline">\(\hat\theta - \theta \approx \big(\mathbb E[ab] - \theta\,\mathbb E[b^2]\big)/\mathbb E[\varepsilon_T^2]\)</span>, plus noise of order <span class="math inline">\(n^{-1/2}\)</span>: the learners’ errors enter as products (the first try had one error, to the first power). Enough, with regularity conditions (Chernozhukov et al.&nbsp;2018): <span class="math display">\[
 \|b\|_2\,\big(\|a\|_2 + \|b\|_2\big) = o_p\big(n^{-1/2}\big), \quad \text{for example both errors } o_p\big(n^{-1/4}\big)
 \]</span></p>
 <div class="retrieval">
@@ -299,7 +299,7 @@ T &amp;= m(Z) + \varepsilon_T, &amp; \mathbb E[\varepsilon_T \mid Z] &amp;= 0
 <p>An <strong>ablation</strong>: remove one part, keep everything else fixed, run again on the same data, compare. On simulated data the true <span class="math inline">\(\theta\)</span> is known, so every version can be checked against it</p>
 <ul>
 <li>A partially linear model with <span class="math inline">\(\theta = 1\)</span>, <span class="math inline">\(n = 500\)</span>, five inputs in <span class="math inline">\(Z\)</span> (three of them used); <span class="math inline">\(m\)</span> and <span class="math inline">\(g\)</span> curved</li>
-<li>Learner for both nuisance functions: bagged trees, leaves of 20</li>
+<li>Learner for <span class="math inline">\(m\)</span> and <span class="math inline">\(\ell\)</span>: bagged trees; nodes of 20 rows or fewer not split</li>
 <li>100 simulated data sets; every version run on the same ones</li>
 </ul>
 </div>
@@ -321,7 +321,7 @@ T &amp;= m(Z) + \varepsilon_T, &amp; \mathbb E[\varepsilon_T \mid Z] &amp;= 0
 <h2>The interval</h2>
 <p>Standard error from the residual regression, allowing unequal variances (<code>lm()</code>’s default does not), with <span class="math inline">\(\tilde t_i = T_i - \hat m(Z_i)\)</span> and <span class="math inline">\(\hat e_i = Y_i - \hat\ell(Z_i) - \hat\theta\,\tilde t_i\)</span>: <span class="math display">\[
 \widehat{\mathrm{se}}(\hat\theta) = \frac{\sqrt{\sum_i \tilde t_i^{\,2}\,\hat e_i^{\,2}}}{\sum_i \tilde t_i^{\,2}}
-\]</span> One <span class="math inline">\(\theta\)</span> says how much the care helps on average, not whom it helps most: ranking patients needs an effect that varies with <span class="math inline">\(Z\)</span></p>
+\]</span> One <span class="math inline">\(\theta\)</span> says how much the care helps on average, not who it helps most: ranking patients needs an effect that varies with <span class="math inline">\(Z\)</span></p>
 <p>In the simulation, <span class="math inline">\(\hat\theta\)</span> averaged 1.010 with standard deviation 0.059; the standard error averaged 0.058; <span class="math inline">\(\hat\theta \pm 1.96\,\widehat{\mathrm{se}}\)</span> covered <span class="math inline">\(\theta\)</span> in 94 of 100 data sets</p>
 <div class="leave">
 <p>Nothing here makes <span class="math inline">\(\theta\)</span> causal. That is the adjustment condition, and no learner checks it</p>
@@ -352,7 +352,7 @@ T &amp;= m(Z) + \varepsilon_T, &amp; \mathbb E[\varepsilon_T \mid Z] &amp;= 0
 <p><strong>Weak overlap.</strong> If <span class="math inline">\(Z\)</span> nearly determines <span class="math inline">\(T\)</span>, then <span class="math inline">\(T - \hat m(Z)\)</span> is nearly zero for most rows, and <span class="math inline">\(\hat\theta\)</span> divides by almost nothing</p>
 <p><strong>An effect that varies with <span class="math inline">\(Z\)</span>.</strong> If <span class="math inline">\(Y = \theta(Z)\,T + g(Z) + \varepsilon_Y\)</span>, residual on residual estimates <span class="math display">\[
 \frac{\mathbb E\big[\theta(Z)\,\mathrm{Var}(T \mid Z)\big]}{\mathbb E\big[\mathrm{Var}(T \mid Z)\big]},
-\]</span> a weighted average of the effects, weighted toward the units whose treatment varies most, and not the average effect</p>
+\]</span> a weighted average of the effects, weighted toward the units whose treatment varies most, which generally differs from the average effect <span class="math inline">\(\mathbb E[\theta(Z)]\)</span></p>
 </section>
 <section id="section-2" class="slide level2 inverse center">
 <h2></h2>
@@ -412,11 +412,11 @@ f(\mathbf x) = \color{#21918c}{\beta_0} + \color{#21918c}{\beta_1} x_1 + \color{
 <section id="kernel-ridge" class="slide level2">
 <h2>Kernel ridge</h2>
 <p><span class="math inline">\(\mathbf y\)</span> centered. Replace every inner product by a kernel <span class="math inline">\(K(x, x') = \langle\varphi(x), \varphi(x')\rangle\)</span>: the <span class="math inline">\(n \times n\)</span> matrix <span class="math inline">\(\mathbf K\)</span> with entries <span class="math inline">\(K(x_i, x_j)\)</span>, and <span class="math inline">\(\mathbf k(x) = \big(K(x, x_1), \ldots, K(x, x_n)\big)\)</span> <span class="math display">\[
-\hat f(x) = \mathbf k(x)^T(\mathbf K + \lambda\mathbf I)^{-1}\mathbf y = \sum_{i=1}^n \hat\alpha_i\, K(x, x_i),
+\hat f(x) = \bar y + \mathbf k(x)^T(\mathbf K + \lambda\mathbf I)^{-1}\mathbf y = \bar y + \sum_{i=1}^n \hat\alpha_i\, K(x, x_i),
 \qquad \hat\alpha = (\mathbf K + \lambda\mathbf I)^{-1}\mathbf y
 \]</span></p>
 <ul>
-<li>Ridge regression on the features <span class="math inline">\(\varphi\)</span>, computed without ever writing them down</li>
+<li>Ridge regression on the features <span class="math inline">\(\varphi\)</span> (not centered), never written down</li>
 <li>To predict at <span class="math inline">\(x\)</span>: the similarities of <span class="math inline">\(x\)</span> to each training point, then a weighted sum</li>
 </ul>
 <div class="leave">
@@ -432,7 +432,7 @@ f(\mathbf x) = \color{#21918c}{\beta_0} + \color{#21918c}{\beta_1} x_1 + \color{
 <li><span class="math inline">\(K(\mathbf x, \mathbf x') = \langle \mathbf x, \mathbf x' \rangle\)</span> is a kernel, and so are</li>
 <li><span class="math inline">\((1 + \langle \mathbf x, \mathbf x' \rangle)^d\)</span>: degree <span class="math inline">\(d\)</span> polynomial</li>
 <li><span class="math inline">\(\exp(-\| \mathbf x - \mathbf x' \|^2 / 2h^2)\)</span>: radial basis, Gaussian, bandwidth <span class="math inline">\(h\)</span></li>
-<li><span class="math inline">\(\tanh(\kappa_1 \langle \mathbf x, \mathbf x' \rangle + \kappa_2)\)</span>: neural network (for some <span class="math inline">\(\kappa_1, \kappa_2\)</span>)</li>
+<li><span class="math inline">\(\tanh(\kappa_1 \langle \mathbf x, \mathbf x' \rangle + \kappa_2)\)</span>: neural network (not positive semi-definite in general)</li>
 </ul>
 </div><div class="column" style="width:56%;">
 <div class="cell">
@@ -554,7 +554,7 @@ f(\mathbf x) = \color{#21918c}{\beta_0} + \color{#21918c}{\beta_1} x_1 + \color{
 </div>
 </div>
 </div>
-<p>3 of 10 trained units point along <span class="math inline">\(v\)</span> (<span class="math inline">\(|\cos| &gt; 0.99\)</span>; at the start, at most 0.71). Radial truth: kernel ridge does best; no network, frozen or trained, does better than linear regression</p>
+<p>3 of 10 trained units point along <span class="math inline">\(v\)</span> (<span class="math inline">\(|\cos| &gt; 0.99\)</span>; at the start, at most 0.71; <span class="math inline">\(n = 1{,}000\)</span>). Radial truth: kernel ridge does best; every network does about as well as linear regression</p>
 <div class="retrieval">
 <p>No free lunch theorem: choosing a method is an assumption about the world</p>
 </div>
@@ -704,7 +704,7 @@ f(\mathbf x) = \color{#21918c}{\beta_0} + \color{#21918c}{\beta_1} x_1 + \color{
 <td>biased: the confounding is curved</td>
 </tr>
 <tr class="even">
-<td>the kernel</td>
+<td>the polynomial kernel</td>
 <td>explicit features, then ridge</td>
 <td>the same predictions</td>
 </tr>

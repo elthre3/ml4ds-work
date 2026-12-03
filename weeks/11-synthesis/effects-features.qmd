@@ -9,15 +9,15 @@ format:
     geometry: margin=2.5cm
 ---
 
-This note goes with the course's final lecture. It has four parts: estimating the effect of a treatment with flexible fits (double machine learning); kernels, which use many features without writing them down; networks, which fit their features to the outcome; and ablation, a way to find out which parts of a method are needed. The numbers quoted are from the lecture's simulations. Each part names the reading it draws on; full references are at the end.
+This note goes with the course's final lecture. It has four parts: estimating the effect of a treatment with flexible fits (double machine learning); kernels, which use many features without writing them down; networks, which fit their features to the outcome; and ablation, a way to find out which parts of a method are needed. The numbers quoted are from the lecture's simulations and figures. Each part names the reading it draws on; full references are at the end.
 
 ## An effect from flexible fits
 
-**Reference**: Chernozhukov et al. (2018), section 1 and Assumption 4.5.
+**Reference**: Chernozhukov et al. (2018), section 1, and section 4.1 for the score (equation 4.4), the rate condition (Assumption 4.1(e)(ii)), and the interval (Theorem 4.1).
 
 ### The target
 
-A treatment $T$, an outcome $Y$, and inputs $Z$. In the structural model of the adjustment theorem, with $Z \to T$, $Z \to Y$ and $T \to Y$ and independent noises, suppose $Z$ holds every common cause of $T$ and $Y$ and no consequence of $T$, and that $P(T = t \mid Z) > 0$ (for a continuous $T$, a positive density). Then
+A treatment $T$, an outcome $Y$, and inputs $Z$. In the structural model of the adjustment theorem, with edges $Z \to T$, $Z \to Y$, and $T \to Y$, and independent noises, suppose $Z$ holds every common cause of $T$ and $Y$ and no consequence of $T$, and that $P(T = t \mid Z) > 0$ (for a continuous $T$, a positive density). Then
 $$
 \mathbb E[Y \mid do(T = t)] = \mathbb E_Z\big[\mathbb E[Y \mid T = t, Z]\big].
 $$
@@ -35,9 +35,9 @@ Here $m(Z) = \mathbb E[T \mid Z]$ is how $Z$ moves the treatment and $g(Z)$ is h
 $$
 \ell(Z) = \mathbb E[Y \mid Z] = \theta\, m(Z) + g(Z).
 $$
-The functions $m$, $g$ and $\ell$ are **nuisance functions**: needed to get $\theta$, not wanted for themselves. A learner can fit $m$ (regress $T$ on $Z$) and $\ell$ (regress $Y$ on $Z$); nothing fits $g$ directly.
+The functions $m$, $g$, and $\ell$ are **nuisance functions**: needed to get $\theta$, not wanted for themselves. A learner can fit $m$ (regress $T$ on $Z$) and $\ell$ (regress $Y$ on $Z$). The third, $g(Z) = \mathbb E[Y - \theta T \mid Z]$, involves $\theta$; with a binary $T$ it is also $\mathbb E[Y \mid T = 0, Z]$, which a learner can fit on the untreated rows.
 
-When $m$ and $g$ are linear, the partialling-out theorem gives $\hat\theta$: the coefficient on $T$ in the regression of $Y$ on $T$ and $Z$ equals the slope of $Y$'s residual on $T$'s residual, after each has been regressed on $Z$. The question of this part is what happens when the two regressions on $Z$ are replaced by learners such as forests or boosted trees.
+The partialling-out theorem says that the coefficient on $T$ in the least-squares regression of $Y$ on $T$ and $Z$ equals the slope of $Y$'s residual on $T$'s residual, after each has been regressed on $Z$; this holds for any data. When $m$ and $g$ are linear, that coefficient estimates $\theta$. The question of this part is what happens when the two regressions on $Z$ are replaced by learners such as forests or boosted trees.
 
 ### A first try
 
@@ -53,7 +53,7 @@ The second term has mean zero. Since $T = m(Z) + \varepsilon_T$ with $\mathbb E[
 $$
 \frac{\mathbb E\big[m(Z)\,(g - \hat g)(Z)\big]}{\mathbb E[T^2]},
 $$
-which is first order in the error of $\hat g$. It vanishes only when $\mathbb E[m(Z)(g - \hat g)(Z)] = 0$, which randomizing $T$ does not guarantee: if $T$ is $0$ or $1$ with probability one half, independent of $Z$, and $\hat g = g + c$, then $\hat\theta_0$ tends to $\theta - c$. Learners are biased on purpose (smoothing and shrinkage trade bias for variance), and their errors shrink more slowly than $n^{-1/2}$, so this term can dominate the standard error. And there is no $\hat g$ to subtract in the first place.
+which is first order in the error of $\hat g$. It vanishes only when $\mathbb E[m(Z)(g - \hat g)(Z)] = 0$, which randomizing $T$ does not guarantee: if $T$ is $0$ or $1$ with probability one half, independent of $Z$, and $\hat g = g + c$, then $\hat\theta_0$ tends to $\theta - c$. Learners are biased on purpose (smoothing and shrinkage trade bias for variance), and their errors shrink more slowly than $n^{-1/2}$, so this term can dominate the standard error. And for a continuous $T$, fitting $g = \ell - \theta m$ needs $\theta$ itself.
 
 ### Residual on residual
 
@@ -76,25 +76,26 @@ $$
 where $\psi$, the **score**, is each row's contribution at the true $\theta$:
 $$
 \psi = \big(T - \hat m(Z)\big)\big(Y - \hat\ell(Z) - \theta\,(T - \hat m(Z))\big) = (\varepsilon_T - b)(\varepsilon_Y - a + \theta\, b).
-$$ Averaged over a new row with the fits held fixed,
+$$
+Averaged over a new row with the fits held fixed,
 $$
 \mathbb E_{T, Y, Z}[\psi] = \mathbb E[\varepsilon_T\varepsilon_Y] - \mathbb E[\varepsilon_T\, a] + \theta\,\mathbb E[\varepsilon_T\, b] - \mathbb E[b\,\varepsilon_Y] + \mathbb E[ab] - \theta\,\mathbb E[b^2] = \mathbb E[ab] - \theta\,\mathbb E[b^2].
 $$
-The four terms with a noise in them are zero: $\mathbb E[\varepsilon_Y \mid T, Z] = 0$ removes the first and fourth, and $\mathbb E[\varepsilon_T \mid Z] = 0$ removes the second and third, because $a$ and $b$ are functions of $Z$ alone. The denominator, divided by $n$, is close to $\mathbb E[\varepsilon_T^2] + \mathbb E[b^2]$. So
+The four terms with a noise in them are zero: $\mathbb E[\varepsilon_Y \mid T, Z] = 0$ removes the first and fourth, and $\mathbb E[\varepsilon_T \mid Z] = 0$ removes the second and third, because $a$ and $b$ are functions of $Z$ alone. The denominator, divided by $n$, is close to $\mathbb E[\varepsilon_T^2] + \mathbb E[b^2]$, and $\mathbb E[b^2]$ is small beside $\mathbb E[\varepsilon_T^2]$ when $\hat m$ is accurate. So
 $$
 \hat\theta - \theta \approx \frac{\mathbb E[ab] - \theta\,\mathbb E[b^2]}{\mathbb E[\varepsilon_T^2]} + \big(\text{a mean-zero term of order } n^{-1/2}\big).
 $$
-The learners' errors enter as products, a product of the two errors and the square of the treatment model's error, where the first try had one error to the first power. Chernozhukov et al. call this property of the score Neyman orthogonality. By the Cauchy--Schwarz inequality, $|\mathbb E[ab] - \theta\,\mathbb E[b^2]| \le (1 + |\theta|)\,\|b\|_2\big(\|a\|_2 + \|b\|_2\big)$, so with their regularity conditions it is enough that
+The learners' errors enter as products, a product of the two errors and the square of the treatment model's error, where the first try had one error to the first power: the expected score has no first-order term in the learners' errors. Chernozhukov et al. call the property behind this Neyman orthogonality. Write $\|b\|_2 = \big(\mathbb E[b(Z)^2]\big)^{1/2}$, the expectation over a new $Z$ with the fit held fixed, and $\|a\|_2$ likewise. By the Cauchy--Schwarz inequality, $|\mathbb E[ab] - \theta\,\mathbb E[b^2]| \le (1 + |\theta|)\,\|b\|_2\big(\|a\|_2 + \|b\|_2\big)$, so with their regularity conditions it is enough that
 $$
 \|b\|_2\,\big(\|a\|_2 + \|b\|_2\big) = o_p\big(n^{-1/2}\big),
 $$
-for example both errors $o_p(n^{-1/4})$. A condition on the product alone is not enough, because of the $\|b\|_2^2$ term. To compare with the rates in "The cost of a non-free lunch", take square roots: a Lipschitz function of $p$ inputs has an error of order $n^{-1/(p+2)}$, smaller than $n^{-1/4}$ only when $p = 1$, and a sum of Lipschitz one-input curves has $n^{-1/3}$. Those are worst cases over a class; the condition is about the errors of the learners actually used.
+where $o_p(n^{-1/2})$ means that the left side divided by $n^{-1/2}$ tends to zero in probability as $n$ grows (the norms are random because the fits are). For example, both errors $o_p(n^{-1/4})$ will do. A condition on the product alone is not enough, because of the $\|b\|_2^2$ term. To compare with the rates in "The cost of a non-free lunch", take square roots: a Lipschitz function of $p$ inputs has an error of order $n^{-1/(p+2)}$, smaller than $n^{-1/4}$ only when $p = 1$, and a sum of Lipschitz one-input curves has $n^{-1/3}$. Those are worst cases over a class; the condition is about the errors of the learners actually used.
 
 ### Cross-fitting
 
-The derivation used one fact twice: on the rows being scored, $a$ and $b$ are fixed functions of $Z$, so $\mathbb E[\varepsilon_T\, a(Z)] = 0$. If $\hat\ell$ were fitted to the same rows, $\hat\ell(Z_i)$ would have absorbed some of row $i$'s own noise $\theta\varepsilon_{T,i} + \varepsilon_{Y,i}$, and $\frac1n\sum_i \varepsilon_{T,i}\, a(Z_i)$ would no longer average to zero. Cross-fitting splits the rows into folds (five in the lecture), fits $\hat\ell$ and $\hat m$ on all folds but one, and computes the residuals on the fold left out; every row gets its residuals from fits that never saw it, and every row is used for fitting in turn. Then one regression on all the residuals gives $\hat\theta$; averaging one estimate per fold is the other common version.
+The derivation relied on $a$ and $b$ being fixed functions of $Z$ on the rows being scored: that is what makes $\mathbb E[\varepsilon_T\, a]$, $\mathbb E[\varepsilon_T\, b]$, and $\mathbb E[b\,\varepsilon_Y]$ zero. If $\hat\ell$ were fitted to the same rows, $\hat\ell(Z_i)$ would have absorbed some of row $i$'s own noise $\theta\varepsilon_{T,i} + \varepsilon_{Y,i}$, and $\frac1n\sum_i \varepsilon_{T,i}\, a(Z_i)$ would no longer average to zero. Cross-fitting splits the rows into folds (five in the lecture), fits $\hat\ell$ and $\hat m$ on all folds but one, and computes the residuals on the fold left out; every row gets its residuals from fits that never saw it, and every row is used for fitting in turn. Then one regression on all the residuals gives $\hat\theta$; averaging one estimate per fold is the other common version.
 
-How much the in-sample version loses depends on the learner. In the lecture's simulation, with bagged trees whose leaves held at least 20 rows, it lost almost nothing: each fit depends little on any one row. A learner that follows its own rows closely, such as fully grown trees or boosting run for many iterations, gives a biased in-sample estimate.
+How much the in-sample version loses depends on the learner. The lecture's simulation used bagged trees that stop splitting a node once it holds 20 rows or fewer, and there the in-sample version covered $\theta$ in 95 of 100 data sets, against 94 with cross-fitting: each fit depends little on any one row. A learner that follows its own rows closely, such as fully grown trees or boosting run for many iterations, gives a biased in-sample estimate. At the extreme, a learner that fits its own rows exactly makes $T_i - \hat m(Z_i) = 0$ for every row, and $\hat\theta$ is not defined.
 
 ### The interval and its limits
 
@@ -104,21 +105,21 @@ $$
 $$
 The default standard error of `lm()` assumes equal variances and is not this one. In the lecture's simulation ($\theta = 1$, $n = 500$, 100 data sets) the interval $\hat\theta \pm 1.96\,\widehat{\mathrm{se}}$ covered $\theta$ in 94 of the 100; the guarantee is asymptotic, under the rate condition.
 
-Three limits:
+Limits:
 
-- **No causal claim without the adjustment condition.** The learners fit whatever $Z$ holds. A common cause of $T$ and $Y$ that is not in $Z$ biases $\hat\theta$ however good the learners are, and nothing in the data reveals it.
+- **No causal claim without the adjustment condition.** The learners fit whatever $Z$ holds. A common cause of $T$ and $Y$ that acts on them other than through $Z$ biases $\hat\theta$ however good the learners are, and nothing in the data reveals it.
 - **Weak overlap.** If $Z$ nearly determines $T$, then $T - \hat m(Z)$ is close to zero for most rows, and $\hat\theta$ divides by almost nothing.
 - **An effect that varies.** If $Y = \theta(Z)\,T + g(Z) + \varepsilon_Y$, then $Y - \ell(Z) = \theta(Z)\,\varepsilon_T + \varepsilon_Y$, and residual on residual estimates
 $$
 \frac{\mathbb E\big[\theta(Z)\,\mathrm{Var}(T \mid Z)\big]}{\mathbb E\big[\mathrm{Var}(T \mid Z)\big]},
 $$
-a weighted average of the effects, weighted toward units whose treatment varies most given $Z$. It is not the average effect, and one number cannot say whom a treatment helps most: ranking units by benefit needs an estimate of $\theta(Z)$.
+a weighted average of the effects, weighted toward units whose treatment varies most given $Z$. It generally differs from the average effect $\mathbb E[\theta(Z)]$; the two agree when $\mathrm{Var}(T \mid Z)$ does not depend on $Z$, as when a binary $T$ is assigned with the same probability to every unit. One number cannot say who a treatment helps most: ranking units by benefit needs an estimate of $\theta(Z)$.
 
 Honest trees use the same split as cross-fitting inside a single tree: choose the splits on one half of the rows, and estimate each leaf's value from the other half.
 
 ## Kernels: features fixed in advance
 
-**Reference**: James et al. (2021), section 9.3 (kernels, introduced for support vector machines; the support vector classifier of sections 9.1 and 9.2 is not part of this course) and section 7.6 (local regression). Rahimi and Recht (2007) for random features.
+**Reference**: James et al. (2021), section 9.3 (kernels, introduced there for support vector machines; the classifiers of sections 9.1 and 9.2 are not part of this course) and section 7.6 (local regression). Rahimi and Recht (2007) for random features.
 
 ### Features
 
@@ -149,9 +150,9 @@ $$
 \varphi(x) &= \big(1, \sqrt2\,x_1, \sqrt2\,x_2, x_1^2, \sqrt2\,x_1x_2, x_2^2\big).
 \end{aligned}
 $$
-The weights $\sqrt2$ are part of the map: ridge on the unweighted monomials penalizes the coefficients differently and is a different estimator. In general $(1 + x^Tz)^d$ is the inner product of all $\binom{p+d}{d}$ monomials of degree up to $d$, each with a weight, computed from one $p$-dimensional inner product. The Gaussian kernel $K(x, x') = \exp\big(-\|x - x'\|^2/2h^2\big)$, with bandwidth $h$, corresponds to infinitely many features.
+The weights $\sqrt2$ are part of the map: ridge on the unweighted monomials penalizes the coefficients differently and is a different estimator. In general $(1 + x^Tz)^d$ is the inner product of all $\binom{p+d}{d}$ monomials of degree up to $d$, each with a weight, computed from one $p$-dimensional inner product. The Gaussian kernel $K(x, x') = \exp\big(-\|x - x'\|^2/2h^2\big)$, with bandwidth $h$, corresponds to infinitely many features. James et al. write it as $\exp\big(-\gamma\|x - x'\|^2\big)$, so $\gamma = 1/(2h^2)$.
 
-What makes a function of two inputs a kernel is that every matrix $\big(K(x_i, x_j)\big)_{i,j}$ it produces is positive semi-definite. For a kernel built from features this is automatic: $c^T\mathbf K c = \|\sum_i c_i\varphi(x_i)\|^2 \ge 0$. The "neural network kernel" $\tanh(\kappa_1\langle x, x'\rangle + \kappa_2)$ is a kernel only for some $\kappa_1, \kappa_2$: at $x = 0$ it gives $K(0, 0) = \tanh(\kappa_2) < 0$ whenever $\kappa_2 < 0$, and no squared norm is negative.
+What makes a function of two inputs a kernel is that every matrix $\big(K(x_i, x_j)\big)_{i,j}$ it produces is positive semi-definite. For a kernel built from features this is automatic: $c^T\mathbf K c = \|\sum_i c_i\varphi(x_i)\|^2 \ge 0$. The "neural network kernel" $\tanh(\kappa_1\langle x, x'\rangle + \kappa_2)$ is not positive semi-definite in general. At $x = 0$ it gives $K(0, 0) = \tanh(\kappa_2) < 0$ whenever $\kappa_2 < 0$, and no squared norm is negative. It fails with $\kappa_2 = 0$ too: for $p = 1$ and $\kappa_1 = 1$, the inputs 1 and 2 give a $2 \times 2$ matrix with determinant $\tanh(1)\tanh(4) - \tanh(2)^2 = -0.17$.
 
 ### Kernel ridge
 
@@ -159,17 +160,17 @@ Replace every inner product in the second form of ridge by the kernel: the $n \t
 $$
 \hat f(x) = \bar y + \mathbf k(x)^T(\mathbf K + \lambda\mathbf I)^{-1}\mathbf y = \bar y + \sum_{i=1}^n \hat\alpha_i\, K(x, x_i), \qquad \hat\alpha = (\mathbf K + \lambda\mathbf I)^{-1}\mathbf y.
 $$
-This is ridge regression on the features $\varphi$, computed without writing them down. The **representer theorem** says more: among all functions in the space that $K$ defines, the minimizer of squared error plus $\lambda$ times the squared norm in that space has this form, a combination of the $n$ functions $K(\cdot, x_i)$. The support vector machine in James et al. has a fit of the same form, with a different loss.
+This is ridge regression on the features $\varphi$, computed without writing them down, with one difference from the previous section: the features are not centered, and in place of a fitted intercept the mean $\bar y$ is added back. (Centering the features as well would mean centering $\mathbf K$.) The **representer theorem** says more: among all functions in the space that $K$ defines, the minimizer of squared error plus $\lambda$ times the squared norm in that space has this form, a combination of the $n$ functions $K(\cdot, x_i)$. The support vector machine in James et al. has a fit of the same form, with a different loss.
 
 ### Kernel ridge and local averages
 
-All three methods of the lecture's life-expectancy figure predict with a weighted sum of the training outcomes. $k$-nearest neighbors gives weight $1/k$ to the $k$ nearest. The kernel-weighted average gives row $i$ the weight $K(x, x_i)/\sum_j K(x, x_j)$, which is never negative. Kernel ridge gives the weights $\mathbf w(x) = (\mathbf K + \lambda\mathbf I)^{-1}\mathbf k(x)$ to the centered outcomes; with the mean added back, the weight on $y_i$ is $w_i(x) + \big(1 - \sum_j w_j(x)\big)/n$. These also sum to one, but some are negative: at one point of the lecture's figure, 39 of the 142.
+All three methods of the lecture's life-expectancy figure (142 countries in 2007, against $\log_{10}$ GDP per capita) predict with a weighted sum of the training outcomes. $k$-nearest neighbors gives weight $1/k$ to the $k$ nearest. The kernel-weighted average gives row $i$ the weight $K(x, x_i)/\sum_j K(x, x_j)$, which for the Gaussian kernel is never negative. Kernel ridge gives the weights $\mathbf w(x) = (\mathbf K + \lambda\mathbf I)^{-1}\mathbf k(x)$ to the centered outcomes; with the mean added back, the weight on $y_i$ is $w_i(x) + \big(1 - \sum_j w_j(x)\big)/n$. These also sum to one, but some are negative: at $\log_{10}$ GDP per capita 3.5, 40 of the 142.
 
-For the kernel-weighted average, the bandwidth plays the part of $k$. A window of width $h$ in $p$ dimensions holds about $nh^p$ training points, so $h \asymp (k/n)^{1/p}$, and the $k$-NN rate's terms $(k/n)^{2/p} + 1/k$ become $h^2 + 1/(nh^p)$, balanced at $h \asymp n^{-1/(p+2)}$ with the same rate $n^{-2/(p+2)}$. Kernel ridge is a different estimator, and its analysis is beyond this course.
+The kernel-weighted average fits a weighted constant in each window; the local regression of James et al. (section 7.6) fits a weighted line. For the kernel-weighted average, the bandwidth plays the part of $k$. A window of width $h$ in $p$ dimensions holds about $nh^p$ training points, so $h \asymp (k/n)^{1/p}$, and the $k$-NN rate's terms $(k/n)^{2/p} + 1/k$ become $h^2 + 1/(nh^p)$, balanced at $h \asymp n^{-1/(p+2)}$ with the same rate $n^{-2/(p+2)}$. Kernel ridge is a different estimator, and its analysis is beyond this course.
 
 ### Cost and the curse
 
-Kernel ridge solves an $n \times n$ system, about $n^3$ operations: with $n = 10^5$ rows, about $10^{15}$. It keeps every training row to predict, as $k$-NN does. And with many inputs nothing is near: from a new point to 1,000 standard normal points, the nearest distance divided by the farthest was 0.0005 with $p = 1$, 0.27 with $p = 10$, and 0.68 with $p = 100$, so a kernel's weights cannot pick out a small neighborhood.
+Kernel ridge solves an $n \times n$ system, about $n^3$ operations: with $n = 10^5$ rows, about $10^{15}$. It keeps every training row to predict, as $k$-NN does. And with many inputs nothing is near: from a new point to 1,000 standard normal points, the nearest distance divided by the farthest was 0.0005 with $p = 1$, 0.27 with $p = 10$, and 0.68 with $p = 100$. With $p = 100$ even the nearest training point is two-thirds as far away as the farthest, and a kernel's weights cannot pick out a small neighborhood.
 
 ## Networks: features fitted to the outcome
 
@@ -177,7 +178,7 @@ Kernel ridge solves an $n \times n$ system, about $n^3$ operations: with $n = 10
 
 ### A network with its first layer frozen
 
-A network with one hidden layer of $M$ units has features $h_k(x) = g^{-1}(w_{k0} + w_k^T x)$, with $g^{-1}$ the logistic function, and output $f(x) = \beta_0 + \sum_{k=1}^M \beta_k h_k(x)$. Draw the hidden weights $w_{k0}, w_k$ at random and never train them. What is left is linear regression on $M$ fixed features; with a penalty on the squared output weights (the `decay` of `nnet`, which also penalizes $\beta_0$), it is ridge on the features $(1, h_1, \ldots, h_M)$, which by the previous part is kernel ridge with
+A network with one hidden layer of $M$ units has features $h_k(x) = g^{-1}(w_{k0} + w_k^T x)$, with $g^{-1}$ the logistic function (the inverse link of "A GLM of GLMs", not the $g(Z)$ of double machine learning), and output $f(x) = \beta_0 + \sum_{k=1}^M \beta_k h_k(x)$. Draw the hidden weights $w_{k0}, w_k$ at random and never train them. What is left is linear regression on $M$ fixed features; with a penalty on the squared output weights (the `decay` of `nnet`, which also penalizes $\beta_0$), it is ridge on the features $(1, h_1, \ldots, h_M)$, with the constant penalized like the others and no separate intercept. By the previous part, that is kernel ridge, without centering $\mathbf y$, with
 $$
 K(x, x') = 1 + \sum_{k=1}^M h_k(x)\, h_k(x').
 $$
@@ -187,7 +188,7 @@ Training the first layer as well fits the features to $y$. The fit is no longer 
 
 ### Trained features in the lecture's simulation
 
-In the lecture's simulation, $p = 10$ standard normal inputs, noise standard deviation 0.5, and each method's penalty (and the kernel's bandwidth) chosen on 500 tuning rows. On the truth $f^\star(x) = \sin(2u) + u^2/2$ with $u = v^T x$, which depends on $x$ through one direction $v$, the excess risk at $n = 2{,}000$ (mean of three data sets) was:
+In the lecture's simulation, $p = 10$ standard normal inputs, noise standard deviation 0.5, and each method's penalty (and the kernel's bandwidth) chosen on 500 tuning rows. The **excess risk** of a fit $\hat f$ is $\mathbb E\big[(\hat f(X) - f^\star(X))^2\big]$ over a new $X$, with the fit held fixed: the expected squared error of a prediction minus the noise variance (0.25 here), which no method can remove. On the truth $f^\star(x) = \sin(2u) + u^2/2$ with $u = v^T x$, which depends on $x$ through one direction $v$, the excess risk at $n = 2{,}000$ (mean of three data sets) was:
 
 | Method | Excess risk |
 |---|:-:|
@@ -197,9 +198,9 @@ In the lecture's simulation, $p = 10$ standard normal inputs, noise standard dev
 | kernel ridge (Gaussian) | 0.26 |
 | network with 10 units, trained | 0.054 |
 
-The frozen and trained networks with 10 units started from the same weights. After training, three of the ten units pointed almost along $v$ ($|\cos| > 0.99$); at the start the closest had $|\cos| = 0.71$. When the truth depends on a few directions, fitting the features can find them.
+The frozen and trained networks with 10 units started from the same weights. In one data set with $n = 1{,}000$, after training, three of the ten units pointed almost along $v$ ($|\cos| > 0.99$); at the start the closest had $|\cos| = 0.71$. When the truth depends on a few directions, fitting the features can find them.
 
-On the radial truth $f^\star(x) = 2\cos\|x\|$, which has no such direction, kernel ridge had the lowest excess risk (0.18 to 0.23 across the four sample sizes) and every network, frozen or trained, did no better than linear regression (about 0.30), which here is close to a constant. No method wins on every truth.
+On the radial truth $f^\star(x) = 2\cos\|x\|$, which has no such direction, kernel ridge had the lowest excess risk (0.18 to 0.22 across the four sample sizes), and every network, frozen or trained, came within 0.02 of linear regression (about 0.30), which here is close to a constant.
 
 ### Deeper networks
 
@@ -207,15 +208,17 @@ A deep network composes layers, $f = f_L \circ \cdots \circ f_1$: each layer's u
 
 **Universal approximation** (Cybenko 1989). For any continuous $f$ on $[0, 1]^p$, any continuous sigmoidal function $\sigma$ (such as $g^{-1}$), and any $\epsilon > 0$, there are $M$ and weights such that $\big|f(x) - \sum_{k=1}^M \beta_k\,\sigma(w_{k0} + w_k^T x)\big| < \epsilon$ for every $x$ in $[0, 1]^p$. It says such weights exist, and nothing about how many rows are needed to find them or whether a fit will.
 
-## Which parts are needed: ablation
-
-**Reference**: Tao (2007).
-
-### Ablation
+## Ablation
 
 An **ablation** removes or replaces one part of a method, holds everything else fixed, runs it again on the same data, and compares. The course has run several without the name: permutation importance scrambles one input without refitting (does the fitted model use it?), leaving one covariate out removes it and refits (does the pipeline need it?), every leaderboard's baseline removes everything, and a random forest is bagging with one change, the inputs sampled at each split.
 
-The lecture's ablation of double machine learning used the simulation above: a partially linear model with $\theta = 1$, $n = 500$, five inputs in $Z$, bagged trees as the learner, and 100 simulated data sets, every version run on the same ones.
+### The lecture's ablations
+
+The lecture's ablation of double machine learning used the simulation above: a partially linear model with $\theta = 1$ and $n = 500$, five standard normal inputs in $Z$, and standard normal noises, with
+$$
+m(Z) = \sin(2Z_1) + Z_2^2/2 - 1/2, \qquad g(Z) = \cos(2Z_1) + Z_2^2 + Z_3/2.
+$$
+The learner was the bagged trees above, and there were 100 simulated data sets, every version run on the same ones.
 
 | Version | Mean $\hat\theta$ | Interval covers $\theta$ (of 100) |
 |---|:-:|:-:|
@@ -225,31 +228,31 @@ The lecture's ablation of double machine learning used the simulation above: a p
 | no cross-fitting | 1.00 | 95 |
 | all parts: double machine learning | 1.01 | 94 |
 
-The first two rows keep the confounding: with the true functions their limits are 1.50 and 1.52, because the confounding in this model is curved and linear partialling out removes only its linear part. Without residualizing $T$, the estimate falls toward $\theta\,\mathbb E[\varepsilon_T^2]/\mathbb E[T^2]$, which is 0.50 with the true $\ell$. Removing cross-fitting cost nothing here, for these trees on these data, and this is the limit of an ablation: it answers for one pipeline on one distribution. The derivation needs cross-fitting, and with a learner that follows its own rows closely the in-sample version is biased. Whether one part is needed can depend on another part, so removing parts one at a time can mislead.
+The first two rows keep the confounding: as $n$ grows they tend to 1.50 and 1.52, because $m$ and $g$ are curved in the inputs they share, and linear partialling out removes only the linear part of the confounding. Without residualizing $T$, the estimate falls toward $\theta\,\mathbb E[\varepsilon_T^2]/\mathbb E[T^2]$, which is 0.50 with the true $\ell$. Removing cross-fitting cost nothing here, for these trees on these data, though the derivation needs it and other learners do (see "Cross-fitting"). That is the limit of an ablation: it answers for one pipeline on one distribution. Whether one part is needed can depend on another part, so removing parts one at a time can mislead.
 
 An ablation is an experiment, and the course's rules for comparing models apply to it. Compare the two versions on the same rows, with paired losses and the standard error of their difference. Choose the ablations before the test rows are opened. Say whether the reduced version was tuned again. And when a method has random starting points, run several. In the lecture, twenty starting weights for two trained networks on one data set gave median excess risks of 0.058 with 10 units and 0.105 with 20, but one start with 10 units scored 0.129, worse than every run with 20: with one run of each, the network with 20 units would have looked better in 5% of pairings.
 
 ### Working without the tool
+
+**Reference**: Tao (2007).
 
 Tao's advice to mathematicians is that once a favorite tool has proved a result, one should try to rewrite the argument without it; a tool that is understood allows this, though the argument becomes longer and messier. The same question applies to methods: how could the job be done without the tool you usually reach for? This lecture's answers:
 
 | Tool | Without it | What that showed |
 |---|---|---|
 | learners in double machine learning | linear partialling out | biased here: the confounding is curved |
-| the kernel | explicit features, then ridge | the same predictions, more arithmetic |
-| a trained first layer | frozen random features | far worse on one truth, no worse on the other |
+| the polynomial kernel | explicit features, then ridge | the same predictions, more arithmetic |
+| a trained first layer | frozen random features | far worse on one truth, about the same on the other |
 | cross-fitting | in-sample residuals | no cost here, for these trees |
-
-Each answer says what the tool contributes, and sometimes that it contributes nothing on the problem at hand.
 
 ## Summary
 
-With learners fitted on other rows, regressing the outcome's residual on the treatment's residual estimates the effect of a treatment in the partially linear model, and the learners' errors enter only as products, so they can be slower than $n^{-1/2}$. The estimate is causal only under the adjustment condition. Ridge regression can be computed from inner products alone, so a kernel lets it use very many features, or infinitely many, without writing them down; a network with its first layer frozen at random is kernel ridge on random features, and training that layer fits the features to the outcome, which helps when the truth has a structure the features can find. Which parts of a method are needed is a question for an experiment: remove one, hold the rest fixed, and compare against the noise.
+With learners fitted on other rows, regressing the outcome's residual on the treatment's residual estimates the effect of a treatment in the partially linear model, and the learners' errors enter only as products, so they can be slower than $n^{-1/2}$. The estimate is causal only under the adjustment condition. Ridge regression can be computed from inner products alone, so a kernel lets it use very many features, or infinitely many, without writing them down; a network with its first layer frozen at random is kernel ridge on random features, and training that layer fits the features to the outcome, which helps when the truth has a structure the features can find. Which parts of a method are needed is a question for an experiment: remove one, hold the rest fixed, and compare the difference with its variation across data sets or starting points.
 
 ## References
 
 - Chernozhukov, V., Chetverikov, D., Demirer, M., Duflo, E., Hansen, C., Newey, W. and Robins, J. (2018). Double/debiased machine learning for treatment and structural parameters. *The Econometrics Journal* 21(1), C1--C68. [doi:10.1111/ectj.12097](https://doi.org/10.1111/ectj.12097). Section and assumption numbers as in [arXiv:1608.00060](https://arxiv.org/abs/1608.00060).
 - Cybenko, G. (1989). Approximation by superpositions of a sigmoidal function. *Mathematics of Control, Signals and Systems* 2(4), 303--314. [doi:10.1007/BF02551274](https://doi.org/10.1007/BF02551274)
-- James, G., Witten, D., Hastie, T. and Tibshirani, R. (2021). *An Introduction to Statistical Learning with Applications in R*, 2nd edition. Springer. Sections 7.6, 9.3, 10.1, and 10.2.
+- James, G., Witten, D., Hastie, T. and Tibshirani, R. (2021). *An Introduction to Statistical Learning with Applications in R*, 2nd edition. Springer Texts in Statistics. Springer, New York. [doi:10.1007/978-1-0716-1418-1](https://doi.org/10.1007/978-1-0716-1418-1). Sections 7.6, 9.3, 10.1, and 10.2.
 - Rahimi, A. and Recht, B. (2007). Random features for large-scale kernel machines. *Advances in Neural Information Processing Systems* 20, 1177--1184. [papers.nips.cc/paper/3182](https://papers.nips.cc/paper/3182-random-features-for-large-scale-kernel-machines)
 - Tao, T. (2007). Learn the limitations of your tools. *What's new* (blog), career advice. [terrytao.wordpress.com/career-advice/learn-the-limitations-of-your-tools](https://terrytao.wordpress.com/career-advice/learn-the-limitations-of-your-tools/)

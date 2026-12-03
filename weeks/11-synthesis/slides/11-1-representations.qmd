@@ -110,7 +110,7 @@ ror <- function(ry, rt) {
   est <- sum(rt * ry) / sum(rt^2); e <- ry - est * rt
   c(est = est, se = sqrt(sum(rt^2 * e^2)) / sum(rt^2))
 }
-# The learner for both nuisance functions: bagged trees (a forest that may split on any input), leaves of 20.
+# The learner for both nuisance functions: bagged trees (a forest that may split on any input); a node of 20 rows or fewer is not split.
 learner <- function(Z, v) randomForest(Z, v, ntree = 100, mtry = q_z, nodesize = 20)
 crossfit <- function(Z, v, fold) {   # each row predicted by a fit to the other folds
   out <- numeric(length(v))
@@ -212,6 +212,8 @@ for (tn in names(truths)) for (n in ns) for (r in 1:reps) {
 feat <- bind_rows(feat)
 feat_mean <- feat |> group_by(truth, n) |> summarise(across(linear:trained10, mean), .groups = "drop")
 fm <- function(tn, nn, col) feat_mean[[col]][feat_mean$truth == tn & feat_mean$n == nn]
+# Radial truth: the largest gap, over sample sizes, between a network's mean excess risk and linear regression's
+rad_gap <- with(filter(feat_mean, truth == "radial"), max(abs(cbind(frozen10, frozen200, trained10) - linear)))
 method_names <- c(linear = "linear regression", kernel = "kernel ridge", frozen200 = "frozen, M = 200",
                   frozen10 = "frozen, M = 10", trained10 = "trained, M = 10")
 method_cols <- c(linear = "grey50", kernel = v_teal, frozen200 = m_orange, frozen10 = m_pink, trained10 = v_dark)
@@ -257,7 +259,7 @@ kr_g <- mean(gm$lifeExp) + drop(exp(-outer(grid_g$lgdp, gm$lgdp, "-")^2 / (2 * h
 # on y_i is w_i + (1 - sum(w)) / n, so the weights sum to one; some are negative.
 w_at <- drop(exp(-(3.5 - gm$lgdp)^2 / (2 * h_g^2)) %*% solve(K_g + lam_g * diag(nrow(gm))))
 w_raw <- w_at + (1 - sum(w_at)) / nrow(gm)
-n_negative <- sum(w_raw < -1e-4)
+n_negative <- sum(w_raw < 0)
 # The curse: distances from a new point to 1,000 standard normal points, nearest over farthest
 near_far <- sapply(c(1, 10, 100), function(p) { X <- matrix(rnorm(1000 * p), 1000); d <- sqrt(colSums((t(X) - rnorm(p))^2)); min(d) / max(d) })
 ```
@@ -405,7 +407,7 @@ $$
 - The first is close to $\mathbb E\big[m(Z)\,(g - \hat g)(Z)\big] / \mathbb E[T^2]$: first order in the error of $\hat g$
 - A learner's error shrinks more slowly than $n^{-1/2}$, so this term can dominate the standard error
 
-And there is no $\hat g$ to subtract: $Y$ on $Z$ estimates $\ell$, not $g$
+And $Y$ on $Z$ estimates $\ell$, not $g$: for a continuous $T$, fitting $g = \ell - \theta m$ needs $\theta$ itself
 
 ## Residual on residual
 
@@ -466,7 +468,7 @@ $$
 \end{aligned}
 $$
 
-So $\hat\theta - \theta \approx \big(\mathbb E[ab] - \theta\,\mathbb E[b^2]\big)/\mathbb E[\varepsilon_T^2]$, plus noise of order $n^{-1/2}$: the learners' errors enter as products (the first try had one error, to the first power). Enough, with regularity conditions (Chernozhukov et al. 2018):
+So, for $\mathbb E[b^2] \ll \mathbb E[\varepsilon_T^2]$, $\hat\theta - \theta \approx \big(\mathbb E[ab] - \theta\,\mathbb E[b^2]\big)/\mathbb E[\varepsilon_T^2]$, plus noise of order $n^{-1/2}$: the learners' errors enter as products (the first try had one error, to the first power). Enough, with regularity conditions (Chernozhukov et al. 2018):
 $$
 \|b\|_2\,\big(\|a\|_2 + \|b\|_2\big) = o_p\big(n^{-1/2}\big), \quad \text{for example both errors } o_p\big(n^{-1/4}\big)
 $$
@@ -512,14 +514,14 @@ Beyond least squares the estimator has two parts: residualizing $T$ as well as $
 An **ablation**: remove one part, keep everything else fixed, run again on the same data, compare. On simulated data the true $\theta$ is known, so every version can be checked against it
 
 - A partially linear model with $\theta = `r theta`$, $n = `r n_dml`$, five inputs in $Z$ (three of them used); $m$ and $g$ curved
-- Learner for both nuisance functions: bagged trees, leaves of 20
+- Learner for $m$ and $\ell$: bagged trees; nodes of 20 rows or fewer not split
 - `r R_dml` simulated data sets; every version run on the same ones
 
 ## One simulation, each part removed {minutes="3"}
 
 ::: {.notes}
 Read top down. No adjustment and linear partialling out: near their limits, `r f2(lim_none)` and `r f2(lim_linear)`, with the confounding left in. T not residualized: with the true ell the limit is `r f2(lim_yonly)`; the fitted ell is smoother, so `r f2(dt("y_only", "mean"))`.
-No cross-fitting cost nothing here: with leaves of 20 the in-sample fits barely chase their own rows, and what they do chase nearly cancels in the ratio. Out-of-bag predictions (a built-in cross-fit) give `r f2(dt("oob", "mean"))`, covering `r dt("oob", "cover")`. The seminar has a learner for which it matters.
+No cross-fitting cost nothing here: with nodes of 20 or fewer left unsplit the in-sample fits barely chase their own rows, and what they do chase nearly cancels in the ratio. Out-of-bag predictions (a built-in cross-fit) give `r f2(dt("oob", "mean"))`, covering `r dt("oob", "cover")`. The seminar has a learner for which it matters.
 Coverage of `r dt("dml", "cover")` with the parts all in: near 95, not at it; the conditions are asymptotic.
 :::
 
@@ -561,7 +563,7 @@ Standard error from the residual regression, allowing unequal variances (`lm()`'
 $$
 \widehat{\mathrm{se}}(\hat\theta) = \frac{\sqrt{\sum_i \tilde t_i^{\,2}\,\hat e_i^{\,2}}}{\sum_i \tilde t_i^{\,2}}
 $$
-One $\theta$ says how much the care helps on average, not whom it helps most: ranking patients needs an effect that varies with $Z$
+One $\theta$ says how much the care helps on average, not who it helps most: ranking patients needs an effect that varies with $Z$
 
 In the simulation, $\hat\theta$ averaged `r f3(dt("dml", "mean"))` with standard deviation `r f3(dt("dml", "sd"))`; the standard error averaged `r f3(dt("dml", "se"))`; $\hat\theta \pm 1.96\,\widehat{\mathrm{se}}$ covered $\theta$ in `r dt("dml", "cover")` of `r R_dml` data sets
 
@@ -572,7 +574,7 @@ Nothing here makes $\theta$ causal. That is the adjustment condition, and no lea
 ## Unobserved confounding
 
 ::: {.notes}
-Legacy slide, X renamed T. The learners fit whatever Z holds; a common cause outside Z biases theta-hat however good they are.
+Legacy slide, X renamed T. The learners fit whatever Z holds; a common cause acting other than through Z biases theta-hat however good they are.
 :::
 
 *Observed* predictors must capture *everything* about how treatment assignment and treatment effectiveness are related
@@ -628,7 +630,7 @@ Compress: weak overlap divides by almost nothing; a varying effect gives a weigh
 $$
 \frac{\mathbb E\big[\theta(Z)\,\mathrm{Var}(T \mid Z)\big]}{\mathbb E\big[\mathrm{Var}(T \mid Z)\big]},
 $$
-a weighted average of the effects, weighted toward the units whose treatment varies most, and not the average effect
+a weighted average of the effects, weighted toward the units whose treatment varies most, which generally differs from the average effect $\mathbb E[\theta(Z)]$
 
 ## {.inverse .center}
 
@@ -730,11 +732,11 @@ Every inner product in the n by n form replaced by K. Representer theorem: by na
 
 $\mathbf y$ centered. Replace every inner product by a kernel $K(x, x') = \langle\varphi(x), \varphi(x')\rangle$: the $n \times n$ matrix $\mathbf K$ with entries $K(x_i, x_j)$, and $\mathbf k(x) = \big(K(x, x_1), \ldots, K(x, x_n)\big)$
 $$
-\hat f(x) = \mathbf k(x)^T(\mathbf K + \lambda\mathbf I)^{-1}\mathbf y = \sum_{i=1}^n \hat\alpha_i\, K(x, x_i),
+\hat f(x) = \bar y + \mathbf k(x)^T(\mathbf K + \lambda\mathbf I)^{-1}\mathbf y = \bar y + \sum_{i=1}^n \hat\alpha_i\, K(x, x_i),
 \qquad \hat\alpha = (\mathbf K + \lambda\mathbf I)^{-1}\mathbf y
 $$
 
-- Ridge regression on the features $\varphi$, computed without ever writing them down
+- Ridge regression on the features $\varphi$ (not centered), never written down
 - To predict at $x$: the similarities of $x$ to each training point, then a weighted sum
 
 ::: {.leave}
@@ -744,7 +746,7 @@ $$
 ## Kernels: similarity
 
 ::: {.notes}
-Legacy examples (from ESL); "for some kappa" added: at x = 0, K(0, 0) = tanh(kappa_2) < 0 when kappa_2 < 0.
+Legacy examples (from ESL); "not PSD in general" added: at x = 0, K(0, 0) = tanh(kappa_2) < 0 when kappa_2 < 0; with kappa_2 = 0, p = 1, inputs 1 and 2 give determinant -0.17.
 Pictures: every pair of 25 points in [-1, 1]; Gaussian h = 0.25, polynomial d = 2. The Gaussian is local, the polynomial is not.
 :::
 
@@ -755,7 +757,7 @@ For any inner product $\langle \cdot, \cdot \rangle$
 - $K(\mathbf x, \mathbf x') = \langle \mathbf x, \mathbf x' \rangle$ is a kernel, and so are
 - $(1 + \langle \mathbf x, \mathbf x' \rangle)^d$: degree $d$ polynomial
 - $\exp(-\| \mathbf x - \mathbf x' \|^2 / 2h^2)$: radial basis, Gaussian, bandwidth $h$
-- $\tanh(\kappa_1 \langle \mathbf x, \mathbf x' \rangle + \kappa_2)$: neural network (for some $\kappa_1, \kappa_2$)
+- $\tanh(\kappa_1 \langle \mathbf x, \mathbf x' \rangle + \kappa_2)$: neural network (not positive semi-definite in general)
 :::
 ::: {.column width="56%"}
 ```{r}
@@ -921,7 +923,7 @@ plot_feat <- function(tn) {
     scale_x_log10(breaks = ns, labels = big) +
     scale_y_continuous(limits = c(0, NA)) +
     scale_colour_manual(values = method_cols, labels = method_names, name = NULL) +
-    labs(x = paste0("training rows n (log scale); each point a mean of ", reps, " data sets"), y = "excess risk")
+    labs(x = paste0("training rows n (log scale; mean of ", reps, " data sets)"), y = "excess risk")
 }
 plot_feat("one direction")
 ```
@@ -931,7 +933,7 @@ Same network, same start, $M = 10$: training the first layer takes the excess ri
 ## The trained first layer {minutes="3"}
 
 ::: {.notes}
-Left: the trained network at n = 1,000 (first data set), each hidden unit's |cos| with v, at its random start and after training. Right: a truth with no direction to find. Linear regression is close to a constant here (cos of the norm has no linear part), and no network, frozen or trained, does better.
+Left: the trained network at n = 1,000 (first data set), each hidden unit's |cos| with v, at its random start and after training. Right: a truth with no direction to find. Linear regression is close to a constant here (cos of the norm has no linear part), and every network, frozen or trained, is within `r f3(rad_gap)` of it.
 :::
 
 ```{r}
@@ -945,14 +947,14 @@ p_align <- align |> mutate(unit = factor(unit)) |>
   geom_point(aes(x = before), colour = "grey55", size = 3) +
   geom_point(aes(x = after), colour = v_dark, size = 3.6) +
   scale_x_continuous(limits = c(0, 1)) +
-  labs(x = "|cos| of unit's weights with v (grey: start)", y = "hidden unit", title = "One direction: the trained units") +
+  labs(x = "|cos| with v (grey: start)", y = "hidden unit", title = "One direction: the trained units") +
   theme(plot.title = element_text(size = 16), axis.text.y = element_text(size = 11))
 p_radial <- plot_feat("radial") + labs(title = "Radial truth: f*(x) = 2 cos||x||") +
   theme(plot.title = element_text(size = 16), legend.text = element_text(size = 13))
 p_align + p_radial + plot_layout(widths = c(1, 1.5))
 ```
 
-`r sum(align$after > 0.99)` of 10 trained units point along $v$ ($|\cos| > 0.99$; at the start, at most `r f2(max(align$before))`). Radial truth: kernel ridge does best; no network, frozen or trained, does better than linear regression
+`r sum(align$after > 0.99)` of 10 trained units point along $v$ ($|\cos| > 0.99$; at the start, at most `r f2(max(align$before))`; $n = 1{,}000$). Radial truth: kernel ridge does best; every network does about as well as linear regression
 
 ::: {.retrieval}
 No free lunch theorem: choosing a method is an assumption about the world
@@ -1154,7 +1156,7 @@ Terence Tao, to mathematicians: once a favorite tool has proved something, rewri
 | Tool | Without it | What that showed |
 |---|---|---|
 | learners in double ML | linear partialling out | biased: the confounding is curved |
-| the kernel | explicit features, then ridge | the same predictions |
+| the polynomial kernel | explicit features, then ridge | the same predictions |
 | a trained first layer | frozen random features | far worse on one truth only |
 | cross-fitting | in-sample residuals | no cost, for these trees |
 :::
