@@ -1,27 +1,90 @@
 ---
 title: "Effects from flexible fits, and features fixed or learned"
 subtitle: "Double machine learning, kernels, networks, and ablation"
+execute:
+  echo: true
+  warning: false
+  message: false
+resources:
+  - sims.R
 format:
-  html: default
+  html:
+    code-fold: true
+    code-summary: "Show the code"
+    fig-width: 6.5
+    fig-height: 3.2
   pdf:
-    # The printable version, as for the other notes: Latin Modern by pdfLaTeX.
+    # The printable version, as for the other notes: no code, Latin Modern by pdfLaTeX.
+    # Figures as PNG: their labels use characters (such as ℓ) that the pdf device cannot draw.
     pdf-engine: pdflatex
+    echo: false
+    fig-width: 6.5
+    fig-height: 3.2
+    fig-format: png
+    fig-dpi: 300
+    # Figures near where the text refers to them: here if there is room, else at the top or bottom of a page.
+    fig-pos: "htbp"
+    include-in-header:
+      text: |
+        \renewcommand{\topfraction}{0.85}
+        \renewcommand{\bottomfraction}{0.7}
+        \renewcommand{\textfraction}{0.1}
+        \renewcommand{\floatpagefraction}{0.75}
     geometry: margin=2.5cm
 ---
 
-This note goes with the course's final lecture. It has four parts: estimating the effect of a treatment with flexible fits (double machine learning); kernels, which use many features without writing them down; networks, which fit their features to the outcome; and ablation, a way to find out which parts of a method are needed. The numbers quoted are from the lecture's simulations and figures. Each part names the reading it draws on; full references are at the end.
+This note goes with the course's final lecture. Its four sections are: estimating the effect of a treatment with flexible fits (double machine learning); kernels, which use many features without writing them down; networks, which fit their features to the outcome; and ablation, a way to find out which parts of a method are needed. Each section ends with its takeaways. Boxes marked [optional] hold proofs and other details; the rest of the note can be read without them, and in the HTML version each box can be hidden. The numbers are from the lecture's simulations and figures. The code for every figure is in the HTML version, and the simulations are in [sims.R](https://ml4ds.com/weeks/11-synthesis/sims.R). Full references are at the end.
+
+```{r}
+#| label: setup
+#| code-summary: "Show the setup code"
+library(tidyverse)
+library(patchwork)
+library(ggdag)
+# The lecture's simulations and the life-expectancy fits, shared with the lecture's slides. sims.R holds the
+# one set.seed(310); the random steps in this note continue from it. The first run takes about six minutes.
+source("sims.R", chdir = TRUE)
+# Course palette (theme/st310.scss): viridis for the primary scale, magma for the second.
+v_dark <- "#440154"; v_blue <- "#31688e"; v_teal <- "#21918c"; m_pink <- "#b73779"; m_orange <- "#fc8961"
+light_blue <- "#cfe1ec"
+theme_set(theme_minimal(base_size = 11))
+f2 <- function(x) sprintf("%.2f", x)
+f3 <- function(x) sprintf("%.3f", x)
+big <- function(x) format(round(x), big.mark = ",")
+```
 
 ## An effect from flexible fits
 
-**Reference**: Chernozhukov et al. (2018), section 1, and section 4.1 for the score (equation 4.4), the rate condition (Assumption 4.1(e)(ii)), and the interval (Theorem 4.1).
+**Reference**: Chernozhukov et al. (2018), section 1.
+
+A flexible model, such as a forest, can predict an outcome well. Can it also say how much a treatment changes that outcome? A forest has no coefficient to read off, and its fit is biased on purpose: smoothing and shrinkage trade bias for variance. Double machine learning uses flexible fits for everything except the effect, and combines them so that their errors do little harm to the estimate of the effect.
 
 ### The target
 
-A treatment $T$, an outcome $Y$, and inputs $Z$. In the structural model of the adjustment theorem, with edges $Z \to T$, $Z \to Y$, and $T \to Y$, and independent noises, suppose $Z$ holds every common cause of $T$ and $Y$ and no consequence of $T$, and that $P(T = t \mid Z) > 0$ (for a continuous $T$, a positive density). Then
+```{r}
+#| label: fig-dags
+#| fig-cap: "Left: the inputs $Z$ hold every common cause of the treatment $T$ and the outcome $Y$, and the effect of $T$ can be estimated by adjusting for $Z$. Right: a common cause $U$ that is not observed (grey); no adjustment for the observed inputs removes it."
+#| fig-height: 2.2
+dag_plot <- function(spec, hidden = character(0)) {
+  dag(spec) |> tidy_dagitty() |>
+    mutate(hid = name %in% hidden, lt = ifelse(name %in% hidden, "dashed", "solid")) |>
+    ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
+    geom_dag_edges(aes(edge_linetype = lt), edge_width = 0.9) +
+    geom_dag_point(aes(colour = hid), size = 11, show.legend = FALSE) +
+    geom_dag_text(size = 4.5, colour = v_dark) +
+    scale_colour_manual(values = c(`FALSE` = "#e5ecf6", `TRUE` = "grey80")) +
+    coord_cartesian(clip = "off") +
+    theme_dag_blank()
+}
+dag_plot('{ Z [pos="1,1"] T [pos="0,0"] Y [pos="2,0"] Z -> T Z -> Y T -> Y }') +
+  dag_plot('{ Z [pos="1,1"] U [pos="1,-0.6"] T [pos="0,0"] Y [pos="2,0"] Z -> T Z -> Y T -> Y U -> T U -> Y }', hidden = "U")
+```
+
+There is a treatment $T$, an outcome $Y$, and inputs $Z$. Suppose $Z$ holds every common cause of $T$ and $Y$ and no consequence of $T$ (the left graph of @fig-dags), and that every value of $T$ is possible at every value of $Z$. Then the adjustment theorem gives the average outcome if everyone were set to $T = t$:
 $$
 \mathbb E[Y \mid do(T = t)] = \mathbb E_Z\big[\mathbb E[Y \mid T = t, Z]\big].
 $$
-If the effect of $T$ is the same for every unit and linear in $t$, this whole curve is $\theta\, t$ plus a constant, and the effect is one number, $\theta$.
+If the effect of $T$ is the same for every unit and linear in $t$, this curve is $\theta\, t$ plus a constant, and the effect is one number, $\theta$.
 
 ### The partially linear model
 
@@ -31,16 +94,81 @@ Y &= \theta\, T + g(Z) + \varepsilon_Y, &\qquad \mathbb E[\varepsilon_Y \mid T, 
 T &= m(Z) + \varepsilon_T, & \mathbb E[\varepsilon_T \mid Z] &= 0.
 \end{aligned}
 $$
-Here $m(Z) = \mathbb E[T \mid Z]$ is how $Z$ moves the treatment and $g(Z)$ is how $Z$ moves the outcome directly. Regressing $Y$ on $Z$ alone estimates neither $g$ nor $\theta$ but
+Here $m(Z) = \mathbb E[T \mid Z]$ is how $Z$ moves the treatment, and $g(Z)$ is how $Z$ moves the outcome other than through $T$. Regressing $Y$ on $Z$ alone estimates neither $g$ nor $\theta$, but
 $$
 \ell(Z) = \mathbb E[Y \mid Z] = \theta\, m(Z) + g(Z).
 $$
-The functions $m$, $g$, and $\ell$ are **nuisance functions**: needed to get $\theta$, not wanted for themselves. A learner can fit $m$ (regress $T$ on $Z$) and $\ell$ (regress $Y$ on $Z$). The third, $g(Z) = \mathbb E[Y - \theta T \mid Z]$, involves $\theta$; with a binary $T$ it is also $\mathbb E[Y \mid T = 0, Z]$, which a learner can fit on the untreated rows.
+The functions $m$, $g$, and $\ell$ are **nuisance functions**: needed to get $\theta$, but not wanted for themselves. A learner can estimate $m$ by regressing $T$ on $Z$, and $\ell$ by regressing $Y$ on $Z$.
 
-The partialling-out theorem says that the coefficient on $T$ in the least-squares regression of $Y$ on $T$ and $Z$ equals the slope of $Y$'s residual on $T$'s residual, after each has been regressed on $Z$; this holds for any data. When $m$ and $g$ are linear, that coefficient estimates $\theta$. The question of this part is what happens when the two regressions on $Z$ are replaced by learners such as forests or boosted trees.
+The lecture's simulation uses this model with $\theta = 1$, $n = 500$ rows, five independent standard normal inputs in $Z$, standard normal noises, and
+$$
+m(Z) = \sin(2Z_1) + Z_2^2/2 - 1/2, \qquad g(Z) = \cos(2Z_1) + Z_2^2 + Z_3/2.
+$$
+Both functions are curved in $Z_1$ and $Z_2$, so $Z$ confounds the effect of $T$ in a way that a linear model of $Z$ does not capture.
 
-### A first try
+When $m$ and $g$ are linear, the partialling-out theorem already gives an estimate: the coefficient on $T$ in the least-squares regression of $Y$ on $T$ and $Z$ equals the slope of $Y$'s residual on $T$'s residual, after each has been regressed on $Z$. (This identity holds for any data; linearity of $m$ and $g$ is what makes the coefficient estimate $\theta$.) Double machine learning keeps the residual-on-residual form and replaces the two linear regressions on $Z$ by learners.
 
+### The method
+
+Double machine learning, for the partially linear model:
+
+1. Split the rows at random into $K$ folds (five in the lecture).
+2. For each fold, fit a learner of $Y$ on $Z$ and a learner of $T$ on $Z$ to the other folds, and use them to predict the rows of this fold: $\hat\ell(Z_i)$ and $\hat m(Z_i)$ (@fig-crossfit).
+3. Compute every row's residuals, $Y_i - \hat\ell(Z_i)$ and $T_i - \hat m(Z_i)$.
+4. Regress the first residual on the second, through the origin:
+$$
+\hat\theta = \frac{\sum_i \big(T_i - \hat m(Z_i)\big)\big(Y_i - \hat\ell(Z_i)\big)}{\sum_i \big(T_i - \hat m(Z_i)\big)^2}.
+$$
+5. Report $\hat\theta \pm 1.96\,\widehat{\mathrm{se}}$, with the standard error below.
+
+```{r}
+#| label: fig-crossfit
+#| fig-cap: "Cross-fitting with five folds. In each round the learners are fitted to four folds (light) and predict the fifth (pink). After five rounds, every row has residuals from fits that never saw it, and every row has been used for fitting."
+#| fig-width: 5.5
+#| fig-height: 2.4
+expand_grid(round = 1:5, fold = 1:5) |>
+  mutate(role = ifelse(round == fold, "residuals computed", "learners fitted")) |>
+  ggplot(aes(fold, round, fill = role)) +
+  geom_tile(colour = "white", linewidth = 1.2) +
+  scale_fill_manual(values = c("learners fitted" = light_blue, "residuals computed" = m_pink), name = NULL) +
+  scale_y_reverse(breaks = 1:5, labels = paste("round", 1:5)) +
+  scale_x_continuous(breaks = 1:5, labels = paste("fold", 1:5), position = "top") +
+  coord_equal() +
+  labs(x = NULL, y = NULL) +
+  theme(panel.grid = element_blank())
+```
+
+```{r}
+#| label: fig-one-dataset
+#| fig-cap: "One data set from the lecture's simulation ($\\theta = 1$, $n = 500$). Left: $Y$ against $T$, with the least-squares line (solid) and a line of slope $\\theta = 1$ (dashed). Right: the residuals of $Y$ and of $T$, each from bagged trees fitted to the other four folds, with the regression through the origin (solid) and a line of slope 1 (dashed)."
+d1 <- plm(n_dml)
+fold1 <- sample(rep(1:5, length.out = n_dml))
+r_y <- d1$Y - crossfit(d1$Z, d1$Y, fold1); r_t <- d1$T - crossfit(d1$Z, d1$T, fold1)
+slope_raw <- unname(coef(lm(d1$Y ~ d1$T))[2]); slope_ror <- unname(ror(r_y, r_t)["est"])
+p_raw <- ggplot(tibble(T = d1$T, Y = d1$Y), aes(T, Y)) +
+  geom_point(colour = "grey60", size = 0.8) +
+  geom_smooth(method = "lm", formula = y ~ x, se = FALSE, colour = m_pink, linewidth = 1) +
+  geom_abline(slope = theta, intercept = mean(d1$Y) - theta * mean(d1$T), colour = v_teal, linetype = "dashed", linewidth = 0.9) +
+  labs(title = "Y on T", x = "T", y = "Y")
+p_ror <- ggplot(tibble(rt = r_t, ry = r_y), aes(rt, ry)) +
+  geom_point(colour = "grey60", size = 0.8) +
+  geom_abline(slope = slope_ror, intercept = 0, colour = m_pink, linewidth = 1) +
+  geom_abline(slope = theta, intercept = 0, colour = v_teal, linetype = "dashed", linewidth = 0.9) +
+  labs(title = "residual on residual", x = expression(T - hat(m)(Z)), y = expression(Y - hat("ℓ")(Z)))
+p_raw + p_ror
+```
+
+@fig-one-dataset shows the method on one simulated data set. The slope of $Y$ on $T$ is `r f2(slope_raw)`, because $Z$ moves both; the slope of residual on residual is `r f2(slope_ror)`.
+
+### The learners' errors
+
+A simpler idea would be to subtract an estimate of $g$ from $Y$ and regress what is left on $T$.
+
+**Claim**: subtracting a fitted $\hat g$ and regressing on $T$ gives an estimate whose error is first order in the error of $\hat g$: an error of size $c$ in $\hat g$ moves the estimate by an amount proportional to $c$.
+
+Learners' errors shrink more slowly than $n^{-1/2}$, so this term can be larger than the standard error. And for a continuous $T$ there is no direct way to fit $g$: it equals $\ell - \theta m$, which involves $\theta$ itself.
+
+::: {.callout-note collapse="false" icon="false" title="Derivation [optional]"}
 Suppose a learner, fitted on other rows, gave us $\hat g$. Subtract it and regress on $T$ through the origin:
 $$
 \hat\theta_0 = \frac{\sum_i T_i\big(Y_i - \hat g(Z_i)\big)}{\sum_i T_i^2}.
@@ -53,15 +181,49 @@ The second term has mean zero. Since $T = m(Z) + \varepsilon_T$ with $\mathbb E[
 $$
 \frac{\mathbb E\big[m(Z)\,(g - \hat g)(Z)\big]}{\mathbb E[T^2]},
 $$
-which is first order in the error of $\hat g$. It vanishes only when $\mathbb E[m(Z)(g - \hat g)(Z)] = 0$, which randomizing $T$ does not guarantee: if $T$ is $0$ or $1$ with probability one half, independent of $Z$, and $\hat g = g + c$, then $\hat\theta_0$ tends to $\theta - c$. Learners are biased on purpose (smoothing and shrinkage trade bias for variance), and their errors shrink more slowly than $n^{-1/2}$, so this term can dominate the standard error. And for a continuous $T$, fitting $g = \ell - \theta m$ needs $\theta$ itself.
+which is first order in the error of $\hat g$. It vanishes only when $\mathbb E[m(Z)(g - \hat g)(Z)] = 0$, which randomizing $T$ does not guarantee: if $T$ is $0$ or $1$ with probability one half, independent of $Z$, and $\hat g = g + c$, then $\hat\theta_0$ tends to $\theta - c$.
+:::
 
-### Residual on residual
+Residualizing $T$ as well changes how the learners' errors enter. Write the errors of the two learners as $a = \hat\ell - \ell$ and $b = \hat m - m$, and the noise variance of the treatment as $\mathbb E[\varepsilon_T^2]$.
 
-Partial $Z$ out of both $Y$ and $T$, with any learner, then regress one residual on the other:
+**Claim**: with $\hat\ell$ and $\hat m$ fitted on other rows,
 $$
-\hat\theta = \frac{\sum_i \big(T_i - \hat m(Z_i)\big)\big(Y_i - \hat\ell(Z_i)\big)}{\sum_i \big(T_i - \hat m(Z_i)\big)^2}.
+\hat\theta - \theta \approx \frac{\mathbb E[ab] - \theta\,\mathbb E[b^2]}{\mathbb E[\varepsilon_T^2]} + \big(\text{noise with mean zero, of order } n^{-1/2}\big).
 $$
-Fit $\hat\ell$ and $\hat m$ on other rows (cross-fitting, below), so that on these rows they are fixed functions of $Z$, and write their errors $a = \hat\ell - \ell$ and $b = \hat m - m$. Then
+The learners' errors enter only as products: the product of the two errors, and the square of the treatment learner's error. When both errors are small, a product of them is much smaller.
+
+```{r}
+#| label: fig-shrink
+#| fig-cap: "How a learner's error enters each estimate, computed on $10^6$ rows of the lecture's simulation with no learner fitted. Each nuisance function is replaced by a shrunken version, its mean plus $(1 - s)$ times its deviation from the mean, as a learner that shrinks toward the mean might return. The first try's error grows in proportion to $s$, the error of residual on residual in proportion to $s^2$. The grey band is plus or minus the average standard error of $\\hat\\theta$ in the simulation, with $n = 500$."
+#| fig-height: 3.3
+n_big <- 1e6
+Zb <- matrix(rnorm(n_big * q_z), n_big)
+mb <- sin(2 * Zb[, 1]) + Zb[, 2]^2 / 2 - 1 / 2; gb <- cos(2 * Zb[, 1]) + Zb[, 2]^2 + Zb[, 3] / 2
+Tb <- mb + rnorm(n_big); Yb <- theta * Tb + gb + rnorm(n_big); lb <- theta * mb + gb
+shrink <- function(h, s) mean(h) + (1 - s) * (h - mean(h))
+bias_s <- map_dfr(seq(0, 0.5, by = 0.01), function(s) {
+  ghat <- shrink(gb, s); lhat <- shrink(lb, s); mhat <- shrink(mb, s)
+  tibble(s = s,
+         first = sum(Tb * (Yb - ghat)) / sum(Tb^2) - theta,
+         ror = sum((Tb - mhat) * (Yb - lhat)) / sum((Tb - mhat)^2) - theta)
+})
+se_500 <- dt("dml", "se")
+bias_at <- function(s0, col) bias_s[[col]][which.min(abs(bias_s$s - s0))]
+bias_s |> pivot_longer(-s, names_to = "estimate", values_to = "error") |>
+  ggplot(aes(s, error, colour = estimate)) +
+  annotate("rect", xmin = -Inf, xmax = Inf, ymin = -se_500, ymax = se_500, fill = "grey88") +
+  geom_hline(yintercept = 0, colour = "grey50") +
+  geom_line(linewidth = 1.2) +
+  scale_colour_manual(values = c(first = m_pink, ror = v_dark),
+                      labels = c(first = "first try: subtract ĝ", ror = "residual on residual"), name = NULL) +
+  labs(x = "shrinkage s of each learner", y = "error of the estimate") +
+  theme(legend.position = "top")
+```
+
+@fig-shrink shows the difference on the lecture's simulation, with learners that shrink each nuisance function toward its mean by a factor $1 - s$. With $s = 0.2$ the first try is off by `r f2(bias_at(0.2, "first"))`, about `r round(bias_at(0.2, "first") / se_500, 1)` standard errors, and residual on residual by `r f2(bias_at(0.2, "ror"))`.
+
+::: {.callout-note collapse="false" icon="false" title="Derivation [optional]"}
+On the rows being scored, $\hat\ell$ and $\hat m$ are fixed functions of $Z$, because they were fitted on other rows. Then
 $$
 \begin{aligned}
 T - \hat m(Z) &= \varepsilon_T - b, \\
@@ -81,78 +243,211 @@ Averaged over a new row with the fits held fixed,
 $$
 \mathbb E_{T, Y, Z}[\psi] = \mathbb E[\varepsilon_T\varepsilon_Y] - \mathbb E[\varepsilon_T\, a] + \theta\,\mathbb E[\varepsilon_T\, b] - \mathbb E[b\,\varepsilon_Y] + \mathbb E[ab] - \theta\,\mathbb E[b^2] = \mathbb E[ab] - \theta\,\mathbb E[b^2].
 $$
-The four terms with a noise in them are zero: $\mathbb E[\varepsilon_Y \mid T, Z] = 0$ removes the first and fourth, and $\mathbb E[\varepsilon_T \mid Z] = 0$ removes the second and third, because $a$ and $b$ are functions of $Z$ alone. The denominator, divided by $n$, is close to $\mathbb E[\varepsilon_T^2] + \mathbb E[b^2]$, and $\mathbb E[b^2]$ is small beside $\mathbb E[\varepsilon_T^2]$ when $\hat m$ is accurate. So
-$$
-\hat\theta - \theta \approx \frac{\mathbb E[ab] - \theta\,\mathbb E[b^2]}{\mathbb E[\varepsilon_T^2]} + \big(\text{a mean-zero term of order } n^{-1/2}\big).
-$$
-The learners' errors enter as products, a product of the two errors and the square of the treatment model's error, where the first try had one error to the first power: the expected score has no first-order term in the learners' errors. Chernozhukov et al. call the property behind this Neyman orthogonality. Write $\|b\|_2 = \big(\mathbb E[b(Z)^2]\big)^{1/2}$, the expectation over a new $Z$ with the fit held fixed, and $\|a\|_2$ likewise. By the Cauchy--Schwarz inequality, $|\mathbb E[ab] - \theta\,\mathbb E[b^2]| \le (1 + |\theta|)\,\|b\|_2\big(\|a\|_2 + \|b\|_2\big)$, so with their regularity conditions it is enough that
+The four terms with a noise in them are zero: $\mathbb E[\varepsilon_Y \mid T, Z] = 0$ removes the first and fourth, and $\mathbb E[\varepsilon_T \mid Z] = 0$ removes the second and third, because $a$ and $b$ are functions of $Z$ alone. The denominator, divided by $n$, is close to $\mathbb E[\varepsilon_T^2] + \mathbb E[b^2]$, and $\mathbb E[b^2]$ is small beside $\mathbb E[\varepsilon_T^2]$ when $\hat m$ is accurate. That gives the claim.
+
+The first try had one error to the first power; here the expected score has no first-order term in the learners' errors. Chernozhukov et al. call the property behind this Neyman orthogonality.
+:::
+
+::: {.callout-note collapse="false" icon="false" title="How fast the learners must be [optional]"}
+Write $\|b\|_2 = \big(\mathbb E[b(Z)^2]\big)^{1/2}$, the expectation over a new $Z$ with the fit held fixed, and $\|a\|_2$ likewise. By the Cauchy--Schwarz inequality, $|\mathbb E[ab] - \theta\,\mathbb E[b^2]| \le (1 + |\theta|)\,\|b\|_2\big(\|a\|_2 + \|b\|_2\big)$. So, with regularity conditions, it is enough that
 $$
 \|b\|_2\,\big(\|a\|_2 + \|b\|_2\big) = o_p\big(n^{-1/2}\big),
 $$
-where $o_p(n^{-1/2})$ means that the left side divided by $n^{-1/2}$ tends to zero in probability as $n$ grows (the norms are random because the fits are). For example, both errors $o_p(n^{-1/4})$ will do. A condition on the product alone is not enough, because of the $\|b\|_2^2$ term. To compare with the rates in "The cost of a non-free lunch", take square roots: a Lipschitz function of $p$ inputs has an error of order $n^{-1/(p+2)}$, smaller than $n^{-1/4}$ only when $p = 1$, and a sum of Lipschitz one-input curves has $n^{-1/3}$. Those are worst cases over a class; the condition is about the errors of the learners actually used.
+where $o_p(n^{-1/2})$ means that the left side divided by $n^{-1/2}$ tends to zero in probability as $n$ grows (the norms are random because the fits are). For example, both errors $o_p(n^{-1/4})$ will do. A condition on the product $\|a\|_2\|b\|_2$ alone is not enough, because of the $\|b\|_2^2$ term.
+
+To compare with the rates in "The cost of a non-free lunch", take square roots: a Lipschitz function of $p$ inputs has an error of order $n^{-1/(p+2)}$, smaller than $n^{-1/4}$ only when $p = 1$, and a sum of Lipschitz one-input curves has $n^{-1/3}$. Those are worst cases over a class; the condition is about the errors of the learners actually used.
+
+In Chernozhukov et al. (2018), as numbered in [arXiv:1608.00060](https://arxiv.org/abs/1608.00060), this estimator's score is equation 4.4, the rate condition is Assumption 4.1(e)(ii), and the interval is justified by Theorem 4.1.
+:::
 
 ### Cross-fitting
 
-The derivation relied on $a$ and $b$ being fixed functions of $Z$ on the rows being scored: that is what makes $\mathbb E[\varepsilon_T\, a]$, $\mathbb E[\varepsilon_T\, b]$, and $\mathbb E[b\,\varepsilon_Y]$ zero. If $\hat\ell$ were fitted to the same rows, $\hat\ell(Z_i)$ would have absorbed some of row $i$'s own noise $\theta\varepsilon_{T,i} + \varepsilon_{Y,i}$, and $\frac1n\sum_i \varepsilon_{T,i}\, a(Z_i)$ would no longer average to zero. Cross-fitting splits the rows into folds (five in the lecture), fits $\hat\ell$ and $\hat m$ on all folds but one, and computes the residuals on the fold left out; every row gets its residuals from fits that never saw it, and every row is used for fitting in turn. Then one regression on all the residuals gives $\hat\theta$; averaging one estimate per fold is the other common version.
+The claim above assumes that, on the rows being scored, $\hat\ell$ and $\hat m$ are fixed functions of $Z$. A learner fitted to the same rows would have absorbed part of each row's own noise, and the products above would no longer be the whole error. Cross-fitting (@fig-crossfit) gives every row residuals from fits that never saw it, and still uses every row for fitting.
 
-How much the in-sample version loses depends on the learner. The lecture's simulation used bagged trees that stop splitting a node once it holds 20 rows or fewer, and there the in-sample version covered $\theta$ in 95 of 100 data sets, against 94 with cross-fitting: each fit depends little on any one row. A learner that follows its own rows closely, such as fully grown trees or boosting run for many iterations, gives a biased in-sample estimate. At the extreme, a learner that fits its own rows exactly makes $T_i - \hat m(Z_i) = 0$ for every row, and $\hat\theta$ is not defined.
+How much the in-sample version loses depends on the learner. The lecture's simulation used bagged trees that stop splitting a node once it holds 20 rows or fewer, and there the in-sample version covered $\theta$ in `r dt("insample", "cover")` of `r R_dml` data sets, against `r dt("dml", "cover")` with cross-fitting: each fit depends little on any one row. A learner that follows its own rows closely, such as fully grown trees or boosting run for many iterations, gives a biased in-sample estimate. At the extreme, a learner that fits its own rows exactly makes every residual $T_i - \hat m(Z_i)$ zero, and $\hat\theta$ is not defined.
 
-### The interval and its limits
+::: {.callout-note collapse="false" icon="false" title="Why other rows [optional]"}
+The derivation used that $\mathbb E[\varepsilon_T\, a]$, $\mathbb E[\varepsilon_T\, b]$, and $\mathbb E[b\,\varepsilon_Y]$ are zero, which holds when $a$ and $b$ are fixed functions of $Z$ on the rows being scored. If $\hat\ell$ were fitted to the same rows, $\hat\ell(Z_i)$ would have absorbed some of row $i$'s noise $\theta\varepsilon_{T,i} + \varepsilon_{Y,i}$, and $\frac1n\sum_i \varepsilon_{T,i}\, a(Z_i)$ would no longer average to zero. Step 4 runs one regression on all the residuals; averaging one estimate per fold is the other common version.
+:::
+
+### The interval
 
 The standard error comes from the residual regression and allows the variance of the noise to differ across rows. With $\tilde t_i = T_i - \hat m(Z_i)$ and $\hat e_i = Y_i - \hat\ell(Z_i) - \hat\theta\,\tilde t_i$,
 $$
 \widehat{\mathrm{se}}(\hat\theta) = \frac{\sqrt{\sum_i \tilde t_i^{\,2}\,\hat e_i^{\,2}}}{\sum_i \tilde t_i^{\,2}}.
 $$
-The default standard error of `lm()` assumes equal variances and is not this one. In the lecture's simulation ($\theta = 1$, $n = 500$, 100 data sets) the interval $\hat\theta \pm 1.96\,\widehat{\mathrm{se}}$ covered $\theta$ in 94 of the 100; the guarantee is asymptotic, under the rate condition.
+The default standard error of `lm()` assumes equal variances and is not this one. In the lecture's simulation, $\hat\theta$ averaged `r f3(dt("dml", "mean"))` over the `r R_dml` data sets, with standard deviation `r f3(dt("dml", "sd"))`; the standard error averaged `r f3(dt("dml", "se"))`, and the interval covered $\theta$ in `r dt("dml", "cover")` of the `r R_dml`. The guarantee is asymptotic, under the rate condition.
 
-Limits:
+```{r}
+#| label: fig-dml
+#| fig-cap: "The estimate in each of 100 simulated data sets, for double machine learning and for four versions with one part removed (the diamond is the mean; the right axis counts the intervals that cover $\\theta$). The section on ablation explains each row."
+#| fig-height: 2.9
+lab <- c(none = "Y on T, no adjustment", linear = "no learners: linear partialling out",
+         y_only = "T not residualized", insample = "no cross-fitting", dml = "all parts: double ML")
+d_est <- as_tibble(t(dml_runs[, "est", ]), .name_repair = "minimal") |>
+  pivot_longer(everything(), names_to = "version", values_to = "est") |>
+  filter(version %in% names(lab)) |>
+  mutate(version = factor(lab[version], levels = rev(lab)))
+d_sum <- dml_tab |> filter(version %in% names(lab)) |>
+  mutate(version = factor(lab[version], levels = rev(lab)), txt = paste0(cover, " of ", R_dml))
+ggplot(d_est, aes(est, version)) +
+  geom_vline(xintercept = theta, colour = v_teal, linewidth = 0.9) +
+  geom_jitter(height = 0.15, width = 0, alpha = 0.35, colour = v_blue, size = 1) +
+  geom_point(data = d_sum, aes(mean, version), colour = m_pink, size = 3.5, shape = 18) +
+  scale_y_discrete(sec.axis = dup_axis(name = NULL, labels = setNames(d_sum$txt, d_sum$version)[levels(d_sum$version)])) +
+  scale_x_continuous(breaks = seq(0.5, 1.75, 0.25)) +
+  labs(x = "estimate of θ (true value 1, vertical line)", y = NULL)
+```
 
-- **No causal claim without the adjustment condition.** The learners fit whatever $Z$ holds. A common cause of $T$ and $Y$ that acts on them other than through $Z$ biases $\hat\theta$ however good the learners are, and nothing in the data reveals it.
+### Limits
+
+- **No causal claim without the adjustment condition.** The learners fit whatever $Z$ holds. A common cause of $T$ and $Y$ that acts on them other than through $Z$ (the right graph of @fig-dags) biases $\hat\theta$ however good the learners are, and nothing in the data reveals it.
 - **Weak overlap.** If $Z$ nearly determines $T$, then $T - \hat m(Z)$ is close to zero for most rows, and $\hat\theta$ divides by almost nothing.
-- **An effect that varies.** If $Y = \theta(Z)\,T + g(Z) + \varepsilon_Y$, then $Y - \ell(Z) = \theta(Z)\,\varepsilon_T + \varepsilon_Y$, and residual on residual estimates
+- **An effect that varies.** If the effect of $T$ differs between units, $\hat\theta$ estimates a weighted average of the effects, weighted toward units whose treatment varies most given $Z$. It generally differs from the average effect, and one number cannot say who a treatment helps most: that needs an estimate of the effect as a function of $Z$.
+- [optional] The weighted average: if $Y = \theta(Z)\,T + g(Z) + \varepsilon_Y$, then $Y - \ell(Z) = \theta(Z)\,\varepsilon_T + \varepsilon_Y$, and residual on residual estimates
 $$
-\frac{\mathbb E\big[\theta(Z)\,\mathrm{Var}(T \mid Z)\big]}{\mathbb E\big[\mathrm{Var}(T \mid Z)\big]},
+\frac{\mathbb E\big[\theta(Z)\,\mathrm{Var}(T \mid Z)\big]}{\mathbb E\big[\mathrm{Var}(T \mid Z)\big]}.
 $$
-a weighted average of the effects, weighted toward units whose treatment varies most given $Z$. It generally differs from the average effect $\mathbb E[\theta(Z)]$; the two agree when $\mathrm{Var}(T \mid Z)$ does not depend on $Z$, as when a binary $T$ is assigned with the same probability to every unit. One number cannot say who a treatment helps most: ranking units by benefit needs an estimate of $\theta(Z)$.
+This equals the average effect $\mathbb E[\theta(Z)]$ when $\mathrm{Var}(T \mid Z)$ does not depend on $Z$, as when a binary $T$ is assigned with the same probability to every unit.
 
-Honest trees use the same split as cross-fitting inside a single tree: choose the splits on one half of the rows, and estimate each leaf's value from the other half.
+### Takeaways
+
+- To estimate the effect of a treatment with flexible models, regress the outcome's residual on the treatment's residual, each residual from a learner's prediction from $Z$.
+- Residualizing both makes the learners' errors enter only as products, so learners whose errors shrink more slowly than $n^{-1/2}$ can still give a valid interval for $\theta$.
+- Fit the learners on other rows than the ones they predict (cross-fitting).
+- The estimate is causal only when $Z$ holds every common cause, which no learner can check.
 
 ## Kernels: features fixed in advance
 
-**Reference**: James et al. (2021), section 9.3 (kernels, introduced there for support vector machines; the classifiers of sections 9.1 and 9.2 are not part of this course) and section 7.6 (local regression). Rahimi and Recht (2007) for random features.
+**Reference**: ISLR, section 9.3 (kernels, introduced there for support vector machines; the classifiers of sections 9.1 and 9.2 are not part of this course) and section 7.6 (local regression); Rahimi and Recht (2007) for random features.
+
+A model that is linear in a list of features of $x$ can be curved in $x$. With many inputs, useful lists of features are long: millions of features, or infinitely many. A kernel lets ridge regression use such a list without ever computing it.
 
 ### Features
 
-A feature map $\varphi$ sends an input $x \in \mathbb R^p$ to a list of features, and a model linear in $\varphi(x)$, $f(x) = \beta_0 + \beta^T\varphi(x)$, can be curved in $x$. Splines were one example. Another is all the monomials of degree up to $d$, of which there are $\binom{p+d}{d}$: with $p = 100$ inputs and $d = 4$, that is $4{,}598{,}126$ features. Ridge on them, directly, solves a system with that many unknowns.
+A **feature map** $\varphi$ sends an input $x \in \mathbb R^p$ to a list of features, and a model linear in the features, $f(x) = \beta_0 + \beta^T\varphi(x)$, can be curved in $x$ (@fig-features). Splines are one example. Another is all the monomials of degree up to $d$, of which there are $\binom{p+d}{d}$: with $p = 100$ inputs and $d = 4$, that is `r big(n_poly)` features. Ridge regression on them, computed directly, solves a system with that many unknowns.
+
+```{r}
+#| label: fig-features
+#| fig-cap: "Least squares on one feature, $\\varphi(x) = x^2$, for 41 points from $y = 1 + x^2$ plus noise. Against $x$ the fit is a curve; against the feature it is a line."
+#| fig-height: 2.6
+x6 <- seq(-2, 2, length.out = 41); y6 <- 1 + x6^2 + rnorm(41, sd = 0.4)
+fit6 <- lm(y6 ~ I(x6^2))
+p6a <- ggplot(tibble(x = x6, y = y6), aes(x, y)) +
+  geom_point(colour = "grey50", size = 1.2) +
+  geom_line(aes(y = fitted(fit6)), colour = m_pink, linewidth = 1.1) +
+  labs(title = "against x", x = "x", y = "y")
+p6b <- ggplot(tibble(x2 = x6^2, y = y6), aes(x2, y)) +
+  geom_point(colour = "grey50", size = 1.2) +
+  geom_abline(intercept = coef(fit6)[1], slope = coef(fit6)[2], colour = m_pink, linewidth = 1.1) +
+  labs(title = "against the feature", x = "x²", y = "y")
+p6a + p6b
+```
 
 ### Ridge, computed two ways
 
-Center $\mathbf y$ and the columns of the $n \times p$ matrix $\mathbf X$ (here the columns can be features), so there is no intercept. For $\lambda > 0$,
+Center $\mathbf y$ and the columns of the $n \times p$ matrix $\mathbf X$ (the columns can be features), so that there is no intercept. For $\lambda > 0$, multiplying out both sides shows that
 $$
-\mathbf X^T(\mathbf X\mathbf X^T + \lambda \mathbf I_n) = \mathbf X^T\mathbf X\mathbf X^T + \lambda\mathbf X^T = (\mathbf X^T\mathbf X + \lambda\mathbf I_p)\,\mathbf X^T.
+\mathbf X^T\,\underline{(\mathbf X\mathbf X^T + \lambda \mathbf I_n)} = \mathbf X^T\mathbf X\mathbf X^T + \lambda\mathbf X^T = \underline{(\mathbf X^T\mathbf X + \lambda\mathbf I_p)}\,\mathbf X^T.
 $$
-Both bracketed matrices are invertible: $\mathbf X^T\mathbf X$ and $\mathbf X\mathbf X^T$ are positive semi-definite, so adding $\lambda$ times the identity makes every eigenvalue at least $\lambda$. Multiplying on the left by $(\mathbf X^T\mathbf X + \lambda\mathbf I_p)^{-1}$ and on the right by $(\mathbf X\mathbf X^T + \lambda\mathbf I_n)^{-1}$,
+
+**Claim**: both underlined matrices are invertible.
+
+::: {.callout-note collapse="false" icon="false" title="Proof sketch [optional]"}
+$\mathbf X^T\mathbf X$ is positive semi-definite: for any vector $v$, $v^T\mathbf X^T\mathbf X v = \|\mathbf X v\|^2 \ge 0$, so its eigenvalues are at least 0. Adding $\lambda \mathbf I_p$ adds $\lambda$ to every eigenvalue, so every eigenvalue of $\mathbf X^T\mathbf X + \lambda \mathbf I_p$ is at least $\lambda > 0$, and a symmetric matrix whose eigenvalues are all nonzero is invertible. The same argument, with $\|\mathbf X^T v\|^2$, applies to $\mathbf X\mathbf X^T + \lambda\mathbf I_n$.
+:::
+
+Multiplying the identity on the left by $(\mathbf X^T\mathbf X + \lambda\mathbf I_p)^{-1}$ and on the right by $(\mathbf X\mathbf X^T + \lambda\mathbf I_n)^{-1}$, and then applying both sides to $\mathbf y$,
 $$
 \hat\beta_\lambda = (\mathbf X^T\mathbf X + \lambda\mathbf I_p)^{-1}\mathbf X^T\mathbf y = \mathbf X^T(\mathbf X\mathbf X^T + \lambda\mathbf I_n)^{-1}\mathbf y.
 $$
-The first form solves a $p \times p$ system, the second an $n \times n$ one. A prediction at a new $x$, centered by the training means, is
+The first form solves a $p \times p$ system, the second an $n \times n$ one (@fig-shapes). A prediction at a new $x$, centered by the training means, is
 $$
 \bar y + x^T\hat\beta_\lambda = \bar y + (\mathbf X x)^T(\mathbf X\mathbf X^T + \lambda\mathbf I_n)^{-1}\mathbf y,
 $$
-and the second form uses the inputs only through inner products: $x_i^T x_j$ in $\mathbf X\mathbf X^T$ and $x_i^T x$ in $\mathbf X x$.
+and the second form uses the inputs only through inner products: $x_i^T x_j$ in $\mathbf X\mathbf X^T$, and $x_i^T x$ in $\mathbf X x$.
+
+```{r}
+#| label: fig-shapes
+#| fig-cap: "The matrices of the two forms of ridge, drawn to scale for $n = 50$ rows and $p = 200$ inputs. The first form solves a system with the $p \\times p$ matrix, the second with the $n \\times n$ one."
+#| fig-height: 2.1
+shapes <- tibble(lab = c("X:  n × p = 50 × 200", "XᵀX + λI:  p × p = 200 × 200", "XXᵀ + λI:  n × n = 50 × 50"),
+                 x0 = c(0, 240, 470), w = c(200, 200, 50), h = c(50, 200, 50), fill = c("grey85", light_blue, "#f3d5e3"))
+ggplot(shapes) +
+  geom_rect(aes(xmin = x0, xmax = x0 + w, ymin = 0, ymax = h, fill = fill), colour = "grey40") +
+  geom_text(aes(x = x0, y = -18, label = lab), hjust = 0, size = 3.1) +
+  scale_fill_identity() +
+  coord_equal(clip = "off") +
+  theme_void()
+```
 
 ### Kernels
 
-A **kernel** is a function $K(x, x') = \langle \varphi(x), \varphi(x') \rangle$ that gives the inner product of the features directly. For $p = 2$ and the polynomial kernel of degree 2,
+A **kernel** is a function $K(x, x')$ of two inputs that is symmetric, $K(x, x') = K(x', x)$, and positive semi-definite: for every $n$ and every $x_1, \ldots, x_n$, the $n \times n$ matrix $\mathbf K$ with entries $K(x_i, x_j)$ satisfies
+$$
+c^T\mathbf K c = \sum_{i,j} c_i c_j K(x_i, x_j) \ge 0 \quad\text{for every } c \in \mathbb R^n.
+$$
+
+**Claim**: for any feature map $\varphi$, the inner product of the features, $K(x, x') = \langle \varphi(x), \varphi(x') \rangle$, is a kernel.
+
+::: {.callout-note collapse="false" icon="false" title="Proof [optional]"}
+It is symmetric because inner products are. And $c^T\mathbf K c = \sum_{i,j} c_i c_j \langle \varphi(x_i), \varphi(x_j)\rangle = \big\|\sum_i c_i\varphi(x_i)\big\|^2 \ge 0$.
+
+The converse also holds: every kernel is the inner product of some feature map, possibly with infinitely many features (the features live in what is called a reproducing kernel Hilbert space). The proof is beyond this course.
+:::
+
+So a kernel computes the inner products of a feature map directly. Three common kernels:
+
+- linear, $K(x, x') = x^T x'$: the features are the inputs themselves;
+- polynomial of degree $d$, $K(x, x') = (1 + x^T x')^d$: the features are all $\binom{p+d}{d}$ monomials of degree up to $d$, each with a weight, computed from one $p$-dimensional inner product;
+- Gaussian, $K(x, x') = \exp\big(-\|x - x'\|^2/2h^2\big)$, with bandwidth $h$: infinitely many features. ISLR writes it as $\exp\big(-\gamma\|x - x'\|^2\big)$, so $\gamma = 1/(2h^2)$.
+
+For $p = 2$ and the polynomial kernel of degree 2,
 $$
 \begin{aligned}
 (1 + x^Tz)^2 &= 1 + 2x_1z_1 + 2x_2z_2 + x_1^2z_1^2 + 2x_1x_2z_1z_2 + x_2^2z_2^2 = \langle \varphi(x), \varphi(z) \rangle,\\
 \varphi(x) &= \big(1, \sqrt2\,x_1, \sqrt2\,x_2, x_1^2, \sqrt2\,x_1x_2, x_2^2\big).
 \end{aligned}
 $$
-The weights $\sqrt2$ are part of the map: ridge on the unweighted monomials penalizes the coefficients differently and is a different estimator. In general $(1 + x^Tz)^d$ is the inner product of all $\binom{p+d}{d}$ monomials of degree up to $d$, each with a weight, computed from one $p$-dimensional inner product. The Gaussian kernel $K(x, x') = \exp\big(-\|x - x'\|^2/2h^2\big)$, with bandwidth $h$, corresponds to infinitely many features. James et al. write it as $\exp\big(-\gamma\|x - x'\|^2\big)$, so $\gamma = 1/(2h^2)$.
 
-What makes a function of two inputs a kernel is that every matrix $\big(K(x_i, x_j)\big)_{i,j}$ it produces is positive semi-definite. For a kernel built from features this is automatic: $c^T\mathbf K c = \|\sum_i c_i\varphi(x_i)\|^2 \ge 0$. The "neural network kernel" $\tanh(\kappa_1\langle x, x'\rangle + \kappa_2)$ is not positive semi-definite in general. At $x = 0$ it gives $K(0, 0) = \tanh(\kappa_2) < 0$ whenever $\kappa_2 < 0$, and no squared norm is negative. It fails with $\kappa_2 = 0$ too: for $p = 1$ and $\kappa_1 = 1$, the inputs 1 and 2 give a $2 \times 2$ matrix with determinant $\tanh(1)\tanh(4) - \tanh(2)^2 = -0.17$.
+A kernel can be read as a similarity between two inputs (@fig-similarity). The Gaussian kernel is largest when $x' = x$ and falls toward zero as they move apart, over a distance set by $h$. The polynomial kernel is not a similarity in that sense: it grows with the size of the inputs.
+
+```{r}
+#| label: fig-similarity
+#| fig-cap: "Top: $K(x, x_0)$ as a function of $x$, for $x_0 = 0.5$ (dashed line), for the Gaussian kernel with three bandwidths and the polynomial kernel of degree 2. Bottom: the matrix of $K(x_i, x_j)$ for 25 points from $-1$ to $1$, each divided by its largest entry."
+#| fig-height: 5.2
+x8 <- seq(-2, 2, length.out = 401); x0 <- 0.5
+k8 <- map_dfr(c(0.25, 0.5, 1), function(h) tibble(x = x8, K = exp(-(x8 - x0)^2 / (2 * h^2)), h = paste("h =", h)))
+p8a <- ggplot(k8, aes(x, K, colour = h)) +
+  geom_vline(xintercept = x0, colour = "grey60", linetype = "dashed") +
+  geom_line(linewidth = 1) +
+  scale_colour_viridis_d(end = 0.85, name = NULL) +
+  labs(title = "Gaussian", x = "x", y = "K(x, 0.5)")
+p8b <- ggplot(tibble(x = x8, K = (1 + x8 * x0)^2), aes(x, K)) +
+  geom_vline(xintercept = x0, colour = "grey60", linetype = "dashed") +
+  geom_line(linewidth = 1, colour = m_pink) +
+  labs(title = "polynomial, degree 2", x = "x", y = "K(x, 0.5)")
+xg <- seq(-1, 1, length.out = 25)
+kg <- bind_rows(
+  expand_grid(i = 1:25, j = 1:25) |> mutate(K = exp(-(xg[i] - xg[j])^2 / (2 * 0.25^2)), kind = "Gaussian, h = 0.25"),
+  expand_grid(i = 1:25, j = 1:25) |> mutate(K = (1 + xg[i] * xg[j])^2, kind = "polynomial, degree 2")) |>
+  group_by(kind) |> mutate(K = K / max(K)) |> ungroup()
+p8c <- ggplot(kg, aes(xg[j], xg[i], fill = K)) +
+  geom_tile() +
+  facet_wrap(~ kind) +
+  scale_fill_viridis_c(name = "K / max") +
+  scale_y_reverse() +
+  coord_equal() +
+  labs(x = "xj", y = "xi") +
+  theme(axis.text = element_blank())
+(p8a + p8b) / p8c
+```
+
+::: {.callout-note collapse="false" icon="false" title="Two details [optional]"}
+The weights $\sqrt2$ in the feature map above are part of the map: ridge on the unweighted monomials penalizes the coefficients differently, and is a different estimator.
+
+Not every function of $\langle x, x'\rangle$ is a kernel. The "neural network kernel" $\tanh(\kappa_1\langle x, x'\rangle + \kappa_2)$ is not positive semi-definite in general. At $x = 0$ it gives $K(0, 0) = \tanh(\kappa_2) < 0$ whenever $\kappa_2 < 0$, but $K(0, 0)$ is the $1 \times 1$ matrix of the single point 0, which must be at least 0. It fails with $\kappa_2 = 0$ too: for $p = 1$ and $\kappa_1 = 1$, the inputs 1 and 2 give a $2 \times 2$ matrix with determinant $\tanh(1)\tanh(4) - \tanh(2)^2 = -0.17$, so one of its eigenvalues is negative.
+:::
 
 ### Kernel ridge
 
@@ -160,77 +455,359 @@ Replace every inner product in the second form of ridge by the kernel: the $n \t
 $$
 \hat f(x) = \bar y + \mathbf k(x)^T(\mathbf K + \lambda\mathbf I)^{-1}\mathbf y = \bar y + \sum_{i=1}^n \hat\alpha_i\, K(x, x_i), \qquad \hat\alpha = (\mathbf K + \lambda\mathbf I)^{-1}\mathbf y.
 $$
-This is ridge regression on the features $\varphi$, computed without writing them down, with one difference from the previous section: the features are not centered, and in place of a fitted intercept the mean $\bar y$ is added back. (Centering the features as well would mean centering $\mathbf K$.) The **representer theorem** says more: among all functions in the space that $K$ defines, the minimizer of squared error plus $\lambda$ times the squared norm in that space has this form, a combination of the $n$ functions $K(\cdot, x_i)$. The support vector machine in James et al. has a fit of the same form, with a different loss.
+This is ridge regression on the kernel's features, computed without writing them down. The fit is $\bar y$ plus a combination of $n$ functions, one centered at each training point (@fig-bumps).
 
-### Kernel ridge and local averages
+```{r}
+#| label: fig-bumps
+#| fig-cap: "Kernel ridge with the Gaussian kernel ($h = 0.5$, $\\lambda = 0.1$) on eight points. Each thin curve is one term $\\hat\\alpha_i K(x, x_i)$, drawn about $\\bar y$ (dashed): teal where $\\hat\\alpha_i > 0$, orange where $\\hat\\alpha_i < 0$. The fit (thick) is $\\bar y$ plus their sum."
+#| fig-height: 2.8
+x9 <- c(0.3, 0.9, 1.6, 2.2, 2.9, 3.4, 4.1, 4.7); y9 <- sin(1.3 * x9) + rnorm(8, sd = 0.2)
+h9 <- 0.5; lam9 <- 0.1
+alpha9 <- solve(exp(-outer(x9, x9, "-")^2 / (2 * h9^2)) + lam9 * diag(8), y9 - mean(y9))
+xs9 <- seq(0, 5, length.out = 400)
+bumps <- map_dfr(1:8, function(i) tibble(x = xs9, i = i, positive = alpha9[i] > 0,
+                                         b = alpha9[i] * exp(-(xs9 - x9[i])^2 / (2 * h9^2))))
+fit9 <- bumps |> group_by(x) |> summarise(f = mean(y9) + sum(b))
+ggplot() +
+  geom_hline(yintercept = mean(y9), colour = "grey60", linetype = "dashed") +
+  geom_line(data = bumps, aes(x, mean(y9) + b, group = i, colour = positive), linewidth = 0.6) +
+  geom_line(data = fit9, aes(x, f), colour = v_dark, linewidth = 1.3) +
+  geom_point(aes(x9, y9), size = 2.2) +
+  scale_colour_manual(values = c(`TRUE` = v_teal, `FALSE` = m_orange), guide = "none") +
+  labs(x = "x", y = "y")
+```
 
-All three methods of the lecture's life-expectancy figure (142 countries in 2007, against $\log_{10}$ GDP per capita) predict with a weighted sum of the training outcomes. $k$-nearest neighbors gives weight $1/k$ to the $k$ nearest. The kernel-weighted average gives row $i$ the weight $K(x, x_i)/\sum_j K(x, x_j)$, which for the Gaussian kernel is never negative. Kernel ridge gives the weights $\mathbf w(x) = (\mathbf K + \lambda\mathbf I)^{-1}\mathbf k(x)$ to the centered outcomes; with the mean added back, the weight on $y_i$ is $w_i(x) + \big(1 - \sum_j w_j(x)\big)/n$. These also sum to one, but some are negative: at $\log_{10}$ GDP per capita 3.5, 40 of the 142.
+**Claim** (the representer theorem, stated without proof): among all functions in the space of functions that $K$ defines, the one that minimizes squared error plus $\lambda$ times its squared norm in that space has this form, a combination of the $n$ functions $K(\cdot, x_i)$.
 
-The kernel-weighted average fits a weighted constant in each window; the local regression of James et al. (section 7.6) fits a weighted line. For the kernel-weighted average, the bandwidth plays the part of $k$. A window of width $h$ in $p$ dimensions holds about $nh^p$ training points, so $h \asymp (k/n)^{1/p}$, and the $k$-NN rate's terms $(k/n)^{2/p} + 1/k$ become $h^2 + 1/(nh^p)$, balanced at $h \asymp n^{-1/(p+2)}$ with the same rate $n^{-2/(p+2)}$. Kernel ridge is a different estimator, and its analysis is beyond this course.
+ISLR's support vector machine has a fit of the same form, with a different loss.
+
+::: {.callout-note collapse="false" icon="false" title="The intercept [optional]"}
+The ridge section above centered the columns of $\mathbf X$ and fitted no intercept. Kernel ridge as written does not center the features: in place of a fitted intercept, the mean $\bar y$ is added back. Centering the features as well would mean centering $\mathbf K$. For the polynomial kernel, whose features include the constant 1, the constant is then one more penalized feature.
+:::
+
+### Fits as weighted sums of the outcomes
+
+Three methods in the lecture predict with a weighted sum of the training outcomes (@fig-weights, for 142 countries in 2007, life expectancy against $\log_{10}$ GDP per capita):
+
+- $k$-nearest neighbors gives weight $1/k$ to each of the $k$ nearest training points;
+- the kernel-weighted average gives row $i$ the weight $K(x, x_i)/\sum_j K(x, x_j)$, which for the Gaussian kernel is never negative;
+- kernel ridge's weights also sum to one, but some are negative: at $\log_{10}$ GDP per capita 3.5, `r n_negative` of the `r nrow(gm)`.
+
+For the kernel-weighted average, the bandwidth plays the part of $k$: a larger $h$ averages over more points. It fits a weighted constant around each $x$; the local regression of ISLR, section 7.6, fits a weighted line.
+
+```{r}
+#| label: fig-weights
+#| fig-cap: "Top: life expectancy against $\\log_{10}$ GDP per capita for 142 countries in 2007, with three fits: the 20 nearest neighbors, and a kernel-weighted average and kernel ridge, both with the Gaussian kernel, $h = 0.15$ (kernel ridge with $\\lambda = 1$). Bottom: the weight each method gives each country's life expectancy in its prediction at 3.5 (dashed line, top). Kernel ridge's negative weights are in orange."
+#| fig-height: 5.6
+meth <- c(paste(k_g, "nearest neighbors"), "kernel-weighted average", "kernel ridge")
+cols_g <- setNames(c(m_pink, v_dark, v_teal), meth)
+knn_w <- replace(numeric(nrow(gm)), order(abs(gm$lgdp - 3.5))[1:k_g], 1 / k_g)
+nw_w <- exp(-0.5 * ((gm$lgdp - 3.5) / h_g)^2); nw_w <- nw_w / sum(nw_w)
+wts <- tibble(lgdp = rep(gm$lgdp, 3), w = c(knn_w, nw_w, w_raw), method = factor(rep(meth, each = nrow(gm)), levels = meth)) |>
+  mutate(colour = ifelse(w < 0, "negative", as.character(method)))
+fits_g <- tibble(lgdp = rep(grid_g$lgdp, 3), fit = c(knn_g, nw_g, kr_g), method = factor(rep(meth, each = nrow(grid_g)), levels = meth))
+p10a <- ggplot(gm, aes(lgdp, lifeExp)) +
+  geom_point(colour = "grey60", size = 1) +
+  geom_vline(xintercept = 3.5, colour = "grey40", linetype = "dashed") +
+  geom_line(data = fits_g, aes(y = fit, colour = method), linewidth = 0.9) +
+  scale_colour_manual(values = cols_g, name = NULL) +
+  labs(x = NULL, y = "life expectancy") +
+  theme(legend.position = "top")
+p10b <- ggplot(wts, aes(lgdp, w)) +
+  geom_hline(yintercept = 0, colour = "grey50") +
+  geom_segment(aes(xend = lgdp, y = 0, yend = w, colour = colour), linewidth = 0.6) +
+  facet_wrap(~ method, ncol = 1) +
+  scale_colour_manual(values = c(cols_g, negative = m_orange), guide = "none") +
+  labs(x = "log10 GDP per capita, 2007", y = "weight at 3.5") +
+  theme(strip.text = element_text(hjust = 0))
+p10a / p10b + plot_layout(heights = c(1.1, 1.6))
+```
+
+::: {.callout-note collapse="false" icon="false" title="Weights and rates [optional]"}
+Kernel ridge gives the weights $\mathbf w(x) = (\mathbf K + \lambda\mathbf I)^{-1}\mathbf k(x)$ to the centered outcomes. With the mean added back, the weight on $y_i$ is $w_i(x) + \big(1 - \sum_j w_j(x)\big)/n$, and these sum to one.
+
+A window of width $h$ in $p$ dimensions holds about $nh^p$ training points, so the kernel-weighted average with bandwidth $h$ behaves like $k$-nearest neighbors with $k \approx nh^p$, that is $h \asymp (k/n)^{1/p}$. The $k$-NN rate's terms $(k/n)^{2/p} + 1/k$ become $h^2 + 1/(nh^p)$, balanced at $h \asymp n^{-1/(p+2)}$, with the same rate $n^{-2/(p+2)}$. Kernel ridge is a different estimator, and its analysis is beyond this course.
+:::
 
 ### Cost and the curse
 
-Kernel ridge solves an $n \times n$ system, about $n^3$ operations: with $n = 10^5$ rows, about $10^{15}$. It keeps every training row to predict, as $k$-NN does. And with many inputs nothing is near: from a new point to 1,000 standard normal points, the nearest distance divided by the farthest was 0.0005 with $p = 1$, 0.27 with $p = 10$, and 0.68 with $p = 100$. With $p = 100$ even the nearest training point is two-thirds as far away as the farthest, and a kernel's weights cannot pick out a small neighborhood.
+Kernel ridge solves an $n \times n$ system, about $n^3$ operations: with $n = 10^5$ rows, about $10^{15}$. It keeps every training row to predict, as $k$-nearest neighbors does. And with many inputs nothing is near (@fig-curse). From a new point to 1,000 standard normal points, the nearest distance divided by the farthest has median `r sprintf("%.4f", near_far[1])` with $p = 1$, `r f2(near_far[2])` with $p = 10$, and `r f2(near_far[3])` with $p = 100$. With $p = 100$ even the nearest training point is about two-thirds as far away as the farthest, and a kernel's weights cannot pick out a small neighborhood.
+
+```{r}
+#| label: fig-curse
+#| fig-cap: "From a new point to 1,000 standard normal points in $p$ dimensions, the nearest distance divided by the farthest: the median over 100 new points (line), and the 10th to 90th percentiles (band)."
+#| fig-height: 2.6
+ggplot(curse, aes(p, median)) +
+  geom_ribbon(aes(ymin = lo, ymax = hi), fill = light_blue) +
+  geom_line(colour = v_dark, linewidth = 1) +
+  geom_point(colour = v_dark, size = 1.8) +
+  scale_x_log10(breaks = c(1, 2, 5, 10, 20, 50, 100)) +
+  scale_y_continuous(limits = c(0, 1)) +
+  labs(x = "number of inputs p (log scale)", y = "nearest / farthest")
+```
+
+### Takeaways
+
+- A kernel is a symmetric, positive semi-definite function of two inputs. It equals the inner product of some features, which it computes without computing the features.
+- Ridge regression needs only inner products, so kernel ridge is ridge on the kernel's features, at the cost of an $n \times n$ system.
+- Kernel ridge, like $k$-nearest neighbors, predicts with a weighted sum of the training outcomes; the kernel says how similar two inputs are, and the bandwidth is the knob.
+- The features are fixed before $y$ is seen, and with many inputs no training point is near.
 
 ## Networks: features fitted to the outcome
 
-**Reference**: James et al. (2021), sections 10.1 and 10.2. Cybenko (1989) for universal approximation.
+**Reference**: ISLR, sections 10.1 and 10.2; Rahimi and Recht (2007) for random features; Cybenko (1989) for universal approximation.
 
-### A network with its first layer frozen
+Kernel ridge fixes its features before it sees $y$. A network with one hidden layer is also a linear model on features, but it fits the features to $y$.
 
-A network with one hidden layer of $M$ units has features $h_k(x) = g^{-1}(w_{k0} + w_k^T x)$, with $g^{-1}$ the logistic function (the inverse link of "A GLM of GLMs", not the $g(Z)$ of double machine learning), and output $f(x) = \beta_0 + \sum_{k=1}^M \beta_k h_k(x)$. Draw the hidden weights $w_{k0}, w_k$ at random and never train them. What is left is linear regression on $M$ fixed features; with a penalty on the squared output weights (the `decay` of `nnet`, which also penalizes $\beta_0$), it is ridge on the features $(1, h_1, \ldots, h_M)$, with the constant penalized like the others and no separate intercept. By the previous part, that is kernel ridge, without centering $\mathbf y$, with
+### One hidden layer
+
+A network with one hidden layer of $M$ units has features
+$$
+h_k(x) = g^{-1}(w_{k0} + w_k^T x), \qquad k = 1, \ldots, M,
+$$
+with $g^{-1}$ the logistic function (the inverse link of "A GLM of GLMs", not the $g(Z)$ of the first section), and output $f(x) = \beta_0 + \sum_{k=1}^M \beta_k h_k(x)$. Each unit is a smoothed step in one direction of the input space, and weighted sums of steps can make bumps and curves (@fig-units).
+
+```{r}
+#| label: fig-units
+#| fig-cap: "Three logistic units with one input (grey), and one weighted sum of them, $\\beta_0 + \\sum_k \\beta_k h_k(x)$ (dark)."
+#| fig-height: 2.4
+sg <- function(z) 1 / (1 + exp(-z)); x13 <- seq(-3, 3, length.out = 400)
+units13 <- tibble(x = x13, h1 = sg(4 * (x13 + 1.5)), h2 = sg(4 * x13), h3 = sg(4 * (x13 - 1.5)))
+ggplot(pivot_longer(units13, -x), aes(x, value)) +
+  geom_line(aes(group = name), colour = "grey55", linewidth = 0.7) +
+  geom_line(data = tibble(x = x13, value = with(units13, 0.2 + h1 - 1.6 * h2 + 1.2 * h3)), colour = v_dark, linewidth = 1.3) +
+  labs(x = "x", y = NULL)
+```
+
+### The first layer frozen
+
+Draw the hidden weights $w_{k0}, w_k$ at random and never train them (@fig-frozen). What is left is linear regression on $M$ fixed features, and with a penalty on the squared output weights it is ridge regression.
+
+**Claim**: a network whose first layer is drawn at random and frozen, fitted with a penalty on its output weights, is kernel ridge with the kernel
 $$
 K(x, x') = 1 + \sum_{k=1}^M h_k(x)\, h_k(x').
 $$
+
 This is the idea of **random features**, a name from Rahimi and Recht (2007), who drew random cosines designed to approximate a chosen kernel; logistic units drawn at random are the same idea, not their construction.
+
+```{r}
+#| label: fig-frozen
+#| fig-cap: "A network with one hidden layer. With the first layer's weights (dashed) drawn at random and never trained, only the output weights are fitted."
+#| fig-width: 4.5
+#| fig-height: 2.4
+net_picture <- function(cols, first_colour = v_blue, first_type = "solid", heads = NULL) {
+  nodes <- imap_dfr(cols, function(lab, j) tibble(col = j, x = 1.6 * (j - 1), lab = lab,
+    y = if (length(lab) == 1) 1.5 else seq(3, 0, length.out = length(lab))))
+  real <- filter(nodes, lab != "...")
+  edges <- map_dfr(seq_len(length(cols) - 1), function(j) {
+    a <- filter(real, col == j); b <- filter(real, col == j + 1)
+    expand_grid(i = seq_len(nrow(a)), k = seq_len(nrow(b))) |>
+      transmute(x = a$x[i], y = a$y[i], xend = b$x[k], yend = b$y[k], layer = j)
+  })
+  last <- length(cols)
+  ggplot() +
+    geom_segment(data = filter(edges, layer == 1), aes(x, y, xend = xend, yend = yend),
+                 colour = first_colour, linetype = first_type, alpha = 0.7, linewidth = 0.6) +
+    geom_segment(data = filter(edges, layer > 1), aes(x, y, xend = xend, yend = yend),
+                 colour = m_pink, alpha = 0.7, linewidth = 0.6) +
+    geom_point(data = filter(real, col == 1), aes(x, y), size = 8, colour = "grey35", fill = "white", shape = 21, stroke = 0.9) +
+    geom_point(data = filter(real, col > 1, col < last), aes(x, y), size = 8.5, colour = v_blue, fill = "#e8f0f7", shape = 21, stroke = 1) +
+    geom_point(data = filter(real, col == last), aes(x, y), size = 8.5, colour = m_pink, fill = "#fbe9f1", shape = 21, stroke = 1) +
+    geom_text(data = nodes, aes(x, y, label = lab), parse = TRUE, size = 3.4) +
+    { if (!is.null(heads)) annotate("text", x = 1.6 * (seq_along(heads) - 1), y = 3.75, label = heads, size = 3.2, colour = "grey30") } +
+    coord_cartesian(xlim = c(-0.4, 1.6 * (last - 1) + 0.4), ylim = c(-0.5, 4), clip = "off") +
+    theme_void()
+}
+net_picture(list(c("x[1]", "x[2]", "...", "x[p]"), c("h[1]", "h[2]", "h[M]"), "f(x)"),
+            first_colour = "grey55", first_type = "dashed", heads = c("inputs", "M hidden units", "output"))
+```
+
+::: {.callout-note collapse="false" icon="false" title="Why [optional]"}
+With the first layer fixed, the network is linear regression on the features $(1, h_1(x), \ldots, h_M(x))$. A penalty on the squared output weights makes it ridge regression on these features, and by the kernels section ridge on any features is kernel ridge with the inner product of the features as the kernel: here $1 \cdot 1 + \sum_k h_k(x) h_k(x')$. In R's `nnet`, the penalty (`decay`) also penalizes $\beta_0$, so the constant is one more penalized feature, with no separate intercept and $\mathbf y$ not centered.
+:::
+
+### Training the first layer
 
 Training the first layer as well fits the features to $y$. The fit is no longer linear in the parameters, the training loss can have many local minima, and where the optimizer stops depends on the starting weights.
 
-### Trained features in the lecture's simulation
+The lecture compared the two on simulated data with $p = 10$ standard normal inputs and noise standard deviation 0.5, with each method's penalty (and the kernel's bandwidth) chosen on 500 tuning rows. The **excess risk** of a fit $\hat f$ is $\mathbb E\big[(\hat f(X) - f^\star(X))^2\big]$ over a new $X$, with the fit held fixed: the expected squared error of a prediction, minus the noise variance (0.25 here), which no method can remove. There were two truths:
 
-In the lecture's simulation, $p = 10$ standard normal inputs, noise standard deviation 0.5, and each method's penalty (and the kernel's bandwidth) chosen on 500 tuning rows. The **excess risk** of a fit $\hat f$ is $\mathbb E\big[(\hat f(X) - f^\star(X))^2\big]$ over a new $X$, with the fit held fixed: the expected squared error of a prediction minus the noise variance (0.25 here), which no method can remove. On the truth $f^\star(x) = \sin(2u) + u^2/2$ with $u = v^T x$, which depends on $x$ through one direction $v$, the excess risk at $n = 2{,}000$ (mean of three data sets) was:
+- one direction: $f^\star(x) = \sin(2u) + u^2/2$ with $u = v^T x$, which depends on $x$ only through one direction $v$;
+- radial: $f^\star(x) = 2\cos\|x\|$, which has no such direction.
+
+```{r}
+#| label: fig-excess
+#| fig-cap: "Excess risk against the number of training rows (log scale), the mean of three data sets at each size, on the two truths."
+#| fig-height: 3
+method_cols <- c(linear = "grey50", kernel = v_teal, frozen200 = m_orange, frozen10 = m_pink, trained10 = v_dark)
+plot_feat <- function(tn) {
+  d <- feat_mean |> filter(truth == tn) |> pivot_longer(linear:trained10, names_to = "method", values_to = "excess") |>
+    mutate(method = factor(method, levels = names(method_names)))
+  ggplot(d, aes(n, excess, colour = method)) +
+    geom_line(linewidth = 0.9) + geom_point(size = 1.8) +
+    scale_x_log10(breaks = ns, labels = big) +
+    scale_y_continuous(limits = c(0, NA)) +
+    scale_colour_manual(values = method_cols, labels = method_names, name = NULL) +
+    labs(title = tn, x = "training rows n", y = "excess risk")
+}
+plot_feat("one direction") + plot_feat("radial") + plot_layout(guides = "collect")
+```
+
+On the one-direction truth, at $n = 2{,}000$ (@fig-excess, left):
 
 | Method | Excess risk |
 |---|:-:|
-| linear regression | 0.97 |
-| network with 10 units, first layer frozen | 0.99 |
-| network with 200 units, first layer frozen | 0.55 |
-| kernel ridge (Gaussian) | 0.26 |
-| network with 10 units, trained | 0.054 |
+| linear regression | `r f2(fm("one direction", 2000, "linear"))` |
+| network with 10 units, first layer frozen | `r f2(fm("one direction", 2000, "frozen10"))` |
+| network with 200 units, first layer frozen | `r f2(fm("one direction", 2000, "frozen200"))` |
+| kernel ridge (Gaussian) | `r f2(fm("one direction", 2000, "kernel"))` |
+| network with 10 units, trained | `r f3(fm("one direction", 2000, "trained10"))` |
 
-The frozen and trained networks with 10 units started from the same weights. In one data set with $n = 1{,}000$, after training, three of the ten units pointed almost along $v$ ($|\cos| > 0.99$); at the start the closest had $|\cos| = 0.71$. When the truth depends on a few directions, fitting the features can find them.
+The frozen and trained networks with 10 units started from the same weights. In one data set with $n = 1{,}000$, after training, `r sum(align$after > 0.99)` of the ten units pointed almost along $v$, with $|\cos| > 0.99$ between $w_k$ and $v$; at the start the closest had $|\cos| = `r f2(max(align$before))`$ (@fig-align). When the truth depends on a few directions, fitting the features can find them.
 
-On the radial truth $f^\star(x) = 2\cos\|x\|$, which has no such direction, kernel ridge had the lowest excess risk (0.18 to 0.22 across the four sample sizes), and every network, frozen or trained, came within 0.02 of linear regression (about 0.30), which here is close to a constant.
+```{r}
+#| label: fig-align
+#| fig-cap: "One data set from the one-direction truth, $n = 1{,}000$: for each of the ten hidden units of the trained network, $|\\cos|$ of the angle between its input weights $w_k$ and the direction $v$, at the start (grey) and after training (dark)."
+#| fig-width: 4.5
+#| fig-height: 2.6
+align |> mutate(unit = fct_reorder(factor(unit), after)) |>
+  ggplot(aes(y = unit)) +
+  geom_segment(aes(x = before, xend = after, yend = unit), colour = "grey70", linewidth = 0.7) +
+  geom_point(aes(x = before), colour = "grey55", size = 2) +
+  geom_point(aes(x = after), colour = v_dark, size = 2.5) +
+  scale_x_continuous(limits = c(0, 1)) +
+  labs(x = "|cos| between the unit's weights and v", y = "hidden unit")
+```
+
+On the radial truth (@fig-excess, right), kernel ridge had the lowest excess risk (`r f2(min(filter(feat_mean, truth == "radial")$kernel))` to `r f2(max(filter(feat_mean, truth == "radial")$kernel))` across the four sample sizes), and every network, frozen or trained, came within `r f2(rad_gap)` of linear regression (about `r f2(mean(filter(feat_mean, truth == "radial")$linear))`), which here is close to a constant.
 
 ### Deeper networks
 
-A deep network composes layers, $f = f_L \circ \cdots \circ f_1$: each layer's units are features of the layer below. Gradients with respect to every weight come from the chain rule applied from the output backward (backpropagation); each layer reuses the derivatives of the layer above, so all of them cost a small multiple of one evaluation of the network. Large networks are fitted by stochastic gradient descent, whose minibatch gradient is unbiased for the gradient of the training loss.
+A deep network composes layers, $f = f_L \circ \cdots \circ f_1$: each layer's units are features of the layer below (@fig-deep). Gradients with respect to every weight come from the chain rule applied from the output backward (backpropagation). Large networks are fitted by stochastic gradient descent, whose minibatch gradient is unbiased for the gradient of the training loss.
 
-**Universal approximation** (Cybenko 1989). For any continuous $f$ on $[0, 1]^p$, any continuous sigmoidal function $\sigma$ (such as $g^{-1}$), and any $\epsilon > 0$, there are $M$ and weights such that $\big|f(x) - \sum_{k=1}^M \beta_k\,\sigma(w_{k0} + w_k^T x)\big| < \epsilon$ for every $x$ in $[0, 1]^p$. It says such weights exist, and nothing about how many rows are needed to find them or whether a fit will.
+- [optional] Backpropagation reuses, at each layer, the derivatives already computed for the layer above, so all the gradients together cost a small multiple of one evaluation of the network.
+
+```{r}
+#| label: fig-deep
+#| fig-cap: "A network with two hidden layers: the units of layer 2 are features of the units of layer 1."
+#| fig-width: 6
+#| fig-height: 2.2
+net_picture(list(c("x[1]", "x[2]", "...", "x[p]"), c("h[1]^{(1)}", "h[2]^{(1)}", "h[M[1]]^{(1)}"),
+                 c("h[1]^{(2)}", "h[2]^{(2)}", "h[M[2]]^{(2)}"), "f(x)"),
+            heads = c("inputs", "layer 1", "layer 2", "output"))
+```
+
+### Universal approximation
+
+With enough units, one hidden layer can approximate any continuous function on a bounded set as closely as we like (@fig-approx). The result says that such weights exist. It says nothing about how many rows are needed to find them, or whether a fit will.
+
+```{r}
+#| label: fig-approx
+#| fig-cap: "A curve (thick, grey) and the closest fits by networks with $M = 2$, 3, and 6 logistic units, each the best of ten fits to 200 points on the curve, without noise."
+#| fig-height: 2.6
+target <- function(x) sin(3 * x) + x / 3
+xt <- seq(-3, 3, length.out = 200); yt <- target(xt)
+best_net <- function(M) {
+  fits <- lapply(1:10, function(r) nnet(matrix(xt), yt, size = M, linout = TRUE, maxit = 3000, trace = FALSE, abstol = 1e-10, reltol = 1e-12))
+  fits[[which.min(sapply(fits, `[[`, "value"))]]
+}
+approx_fits <- map_dfr(c(2, 3, 6), function(M) tibble(x = xt, f = drop(predict(best_net(M), matrix(xt))), M = M)) |>
+  mutate(M = factor(paste("M =", M), levels = paste("M =", c(2, 3, 6))))
+ggplot(approx_fits, aes(x, f)) +
+  geom_line(data = tibble(x = xt, f = yt), colour = "grey70", linewidth = 2.4) +
+  geom_line(aes(colour = M), linewidth = 0.9) +
+  scale_colour_viridis_d(end = 0.85, name = NULL) +
+  labs(x = "x", y = NULL)
+```
+
+::: {.callout-note collapse="false" icon="false" title="Statement [optional]"}
+**Universal approximation** (Cybenko 1989). For any continuous $f$ on $[0, 1]^p$, any continuous sigmoidal function $\sigma$ (such as $g^{-1}$), and any $\epsilon > 0$, there are $M$ and weights such that $\big|f(x) - \sum_{k=1}^M \beta_k\,\sigma(w_{k0} + w_k^T x)\big| < \epsilon$ for every $x$ in $[0, 1]^p$.
+:::
+
+### Takeaways
+
+- A network is a linear model on features, and it fits the features to the outcome.
+- With its first layer frozen at random, it is kernel ridge on random features. Training the features helped when the truth depended on one direction they could find, and did not on the radial truth.
+- Depth composes features of features. Fitting is by gradients, and where it stops depends on the start.
+- Universal approximation says that good weights exist, not that data and an optimizer will find them.
 
 ## Ablation
 
-An **ablation** removes or replaces one part of a method, holds everything else fixed, runs it again on the same data, and compares. The course has run several without the name: permutation importance scrambles one input without refitting (does the fitted model use it?), leaving one covariate out removes it and refits (does the pipeline need it?), every leaderboard's baseline removes everything, and a random forest is bagging with one change, the inputs sampled at each split.
+An **ablation** removes or replaces one part of a method, holds everything else fixed, runs it again on the same data, and compares. @fig-pipeline shows the parts of double machine learning that the lecture removed.
 
-### The lecture's ablations
+```{r}
+#| label: fig-pipeline
+#| fig-cap: "Double machine learning as a pipeline, and the part that each row of the lecture's ablation removed (italic)."
+#| fig-height: 2.7
+bx <- tribble(~x, ~y, ~lab,
+  0, 1, "data\nY, T, Z",
+  2.4, 1.75, "learner for ℓ: Y on Z,\nfitted on other folds",
+  2.4, 0.25, "learner for m: T on Z,\nfitted on other folds",
+  4.9, 1, "residuals\nof Y and of T",
+  7.2, 1, "estimate of θ: residual\non residual, ± 1.96 se")
+arr <- tribble(~x, ~y, ~xend, ~yend,
+  0.55, 1.15, 1.3, 1.6,   0.55, 0.85, 1.3, 0.4,
+  3.5, 1.6, 4.0, 1.2,     3.5, 0.4, 4.0, 0.8,
+  5.85, 1, 6.25, 1)
+tags <- tribble(~x, ~y, ~lab,
+  2.4, 2.45, "no cross-fitting: fit on all rows",
+  2.4, 1.0, "no learners: linear regressions instead",
+  2.4, -0.45, "T not residualized: skip this one",
+  0, 0.25, "Y on T, no adjustment:\nskip both")
+ggplot() +
+  geom_segment(data = arr, aes(x, y, xend = xend, yend = yend), arrow = arrow(length = unit(1.8, "mm")), colour = "grey40") +
+  geom_label(data = bx, aes(x, y, label = lab), size = 2.9, label.padding = unit(2, "mm"), fill = "#eef3f8") +
+  geom_text(data = tags, aes(x, y, label = lab), size = 2.8, colour = m_pink, fontface = "italic") +
+  coord_cartesian(xlim = c(-0.5, 8), ylim = c(-0.6, 2.6), clip = "off") +
+  theme_void()
+```
 
-The lecture's ablation of double machine learning used the simulation above: a partially linear model with $\theta = 1$ and $n = 500$, five standard normal inputs in $Z$, and standard normal noises, with
-$$
-m(Z) = \sin(2Z_1) + Z_2^2/2 - 1/2, \qquad g(Z) = \cos(2Z_1) + Z_2^2 + Z_3/2.
-$$
-The learner was the bagged trees above, and there were 100 simulated data sets, every version run on the same ones.
+The course has run several ablations without the name: permutation importance scrambles one input without refitting (does the fitted model use it?), leaving one covariate out removes it and refits (does the pipeline need it?), every leaderboard's baseline removes everything, and a random forest is bagging with one change, the inputs sampled at each split.
 
-| Version | Mean $\hat\theta$ | Interval covers $\theta$ (of 100) |
+### The lecture's ablation of double machine learning
+
+The lecture ran each version on the same `r R_dml` data sets from the simulation of the first section (@fig-dml):
+
+| Version | Mean $\hat\theta$ | Interval covers $\theta$ (of `r R_dml`) |
 |---|:-:|:-:|
-| $Y$ on $T$, no adjustment | 1.48 | 0 |
-| no learners: linear partialling out | 1.50 | 0 |
-| $T$ not residualized | 0.67 | 0 |
-| no cross-fitting | 1.00 | 95 |
-| all parts: double machine learning | 1.01 | 94 |
+| $Y$ on $T$, no adjustment | `r f2(dt("none", "mean"))` | `r dt("none", "cover")` |
+| no learners: linear partialling out | `r f2(dt("linear", "mean"))` | `r dt("linear", "cover")` |
+| $T$ not residualized | `r f2(dt("y_only", "mean"))` | `r dt("y_only", "cover")` |
+| no cross-fitting | `r f2(dt("insample", "mean"))` | `r dt("insample", "cover")` |
+| all parts: double machine learning | `r f2(dt("dml", "mean"))` | `r dt("dml", "cover")` |
 
-The first two rows keep the confounding: as $n$ grows they tend to 1.50 and 1.52, because $m$ and $g$ are curved in the inputs they share, and linear partialling out removes only the linear part of the confounding. Without residualizing $T$, the estimate falls toward $\theta\,\mathbb E[\varepsilon_T^2]/\mathbb E[T^2]$, which is 0.50 with the true $\ell$. Removing cross-fitting cost nothing here, for these trees on these data, though the derivation needs it and other learners do (see "Cross-fitting"). That is the limit of an ablation: it answers for one pipeline on one distribution. Whether one part is needed can depend on another part, so removing parts one at a time can mislead.
+The first two rows keep the confounding: as $n$ grows they tend to `r f2(lim_none)` and `r f2(lim_linear)`, because $m$ and $g$ are curved in the inputs they share, and linear partialling out removes only the linear part of the confounding. Without residualizing $T$, the estimate falls toward `r f2(lim_yonly)`. Removing cross-fitting cost nothing here, for these trees on these data, though the derivation needs it and other learners do (see "Cross-fitting").
 
-An ablation is an experiment, and the course's rules for comparing models apply to it. Compare the two versions on the same rows, with paired losses and the standard error of their difference. Choose the ablations before the test rows are opened. Say whether the reduced version was tuned again. And when a method has random starting points, run several. In the lecture, twenty starting weights for two trained networks on one data set gave median excess risks of 0.058 with 10 units and 0.105 with 20, but one start with 10 units scored 0.129, worse than every run with 20: with one run of each, the network with 20 units would have looked better in 5% of pairings.
+::: {.callout-note collapse="false" icon="false" title="Where these limits come from [optional]"}
+With the true functions in place of the learners: regressing $Y$ on $T$ gives $\theta + \mathrm{Cov}(T, g)/\mathrm{Var}(T)$, and here $\mathrm{Cov}(T, g) = \mathrm{Cov}(m, g) = 1$ and $\mathrm{Var}(T) = 1 + \mathrm{Var}(m) \approx 2$. Linear partialling out gives $\theta$ plus the same ratio for the parts of $T$ and $g$ that a linear regression on $Z$ leaves, which is `r f2(lim_linear - theta)` here. Without residualizing $T$, the estimate is $\sum_i T_i\big(Y_i - \ell(Z_i)\big)/\sum_i T_i^2$, and since $Y - \ell(Z) = \theta\varepsilon_T + \varepsilon_Y$ and $\mathbb E[T\varepsilon_T] = \mathbb E[\varepsilon_T^2]$, it tends to $\theta\,\mathbb E[\varepsilon_T^2]/\mathbb E[T^2] = 1/(1 + \mathrm{Var}(m))$.
+:::
+
+### Rules for an ablation
+
+An ablation is an experiment, and the course's rules for comparing models apply to it:
+
+- compare the two versions on the same rows, with paired losses and the standard error of their difference;
+- choose the ablations before the test rows are opened;
+- say whether the reduced version was tuned again;
+- when a method has random starting points, run several.
+
+In the lecture, twenty starting weights for two trained networks on one data set gave median excess risks of `r f3(median(seed_runs$trained10))` with 10 units and `r f3(median(seed_runs$trained20))` with 20 (@fig-seeds). But `r n_bad` of the twenty starts with 10 units scored worse than every run with 20 (the worst, `r f3(max(seed_runs$trained10))`): with one run of each, the network with 20 units would have looked better in `r round(100 * p_wrong)`% of pairings.
+
+```{r}
+#| label: fig-seeds
+#| fig-cap: "Excess risk of three networks on one data set (one direction, $n = 1{,}000$), each fitted from twenty random starting weights, with its penalty held fixed."
+#| fig-height: 2.2
+seed_lab <- c(trained10 = "trained, M = 10", trained20 = "trained, M = 20", frozen200 = "frozen, M = 200")
+seed_runs |> pivot_longer(-start, names_to = "version", values_to = "excess") |>
+  mutate(version = factor(seed_lab[version], levels = rev(seed_lab))) |>
+  ggplot(aes(excess, version, colour = version)) +
+  geom_jitter(height = 0.12, width = 0, size = 2, alpha = 0.75) +
+  scale_colour_manual(values = c(m_orange, v_teal, v_dark), guide = "none") +
+  scale_x_continuous(limits = c(0, NA)) +
+  labs(x = "excess risk, one run per starting point", y = NULL)
+```
+
+An ablation answers for one pipeline on one distribution: cross-fitting cost nothing above, for these trees on these data. And whether one part is needed can depend on another part, so removing parts one at a time can mislead.
 
 ### Working without the tool
 
@@ -245,14 +822,17 @@ Tao's advice to mathematicians is that once a favorite tool has proved a result,
 | a trained first layer | frozen random features | far worse on one truth, about the same on the other |
 | cross-fitting | in-sample residuals | no cost here, for these trees |
 
-## Summary
+### Takeaways
 
-With learners fitted on other rows, regressing the outcome's residual on the treatment's residual estimates the effect of a treatment in the partially linear model, and the learners' errors enter only as products, so they can be slower than $n^{-1/2}$. The estimate is causal only under the adjustment condition. Ridge regression can be computed from inner products alone, so a kernel lets it use very many features, or infinitely many, without writing them down; a network with its first layer frozen at random is kernel ridge on random features, and training that layer fits the features to the outcome, which helps when the truth has a structure the features can find. Which parts of a method are needed is a question for an experiment: remove one, hold the rest fixed, and compare the difference with its variation across data sets or starting points.
+- To learn whether a part of a method is needed, remove it, hold everything else fixed, and run again on the same data.
+- An ablation is an experiment: compare paired results, against their variation across data sets or starting points.
+- A part that cost nothing to remove in one setting (cross-fitting, for these trees) may be needed in another.
+- Ask how the job could be done without the tool you usually reach for.
 
 ## References
 
 - Chernozhukov, V., Chetverikov, D., Demirer, M., Duflo, E., Hansen, C., Newey, W. and Robins, J. (2018). Double/debiased machine learning for treatment and structural parameters. *The Econometrics Journal* 21(1), C1--C68. [doi:10.1111/ectj.12097](https://doi.org/10.1111/ectj.12097). Section and assumption numbers as in [arXiv:1608.00060](https://arxiv.org/abs/1608.00060).
 - Cybenko, G. (1989). Approximation by superpositions of a sigmoidal function. *Mathematics of Control, Signals and Systems* 2(4), 303--314. [doi:10.1007/BF02551274](https://doi.org/10.1007/BF02551274)
-- James, G., Witten, D., Hastie, T. and Tibshirani, R. (2021). *An Introduction to Statistical Learning with Applications in R*, 2nd edition. Springer Texts in Statistics. Springer, New York. [doi:10.1007/978-1-0716-1418-1](https://doi.org/10.1007/978-1-0716-1418-1). Sections 7.6, 9.3, 10.1, and 10.2.
+- ISLR: James, G., Witten, D., Hastie, T. and Tibshirani, R. (2021). *An Introduction to Statistical Learning with Applications in R*, 2nd edition. Springer Texts in Statistics. Springer, New York. [doi:10.1007/978-1-0716-1418-1](https://doi.org/10.1007/978-1-0716-1418-1). Sections 7.6, 9.3, 10.1, and 10.2.
 - Rahimi, A. and Recht, B. (2007). Random features for large-scale kernel machines. *Advances in Neural Information Processing Systems* 20, 1177--1184. [papers.nips.cc/paper/3182](https://papers.nips.cc/paper/3182-random-features-for-large-scale-kernel-machines)
 - Tao, T. (2007). Learn the limitations of your tools. *What's new* (blog), career advice. [terrytao.wordpress.com/career-advice/learn-the-limitations-of-your-tools](https://terrytao.wordpress.com/career-advice/learn-the-limitations-of-your-tools/)
