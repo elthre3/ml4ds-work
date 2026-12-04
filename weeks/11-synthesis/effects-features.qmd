@@ -1,5 +1,5 @@
 ---
-title: "Effects from flexible fits, and features fixed or learned"
+title: "Causality, kernels, and deep networks"
 subtitle: "Double machine learning, kernels, networks, and ablation"
 execute:
   echo: true
@@ -57,7 +57,7 @@ big <- function(x) format(round(x), big.mark = ",")
 lt <- function(v, col) learner_tab[[col]][learner_tab$version == v]
 ```
 
-## An effect from flexible fits
+## ML for causality: Double Machine Learning (DML)
 
 **Reference**: CausalML, sections 9.1 and 9.2, which write $D$, $X$, and $\beta$ for this note's $T$, $Z$, and $\theta$; Chernozhukov et al. (2018), section 1.
 
@@ -89,11 +89,11 @@ There is a treatment $T$, an outcome $Y$, and inputs $Z$. Two questions can be a
 1. How does the predicted $Y$ change when $T$ rises by one unit and $Z$ is held fixed?
 2. How would $Y$ change if we intervened to raise $T$ by one unit?
 
-The method below answers the first question under either graph of @fig-dags. It answers the second only when adjusting for $Z$ is enough. The adjustment theorem gives one condition that is enough, the **adjustment condition**: $Z$ holds every common cause of $T$ and $Y$ and no consequence of $T$, and every value of $T$ is possible at every value of $Z$ (the left graph). Then
+The method below answers the first question under either graph of @fig-dags. It answers the second only under the **adjustment condition** of the adjustment theorem: $Z$ holds every common cause of $T$ and $Y$ and no consequence of $T$, and every value of $T$ is possible at every value of $Z$. The left graph meets it; the right graph does not. Then
 $$
 \mathbb E[Y \mid do(T = t)] = \mathbb E_Z\big[\mathbb E[Y \mid T = t, Z]\big],
 $$
-and if the effect of $T$ is the same for every unit and linear in $t$, the effect is one number, $\theta$. $Z$ need not hold every common cause: if a common cause acts on $T$ only through a measured variable, adjusting for that variable is enough. That more general condition is beyond this course.
+and if the effect of $T$ is the same for every unit and linear in $t$, the effect is one number, $\theta$. One extension: a common cause may be left out of $Z$ if all of its effect on $T$, or all of its effect on $Y$, passes through variables in $Z$, which then block it.
 
 ### The partially linear model
 
@@ -267,18 +267,6 @@ The four terms with a noise in them are zero: $\mathbb E[\varepsilon_Y \mid T, Z
 The first try had one error to the first power; here the expected score has no first-order term in the learners' errors. Chernozhukov et al. call the property behind this **Neyman orthogonality**: the expected score does not change, to first order, when the nuisance functions move a little from their true values. CausalML (section 9.2, Remark 9.2.4) computes the corresponding derivative for the first try and finds that it is not zero in general.
 :::
 
-::: {.callout-note collapse="false" icon="false" title="Rate condition [optional]"}
-Write $\|b\|_2 = \big(\mathbb E[b(Z)^2]\big)^{1/2}$, the expectation over a new $Z$ with the fit held fixed, and $\|a\|_2$ likewise. By the Cauchy--Schwarz inequality, $|\mathbb E[ab] - \theta\,\mathbb E[b^2]| \le (1 + |\theta|)\,\|b\|_2\big(\|a\|_2 + \|b\|_2\big)$. So, with regularity conditions, it is enough that
-$$
-\|b\|_2\,\big(\|a\|_2 + \|b\|_2\big) = o_p\big(n^{-1/2}\big),
-$$
-where $o_p(n^{-1/2})$ means that the left side divided by $n^{-1/2}$ tends to zero in probability as $n$ grows (the norms are random because the fits are). Both errors $o_p(n^{-1/4})$, the condition in the core text and in CausalML's Theorem 9.2.2, will do. A condition on the product $\|a\|_2\|b\|_2$ alone is not enough, because of the $\|b\|_2^2$ term.
-
-To compare with the rates on the slide "The cost of a non-free lunch", take square roots: a Lipschitz function of $p$ inputs has an error of order $n^{-1/(p+2)}$, smaller than $n^{-1/4}$ only when $p = 1$, and a sum of Lipschitz one-input curves has $n^{-1/3}$. Those are worst cases over a class; the condition is about the errors of the learners actually used.
-
-In Chernozhukov et al. (2018), as numbered in the PDF of [arXiv:1608.00060](https://arxiv.org/abs/1608.00060) (version 7), this estimator's score is equation 4.4, the rate condition is Assumption 4.1(e)(ii), and the interval is justified by Theorem 4.1. The arXiv HTML view numbers the same items differently.
-:::
-
 ### Cross-fitting
 
 The claims above assume that, on the rows being scored, $\hat\ell$ and $\hat m$ are fixed functions of $Z$. A learner fitted to the same rows would have absorbed part of each row's own noise, and the products above would no longer be the whole error. Cross-fitting (@fig-crossfit) gives every row residuals from fits that did not use it, and still uses every row for fitting.
@@ -305,9 +293,9 @@ In the lecture's simulation, with the same learner for both predictions (root me
 No learner can do better than the noise: $\sqrt 2 \approx 1.41$ for $Y$, since $Y - \ell(Z) = \theta\varepsilon_T + \varepsilon_Y$, and 1 for $T$. Linear regression predicts barely better than the mean, because the confounding is curved.
 :::
 
-::: {.callout-note collapse="false" icon="false" title="Double lasso [optional]"}
-With the lasso as the learner for both $Y$ and $T$, residual on residual is the double lasso of CausalML, section 4.2, for a model linear in many inputs. There the lasso's penalty is set by a rule from theory rather than by cross-validation, and with that rule the residuals can come from fits to the same rows. If the penalty is chosen by cross-validation, cross-fitting is needed again (CausalML, Remark 9.2.5).
-:::
+### Double lasso
+
+With the lasso as the learner for both $Y$ and $T$, residual on residual is the **double lasso** (CausalML, section 4.2). It suits data where $Z$ has many inputs, perhaps nearly as many as there are rows, and each prediction needs only a few of them: least squares on all the inputs is then noisy or impossible, and the lasso keeps the ones that predict. The second lasso is what protects the estimate. A single lasso of $Y$ on $T$ and $Z$ keeps the inputs that predict $Y$, and can drop one that predicts $Y$ only weakly but $T$ strongly; leaving out such a confounder biases $\hat\theta$, and the lasso of $T$ on $Z$ keeps it. In CausalML's example, with 90 countries and about 60 controls, the least-squares interval for how fast poorer countries catch up includes zero, and the double lasso's excludes it.
 
 ### The interval
 
@@ -340,7 +328,7 @@ ggplot(d_est, aes(est, version)) +
 
 ### Limits
 
-- **No causal claim unless adjusting for $Z$ is enough.** A common cause of $T$ and $Y$ that acts on both of them other than through $Z$ (the right graph of @fig-dags) biases $\hat\theta$ however good the learners are, and nothing in the data reveals it.
+- **No causal claim without the adjustment condition**: $Z$ holds every common cause of $T$ and $Y$ (or variables through which all of its effect on $T$, or on $Y$, passes) and no consequence of $T$, and every value of $T$ is possible at every value of $Z$. A common cause of $T$ and $Y$ that acts on both of them other than through $Z$ (the right graph of @fig-dags) biases $\hat\theta$ however good the learners are, and nothing in the data reveals it.
 - **Weak overlap.** If $Z$ nearly determines $T$, then $T - \hat m(Z)$ is close to zero for most rows, and $\hat\theta$ divides by almost nothing.
 - **An effect that varies.** If the effect of $T$ differs between units, $\hat\theta$ estimates a weighted average of the effects, weighted toward units whose treatment varies most given $Z$. It generally differs from the average effect, and one number cannot say who a treatment helps most: that needs an estimate of the effect as a function of $Z$.
 - [optional] The weighted average: if $Y = \theta(Z)\,T + g(Z) + \varepsilon_Y$, then $Y - \ell(Z) = \theta(Z)\,\varepsilon_T + \varepsilon_Y$, and residual on residual estimates
@@ -354,9 +342,9 @@ This equals the average effect $\mathbb E[\theta(Z)]$ when $\mathrm{Var}(T \mid 
 - With the two means $m$ and $\ell$ known, the slope of the outcome's residual on the treatment's residual is $\theta$. Double machine learning estimates both means with learners.
 - Fit each learner on other rows than the ones it predicts (cross-fitting).
 - Residualizing both makes the learners' errors enter only as products, so learners whose root mean squared errors shrink faster than $n^{-1/4}$, which can be far slower than $n^{-1/2}$, still give a valid interval for $\theta$.
-- The slope answers a question about prediction under any graph. It is a causal effect only when adjusting for $Z$ is enough, which neither a learner nor a prediction score can check.
+- The slope answers a question about prediction under any graph. It is a causal effect only under the adjustment condition, which neither a learner nor a prediction score can check.
 
-## Kernels: features fixed in advance
+## Kernels and feature transformations
 
 **Reference**: ISLR, section 9.3 (kernels, introduced there for support vector machines; the classifiers of sections 9.1 and 9.2 are not part of this course) and section 7.6 (local regression).
 
@@ -594,7 +582,7 @@ ggplot(curse, aes(p, median)) +
 - Kernel ridge, like $k$-nearest neighbors, predicts with a weighted sum of the training outcomes, and the bandwidth is the knob.
 - Choosing a kernel and its bandwidth fixes the feature map, and with many inputs no training point is near.
 
-## Networks: features fitted to the outcome
+## Deep networks and feature learning
 
 **Reference**: ISLR, sections 10.1 and 10.2; Rahimi and Recht (2007) for random features; Cybenko (1989) for universal approximation.
 
@@ -737,7 +725,7 @@ With enough units, one hidden layer can approximate any continuous function on a
 
 ```{r}
 #| label: fig-approx
-#| fig-cap: "A curve (thick, gray) and the closest fits by networks with $M = 2$, 3, and 6 logistic units, each the best of ten fits to 200 points on the curve, without noise."
+#| fig-cap: "A curve (black, dashed) and the closest fits by networks with $M = 2$, 3, and 6 logistic units, each the best of ten fits to 200 points on the curve, without noise."
 #| fig-height: 2.6
 target <- function(x) sin(3 * x) + x / 3
 xt <- seq(-3, 3, length.out = 200); yt <- target(xt)
@@ -748,8 +736,8 @@ best_net <- function(M) {
 approx_fits <- map_dfr(c(2, 3, 6), function(M) tibble(x = xt, f = drop(predict(best_net(M), matrix(xt))), M = M)) |>
   mutate(M = factor(paste("M =", M), levels = paste("M =", c(2, 3, 6))))
 ggplot(approx_fits, aes(x, f)) +
-  geom_line(data = tibble(x = xt, f = yt), colour = "grey70", linewidth = 2.4) +
-  geom_line(aes(colour = M), linewidth = 0.9) +
+  geom_line(aes(colour = M), linewidth = 1.1) +
+  geom_line(data = tibble(x = xt, f = yt), colour = "black", linetype = "dashed", linewidth = 0.7) +
   scale_colour_viridis_d(end = 0.85, name = NULL) +
   labs(x = "x", y = NULL)
 ```
@@ -877,7 +865,7 @@ Tao's advice to mathematicians is that once a favorite tool has proved a result,
 
 ## References
 
-- Chernozhukov, V., Chetverikov, D., Demirer, M., Duflo, E., Hansen, C., Newey, W. and Robins, J. (2018). Double/debiased machine learning for treatment and structural parameters. *The Econometrics Journal* 21(1), C1--C68. [doi:10.1111/ectj.12097](https://doi.org/10.1111/ectj.12097). Equation, assumption, and theorem numbers as in the PDF of [arXiv:1608.00060](https://arxiv.org/abs/1608.00060), version 7.
+- Chernozhukov, V., Chetverikov, D., Demirer, M., Duflo, E., Hansen, C., Newey, W. and Robins, J. (2018). Double/debiased machine learning for treatment and structural parameters. *The Econometrics Journal* 21(1), C1--C68. [doi:10.1111/ectj.12097](https://doi.org/10.1111/ectj.12097).
 - CausalML: Chernozhukov, V., Hansen, C., Kallus, N., Spindler, M. and Syrgkanis, V. (2024). *Applied Causal Inference Powered by ML and AI*. [causalml-book.org](https://causalml-book.org/); [arXiv:2403.02467](https://doi.org/10.48550/arXiv.2403.02467). Chapter 4, section 4.2, and chapter 9, sections 9.1 to 9.3, version 0.1.2 (3 May 2026) of the chapters, as on the site on 4 December 2026.
 - Cybenko, G. (1989). Approximation by superpositions of a sigmoidal function. *Mathematics of Control, Signals and Systems* 2(4), 303--314. [doi:10.1007/BF02551274](https://doi.org/10.1007/BF02551274)
 - ISLR: James, G., Witten, D., Hastie, T. and Tibshirani, R. (2021). *An Introduction to Statistical Learning with Applications in R*, 2nd edition. Springer Texts in Statistics. Springer, New York. [doi:10.1007/978-1-0716-1418-1](https://doi.org/10.1007/978-1-0716-1418-1). Sections 7.6, 9.3, 9.5, 10.1, and 10.2.
