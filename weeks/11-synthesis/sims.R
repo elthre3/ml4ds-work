@@ -37,6 +37,11 @@ crossfit <- function(Z, v, fold) {   # each row predicted by a fit to the other 
   for (k in unique(fold)) out[fold == k] <- predict(learner(Z[fold != k, ], v[fold != k]), Z[fold == k, ])
   out
 }
+mean_cf <- function(v, fold) {   # each row predicted by the mean of the other folds
+  out <- numeric(length(v))
+  for (k in unique(fold)) out[fold == k] <- mean(v[fold != k])
+  out
+}
 linear_cf <- function(Z, v, fold) {   # the same, with linear regression as the learner (no random numbers)
   out <- numeric(length(v))
   for (k in unique(fold)) out[fold == k] <- cbind(1, Z[fold == k, ]) %*% coef(lm(v[fold != k] ~ Z[fold != k, ]))
@@ -98,7 +103,8 @@ run_sims <- function() {
           y_only   = ror(d$Y - l_cf, d$T),
           insample = ror(d$Y - predict(fit_l, d$Z), d$T - predict(fit_m, d$Z)),   # newdata given: every tree
           oob      = ror(d$Y - predict(fit_l), d$T - predict(fit_m)),             # no newdata: out of bag
-          dml      = ror(d$Y - l_cf, d$T - m_cf))
+          dml      = ror(d$Y - l_cf, d$T - m_cf),
+          mean_cf  = ror(d$Y - mean_cf(d$Y, fold), d$T - mean_cf(d$T, fold)))   # for the table of learners
   }, simplify = "array")
 
   # Ridge computed both ways: the data.
@@ -183,7 +189,7 @@ lim_none <- theta + 1 / (1 + var_m)   # Y on T: Cov(T, g) / Var(T), with Cov(m, 
 cf_diff <- dml_runs["insample", "est", ] - dml_runs["dml", "est", ]
 cf_diff_mean <- mean(cf_diff); cf_diff_se <- sd(cf_diff) / sqrt(R_dml)
 # Choosing the learners: each learner's cross-fitted prediction error for Y and for T, and the mean estimate
-learner_tab <- tibble(version = c("none", "linear", "dml"),
+learner_tab <- tibble(version = c("mean_cf", "linear", "dml"),
                       rmse_y = apply(dml_runs[version, "rmse_y", ], 1, mean),
                       rmse_t = apply(dml_runs[version, "rmse_t", ], 1, mean),
                       mean = apply(dml_runs[version, "est", ], 1, mean))
