@@ -93,7 +93,7 @@ The method below answers the first question under either graph of @fig-dags. It 
 $$
 \mathbb E[Y \mid do(T = t)] = \mathbb E_Z\big[\mathbb E[Y \mid T = t, Z]\big],
 $$
-and if the effect of $T$ is the same for every unit and linear in $t$, the effect is one number, $\theta$. One extension: a common cause may be left out of $Z$ if all of its effect on $T$, or all of its effect on $Y$, passes through variables in $Z$, which then block it.
+and if the effect of $T$ is the same for every unit and linear in $t$, the effect is one number, $\theta$. One extension: a common cause may be left out of $Z$ if all of its effect on $T$, or all of its effect on $Y$, passes through variables in $Z$, which then block it. A set of inputs for which the formula above gives the effect of $T$ is called a **valid adjustment set**: that is the name to look up for the general condition, of which the adjustment condition is a special case.
 
 ### The partially linear model
 
@@ -328,7 +328,7 @@ ggplot(d_est, aes(est, version)) +
 
 ### Limits
 
-- **No causal claim without the adjustment condition**: $Z$ holds every common cause of $T$ and $Y$ (or variables through which all of its effect on $T$, or on $Y$, passes) and no consequence of $T$, and every value of $T$ is possible at every value of $Z$. A common cause of $T$ and $Y$ that acts on both of them other than through $Z$ (the right graph of @fig-dags) biases $\hat\theta$ however good the learners are, and nothing in the data reveals it.
+- **No causal claim unless $Z$ is a valid adjustment set**, for example by meeting the adjustment condition: $Z$ holds every common cause of $T$ and $Y$ (or variables through which all of its effect on $T$, or on $Y$, passes) and no consequence of $T$, and every value of $T$ is possible at every value of $Z$. A common cause of $T$ and $Y$ that acts on both of them other than through $Z$ (the right graph of @fig-dags) biases $\hat\theta$ however good the learners are, and nothing in the data reveals it.
 - **Weak overlap.** If $Z$ nearly determines $T$, then $T - \hat m(Z)$ is close to zero for most rows, and $\hat\theta$ divides by almost nothing.
 - **An effect that varies.** If the effect of $T$ differs between units, $\hat\theta$ estimates a weighted average of the effects, weighted toward units whose treatment varies most given $Z$. It generally differs from the average effect, and one number cannot say who a treatment helps most: that needs an estimate of the effect as a function of $Z$.
 - [optional] The weighted average: if $Y = \theta(Z)\,T + g(Z) + \varepsilon_Y$, then $Y - \ell(Z) = \theta(Z)\,\varepsilon_T + \varepsilon_Y$, and residual on residual estimates
@@ -342,7 +342,7 @@ This equals the average effect $\mathbb E[\theta(Z)]$ when $\mathrm{Var}(T \mid 
 - With the two means $m$ and $\ell$ known, the slope of the outcome's residual on the treatment's residual is $\theta$. Double machine learning estimates both means with learners.
 - Fit each learner on other rows than the ones it predicts (cross-fitting).
 - Residualizing both makes the learners' errors enter only as products, so learners whose root mean squared errors shrink faster than $n^{-1/4}$, which can be far slower than $n^{-1/2}$, still give a valid interval for $\theta$.
-- The slope answers a question about prediction under any graph. It is a causal effect only under the adjustment condition, which neither a learner nor a prediction score can check.
+- The slope answers a question about prediction under any graph. It is a causal effect only when $Z$ is a valid adjustment set, which neither a learner nor a prediction score can check.
 
 ## Kernels and feature transformations
 
