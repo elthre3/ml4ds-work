@@ -357,7 +357,7 @@ An **ablation**: remove one part, keep everything else fixed, run again on the s
 
 ::: {.notes}
 Read top down. No adjustment and linear partialling out: near their limits, `r f2(lim_none)` and `r f2(lim_linear)`, with the confounding left in. T not residualized: with the true ell the limit is `r f2(lim_yonly)`; the fitted ell is smoother, so `r f2(dt("y_only", "mean"))`.
-No cross-fitting cost nothing here: with nodes of 20 or fewer left unsplit the in-sample fits barely chase their own rows, and what they do chase nearly cancels in the ratio. Out-of-bag predictions (a built-in cross-fit) give `r f2(dt("oob", "mean"))`, covering `r dt("oob", "cover")`. The seminar has a learner for which it matters.
+No cross-fitting changed little here (paired: `r f3(cf_diff_mean)` on average, se `r f3(cf_diff_se)`): with nodes of 20 or fewer left unsplit the in-sample fits barely chase their own rows, and what they do chase nearly cancels in the ratio. Out-of-bag predictions (a built-in cross-fit) give `r f2(dt("oob", "mean"))`, covering `r dt("oob", "cover")`. The seminar has a learner for which it matters.
 Coverage of `r dt("dml", "cover")` with the parts all in: near 95, not at it; the conditions are asymptotic.
 :::
 
@@ -387,7 +387,7 @@ ggplot(d_est, aes(est, version)) +
   theme(axis.title.y.right = element_text(size = 14, colour = "grey30"))
 ```
 
-Removing a part that matters shows as bias against the known $\theta$. Removing cross-fitting cost nothing *for these trees on these data*
+Removing a part that matters shows as bias against the known $\theta$. Removing cross-fitting changed little *for these trees on these data*
 
 ## The interval
 
@@ -656,7 +656,7 @@ n cubed: 10^5 rows is about 10^15 operations. The numbers: from 1,000 standard n
 
 - **Fitting**: an $n \times n$ system, about $n^3$ operations. With $n = 10^5$ rows, about $10^{15}$
 - **Predicting**: every training row kept and used, as in $k$-NN
-- **Many inputs**: nothing is near. From a new point to 1,000 standard normal points, the nearest distance over the farthest (median over new points) is `r sprintf("%.4f", near_far[1])` with $p = 1$, `r f2(near_far[2])` with $p = 10$, and `r f2(near_far[3])` with $p = 100$. At $p = 100$ the nearest point is `r f2(near_far[3])` times as far away as the farthest, so a kernel's weights cannot single out a small neighborhood
+- **Many inputs**: nothing is near. From a new point to 1,000 standard normal points, the nearest distance over the farthest (median over new points) is `r sprintf("%.4f", near_far[1])` with $p = 1$, `r f2(near_far[2])` with $p = 10$, and `r f2(near_far[3])` with $p = 100$. At $p = 100$ the nearest point is `r f2(near_far[3])` times as far away as the farthest, so even the weight a narrow kernel puts on the nearest point is not local
 
 ::: {.retrieval}
 Curse of dimensionality: in many dimensions, the nearest 1% of the data is far away
@@ -886,7 +886,7 @@ seed_runs |> pivot_longer(-start, names_to = "version", values_to = "excess") |>
 ## An ablation is an experiment
 
 ::: {.notes}
-Retrieval: the paired comparison. The double ML simulation: removing cross-fitting cost nothing for those trees; whether it matters depends on the learner (the seminar).
+Retrieval: the paired comparison. The double ML simulation: removing cross-fitting changed little for those trees; whether it matters depends on the learner (the seminar).
 :::
 
 Remove or replace one part, hold everything else fixed, score again on the same rows
@@ -894,7 +894,7 @@ Remove or replace one part, hold everything else fixed, score again on the same 
 - Compare paired, with a standard error, over several random starts
 - Choose the ablations before the test rows are opened
 - Say whether the reduced version was tuned again
-- The answer is about this pipeline on this distribution: removing cross-fitting cost nothing above, for those trees on those data
+- The answer is about this pipeline on this distribution: removing cross-fitting changed little above, for those trees on those data
 - Parts can interact: whether cross-fitting is needed depends on the learner, so removing one part at a time can mislead
 
 ::: {.retrieval}
@@ -994,7 +994,7 @@ Terence Tao, to mathematicians: once a favorite tool has proved something, rewri
 | learners in double ML | linear partialling out | biased: the confounding is curved |
 | the polynomial kernel | explicit features, then ridge | the same predictions |
 | a trained first layer | frozen random features | far worse on one truth only |
-| cross-fitting | in-sample residuals | no cost, for these trees |
+| cross-fitting | in-sample residuals | little change, for these trees |
 :::
 
 ## Recap of the course {minutes="3"}

@@ -23,16 +23,23 @@ plm <- function(n) {
   T <- m + rnorm(n)
   list(Z = Z, T = T, Y = theta * T + g + rnorm(n))
 }
-# Residual on residual: a regression through the origin, with the heteroskedasticity-robust standard error.
+# Residual on residual: a regression through the origin, with the heteroskedasticity-robust standard error,
+# and the root mean squares of the two residuals (each learner's prediction error, when the residuals are
+# from fits to other rows).
 ror <- function(ry, rt) {
   est <- sum(rt * ry) / sum(rt^2); e <- ry - est * rt
-  c(est = est, se = sqrt(sum(rt^2 * e^2)) / sum(rt^2))
+  c(est = est, se = sqrt(sum(rt^2 * e^2)) / sum(rt^2), rmse_y = sqrt(mean(ry^2)), rmse_t = sqrt(mean(rt^2)))
 }
 # The learner for both nuisance functions: bagged trees (a forest that may split on any input); a node of 20 rows or fewer is not split.
 learner <- function(Z, v) randomForest(Z, v, ntree = 100, mtry = q_z, nodesize = 20)
 crossfit <- function(Z, v, fold) {   # each row predicted by a fit to the other folds
   out <- numeric(length(v))
   for (k in unique(fold)) out[fold == k] <- predict(learner(Z[fold != k, ], v[fold != k]), Z[fold == k, ])
+  out
+}
+linear_cf <- function(Z, v, fold) {   # the same, with linear regression as the learner (no random numbers)
+  out <- numeric(length(v))
+  for (k in unique(fold)) out[fold == k] <- cbind(1, Z[fold == k, ]) %*% coef(lm(v[fold != k] ~ Z[fold != k, ]))
   out
 }
 
@@ -87,7 +94,7 @@ run_sims <- function() {
     fold <- sample(rep(1:5, length.out = n_dml))   # one assignment to five folds, for both fits
     l_cf <- crossfit(d$Z, d$Y, fold); m_cf <- crossfit(d$Z, d$T, fold)
     rbind(none     = ror(d$Y - mean(d$Y), d$T - mean(d$T)),
-          linear   = ror(resid(lm(d$Y ~ d$Z)), resid(lm(d$T ~ d$Z))),
+          linear   = ror(d$Y - linear_cf(d$Z, d$Y, fold), d$T - linear_cf(d$Z, d$T, fold)),   # same folds
           y_only   = ror(d$Y - l_cf, d$T),
           insample = ror(d$Y - predict(fit_l, d$Z), d$T - predict(fit_m, d$Z)),   # newdata given: every tree
           oob      = ror(d$Y - predict(fit_l), d$T - predict(fit_m)),             # no newdata: out of bag
@@ -172,6 +179,14 @@ var_m <- (1 - exp(-8)) / 2 + 1 / 2
 lim_linear <- theta + 1 / (1 + var_m - (2 * exp(-2))^2)
 lim_yonly <- theta / (1 + var_m)
 lim_none <- theta + 1 / (1 + var_m)   # Y on T: Cov(T, g) / Var(T), with Cov(m, g) = 1
+# Cross-fitting removed, paired over the same data sets: in-sample estimate minus cross-fitted estimate
+cf_diff <- dml_runs["insample", "est", ] - dml_runs["dml", "est", ]
+cf_diff_mean <- mean(cf_diff); cf_diff_se <- sd(cf_diff) / sqrt(R_dml)
+# Choosing the learners: each learner's cross-fitted prediction error for Y and for T, and the mean estimate
+learner_tab <- tibble(version = c("none", "linear", "dml"),
+                      rmse_y = apply(dml_runs[version, "rmse_y", ], 1, mean),
+                      rmse_t = apply(dml_runs[version, "rmse_t", ], 1, mean),
+                      mean = apply(dml_runs[version, "est", ], 1, mean))
 
 pred_p <- sum(x_new * solve(crossprod(Xr) + lam * diag(200), crossprod(Xr, yr)))
 pred_n <- sum((Xr %*% x_new) * solve(tcrossprod(Xr) + lam * diag(50), yr))
