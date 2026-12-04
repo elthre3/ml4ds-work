@@ -3490,28 +3490,35 @@
     "href": "weeks/11-synthesis/slides/11-1-representations.html#where-we-left-off",
     "title": "Machine learning",
     "section": "Where we left off",
-    "text": "Where we left off\nA winning score shows that one model beats another, on one target and one distribution\nDeciding whether to offer extra care needs something a score does not give: how much the care changes the outcome, an effect\nToday:\n\nAn effect estimated with flexible fits: double machine learning\nFeatures fixed in advance (kernels) and fitted to the outcome (networks)\nHow to tell which parts of a method are needed"
+    "text": "Where we left off\nA winning score shows that one model beats another, on one target and one distribution\nDeciding whether to offer extra care needs something a score does not give: how much the care changes the outcome, an effect\nToday:\n\nML for causality: an effect estimated with flexible fits, double machine learning\nKernels and feature transformations: features fixed in advance\nDeep networks and feature learning: features fitted to the outcome\nAblation: how to tell which parts of a method are needed"
   },
   {
     "objectID": "weeks/11-synthesis/slides/11-1-representations.html#section",
     "href": "weeks/11-synthesis/slides/11-1-representations.html#section",
     "title": "Machine learning",
     "section": "",
-    "text": "Double machine learning, kernels, and networks\nPart 1: an effect from flexible fits\nPart 2: kernels, features fixed in advance\nPart 3: networks, features fitted to the outcome"
+    "text": "Causality, kernels, and deep networks\n\nML for causality: Double Machine Learning (DML)\nKernels and feature transformations\nDeep networks and feature learning\nAblation"
   },
   {
     "objectID": "weeks/11-synthesis/slides/11-1-representations.html#section-1",
     "href": "weeks/11-synthesis/slides/11-1-representations.html#section-1",
     "title": "Machine learning",
     "section": "",
-    "text": "Part 1: an effect from flexible fits"
+    "text": "ML for causality: Double Machine Learning (DML)"
+  },
+  {
+    "objectID": "weeks/11-synthesis/slides/11-1-representations.html#prediction-and-intervention",
+    "href": "weeks/11-synthesis/slides/11-1-representations.html#prediction-and-intervention",
+    "title": "Machine learning",
+    "section": "Prediction and intervention",
+    "text": "Prediction and intervention\n\n\n\n\n\n\n\n\n\nTreatment \\(T\\), outcome \\(Y\\), inputs \\(Z\\). Two questions can be asked of the same data:\n\nHow does the predicted \\(Y\\) change when \\(T\\) rises by one unit and \\(Z\\) is held fixed?\nHow would \\(Y\\) change if we intervened to raise \\(T\\) by one unit?\n\nDouble ML answers the first under either graph; the second only under the adjustment condition (left graph)"
   },
   {
     "objectID": "weeks/11-synthesis/slides/11-1-representations.html#the-target-is-an-effect",
     "href": "weeks/11-synthesis/slides/11-1-representations.html#the-target-is-an-effect",
     "title": "Machine learning",
     "section": "The target is an effect",
-    "text": "The target is an effect\n\n\nTreatment \\(T\\), outcome \\(Y\\), and, in the model of the DAG beside this, inputs \\(Z\\) that hold every common cause of \\(T\\) and \\(Y\\) and no consequence of \\(T\\)\n\nAdjustment theorem: \\(\\mathbb E[Y \\mid do(T = t)] = \\mathbb E_Z\\big[\\mathbb E[Y \\mid T = t, Z]\\big]\\), if \\(P(T = t \\mid Z) &gt; 0\\) (for a continuous \\(T\\), a positive density)\n\nIf the effect of \\(T\\) is the same for every unit and linear in \\(t\\), the whole curve is one number \\(\\theta\\): \\[\\mathbb E[Y \\mid do(T = t)] = \\theta\\, t + \\text{constant}\\]"
+    "text": "The target is an effect\nAdjustment condition: \\(Z\\) holds every common cause of \\(T\\) and \\(Y\\) and no consequence of \\(T\\), and every value of \\(T\\) is possible at every value of \\(Z\\)\n\nAdjustment theorem: under the adjustment condition, \\(\\mathbb E[Y \\mid do(T = t)] = \\mathbb E_Z\\big[\\mathbb E[Y \\mid T = t, Z]\\big]\\)\n\nIf the effect of \\(T\\) is the same for every unit and linear in \\(t\\), the whole curve is one number \\(\\theta\\): \\[\\mathbb E[Y \\mid do(T = t)] = \\theta\\, t + \\text{constant}\\]\n\nA common cause may be left out of \\(Z\\) if all of its effect on \\(T\\), or all of its effect on \\(Y\\), passes through variables in \\(Z\\). A set of inputs for which the formula above gives the effect of \\(T\\) is a valid adjustment set: the name to look up for the general condition"
   },
   {
     "objectID": "weeks/11-synthesis/slides/11-1-representations.html#strategy-two-staged-regression",
@@ -3525,35 +3532,63 @@
     "href": "weeks/11-synthesis/slides/11-1-representations.html#the-partially-linear-model",
     "title": "Machine learning",
     "section": "The partially linear model",
-    "text": "The partially linear model\n\\[\n\\begin{aligned}\nY &= \\theta\\, T + g(Z) + \\varepsilon_Y, &\\qquad \\mathbb E[\\varepsilon_Y \\mid T, Z] &= 0\\\\\nT &= m(Z) + \\varepsilon_T, & \\mathbb E[\\varepsilon_T \\mid Z] &= 0\n\\end{aligned}\n\\]\n\n\\(m(Z) = \\mathbb E[T \\mid Z]\\) moves the treatment; \\(g(Z)\\) moves the outcome directly\nRegressing \\(Y\\) on \\(Z\\) alone estimates neither \\(g\\) nor \\(\\theta\\), but \\[\\ell(Z) = \\mathbb E[Y \\mid Z] = \\theta\\, m(Z) + g(Z)\\]\n\\(m\\), \\(g\\), \\(\\ell\\) are nuisance functions: needed to get \\(\\theta\\), not wanted for themselves. Learners can fit \\(m\\) and \\(\\ell\\)\n\n\nUnder the adjustment condition, \\(\\theta\\) is the effect of \\(T\\) on \\(Y\\)"
-  },
-  {
-    "objectID": "weeks/11-synthesis/slides/11-1-representations.html#a-first-try",
-    "href": "weeks/11-synthesis/slides/11-1-representations.html#a-first-try",
-    "title": "Machine learning",
-    "section": "A first try",
-    "text": "A first try\nSuppose a learner, fitted on other rows, gave us \\(\\hat g\\). Subtract it and regress on \\(T\\): \\[\n\\hat\\theta_0 = \\frac{\\sum_i T_i\\big(Y_i - \\hat g(Z_i)\\big)}{\\sum_i T_i^2},\n\\qquad\n\\hat\\theta_0 - \\theta = \\frac{\\sum_i T_i\\,\\big(g - \\hat g\\big)(Z_i)}{\\sum_i T_i^2} + \\frac{\\sum_i T_i\\,\\varepsilon_{Y,i}}{\\sum_i T_i^2}\n\\]\n\nThe second term averages to zero\nThe first is close to \\(\\mathbb E\\big[m(Z)\\,(g - \\hat g)(Z)\\big] / \\mathbb E[T^2]\\): first order in the error of \\(\\hat g\\)\nA learner’s error shrinks more slowly than \\(n^{-1/2}\\), so this term can dominate the standard error\n\nAnd \\(Y\\) on \\(Z\\) estimates \\(\\ell\\), not \\(g\\): for a continuous \\(T\\), fitting \\(g = \\ell - \\theta m\\) needs \\(\\theta\\) itself"
+    "text": "The partially linear model\n\\[\n\\begin{aligned}\nY &= \\theta\\, T + g(Z) + \\varepsilon_Y, &\\qquad \\mathbb E[\\varepsilon_Y \\mid T, Z] &= 0\\\\\nT &= m(Z) + \\varepsilon_T, & \\mathbb E[\\varepsilon_T \\mid Z] &= 0\n\\end{aligned}\n\\]\n\n\\(m(Z) = \\mathbb E[T \\mid Z]\\) moves the treatment; \\(g(Z)\\) moves the outcome directly\nRegressing \\(Y\\) on \\(Z\\) alone estimates neither \\(g\\) nor \\(\\theta\\), but \\[\\ell(Z) = \\mathbb E[Y \\mid Z] = \\theta\\, m(Z) + g(Z)\\]\n\\(m\\), \\(g\\), \\(\\ell\\) are nuisance functions: needed to get \\(\\theta\\), not wanted for themselves. Learners can fit \\(m\\) and \\(\\ell\\)\n\n\nWhen \\(Z\\) is a valid adjustment set, \\(\\theta\\) is the effect of \\(T\\) on \\(Y\\)"
   },
   {
     "objectID": "weeks/11-synthesis/slides/11-1-representations.html#residual-on-residual",
     "href": "weeks/11-synthesis/slides/11-1-representations.html#residual-on-residual",
     "title": "Machine learning",
     "section": "Residual on residual",
-    "text": "Residual on residual\nPartial \\(Z\\) out of both, with any learner, then one regression through the origin: \\[\n\\hat\\theta = \\frac{\\sum_i \\big(T_i - \\hat m(Z_i)\\big)\\big(Y_i - \\hat\\ell(Z_i)\\big)}{\\sum_i \\big(T_i - \\hat m(Z_i)\\big)^2}\n\\]\n\nWith \\(\\hat m\\), \\(\\hat\\ell\\) from least squares on the columns of \\(Z\\) (and an intercept): exactly the coefficient on \\(T\\) in the regression of \\(Y\\) on \\(T\\) and \\(Z\\)\nWith learners in place of the projections: the same mechanism, and so far no guarantee\n\n\nPartialling-out theorem: the coefficient on \\(x_2\\) is the slope of \\(y\\) on what is left of \\(x_2\\) after \\(\\mathbf X_1\\) has explained what it can"
+    "text": "Residual on residual\nClaim: if \\(m\\) and \\(\\ell\\) were known, the slope of \\(Y - \\ell(Z)\\) on \\(T - m(Z)\\) would be \\(\\theta\\), provided \\(T\\) still varies given \\(Z\\)\nSubtract \\(\\ell(Z) = \\theta\\, m(Z) + g(Z)\\) from \\(Y\\): a regression through the origin \\[\nY - \\ell(Z) = \\theta\\,\\big(T - m(Z)\\big) + \\varepsilon_Y, \\qquad \\mathbb E[\\varepsilon_Y \\mid T, Z] = 0\n\\]\n\nAmong units with the same \\(Z\\), the treatment still varies by \\(T - m(Z)\\), and the slope uses only that variation\nWith linear regressions on \\(Z\\) in place of \\(m\\) and \\(\\ell\\): the partialling-out theorem\n\n\nPartialling-out theorem: the coefficient on \\(x_2\\) is the slope of \\(y\\) on what is left of \\(x_2\\) after \\(\\mathbf X_1\\) has explained what it can"
   },
   {
-    "objectID": "weeks/11-synthesis/slides/11-1-representations.html#the-learners-errors-1-of-2",
-    "href": "weeks/11-synthesis/slides/11-1-representations.html#the-learners-errors-1-of-2",
+    "objectID": "weeks/11-synthesis/slides/11-1-representations.html#the-method",
+    "href": "weeks/11-synthesis/slides/11-1-representations.html#the-method",
     "title": "Machine learning",
-    "section": "The learners’ errors (1 of 2)",
-    "text": "The learners’ errors (1 of 2)\n\\(\\hat\\ell\\), \\(\\hat m\\) fitted on other rows, so on these rows they are fixed functions of \\(Z\\), with errors \\(a = \\hat\\ell - \\ell\\) and \\(b = \\hat m - m\\)\n\\[\n\\begin{alignedat}{2}\n&T - \\hat m(Z) = \\varepsilon_T - b &\\qquad& \\color{gray}\\small T = m(Z) + \\varepsilon_T \\\\[2pt]\n&\\class{fragment}{Y - \\hat\\ell(Z) = \\theta\\,\\varepsilon_T + \\varepsilon_Y - a}\n&& \\class{fragment}{\\color{gray}\\small Y - \\ell(Z) = \\theta\\,(T - m(Z)) + \\varepsilon_Y} \\\\[2pt]\n&\\class{fragment}{Y - \\hat\\ell(Z) - \\theta\\,\\big(T - \\hat m(Z)\\big) = \\varepsilon_Y - a + \\theta\\, b}\n&& \\class{fragment}{\\color{gray}\\small \\text{subtract } \\theta \\text{ times the first line}}\n\\end{alignedat}\n\\]\n\n\\(\\hat\\theta\\) makes \\(\\sum_i \\big(T_i - \\hat m(Z_i)\\big)\\big(Y_i - \\hat\\ell(Z_i) - \\hat\\theta\\,(T_i - \\hat m(Z_i))\\big) = 0\\). At the true \\(\\theta\\), each row contributes the score \\[\n\\psi = \\big(T - \\hat m(Z)\\big)\\big(Y - \\hat\\ell(Z) - \\theta\\,(T - \\hat m(Z))\\big) = (\\varepsilon_T - b)(\\varepsilon_Y - a + \\theta\\, b)\n\\]"
+    "section": "The method",
+    "text": "The method\n\n\n\nSplit the rows at random into five folds\nFor each fold, fit a learner of \\(Y\\) on \\(Z\\) and one of \\(T\\) on \\(Z\\) to the other four folds, and predict this fold: \\(\\hat\\ell(Z_i)\\), \\(\\hat m(Z_i)\\)\nEvery row’s residuals: \\(\\tilde y_i = Y_i - \\hat\\ell(Z_i)\\) and \\(\\tilde t_i = T_i - \\hat m(Z_i)\\)\nRegress the first on the second, through the origin: \\(\\hat\\theta = \\sum_i \\tilde t_i\\,\\tilde y_i \\big/ \\sum_i \\tilde t_i^{\\,2}\\)\nReport \\(\\hat\\theta \\pm 1.96\\,\\widehat{\\mathrm{se}}\\)"
   },
   {
-    "objectID": "weeks/11-synthesis/slides/11-1-representations.html#the-learners-errors-2-of-2",
-    "href": "weeks/11-synthesis/slides/11-1-representations.html#the-learners-errors-2-of-2",
+    "objectID": "weeks/11-synthesis/slides/11-1-representations.html#one-simulated-data-set",
+    "href": "weeks/11-synthesis/slides/11-1-representations.html#one-simulated-data-set",
     "title": "Machine learning",
-    "section": "The learners’ errors (2 of 2)",
-    "text": "The learners’ errors (2 of 2)\n\\[\n\\begin{aligned}\n\\mathbb E_{T, Y, Z}[\\psi] &= \\underbrace{\\mathbb E[\\varepsilon_T\\varepsilon_Y] - \\mathbb E[\\varepsilon_T\\, a] + \\theta\\,\\mathbb E[\\varepsilon_T\\, b] - \\mathbb E[b\\,\\varepsilon_Y]}_{0:\\ \\mathbb E[\\varepsilon_Y \\mid T, Z] = 0,\\ \\ \\mathbb E[\\varepsilon_T \\mid Z] = 0} + \\,\\mathbb E[ab] - \\theta\\,\\mathbb E[b^2]\n\\end{aligned}\n\\]\nSo, for \\(\\mathbb E[b^2] \\ll \\mathbb E[\\varepsilon_T^2]\\), \\(\\hat\\theta - \\theta \\approx \\big(\\mathbb E[ab] - \\theta\\,\\mathbb E[b^2]\\big)/\\mathbb E[\\varepsilon_T^2]\\), plus noise of order \\(n^{-1/2}\\): the learners’ errors enter as products (the first try had one error, to the first power). Enough, with regularity conditions (Chernozhukov et al. 2018): \\[\n\\|b\\|_2\\,\\big(\\|a\\|_2 + \\|b\\|_2\\big) = o_p\\big(n^{-1/2}\\big), \\quad \\text{for example both errors } o_p\\big(n^{-1/4}\\big)\n\\]\n\nThe cost of a non-free lunch, square-rooted: Lipschitz in \\(p\\) inputs gives an error of order \\(n^{-1/(p+2)}\\), smaller than \\(n^{-1/4}\\) only for \\(p = 1\\); a sum of one-input curves, \\(n^{-1/3}\\). Worst cases over a class; the condition is about our learners’ actual errors"
+    "section": "One simulated data set",
+    "text": "One simulated data set\n\\(\\theta = 1\\), \\(n = 500\\), five standard normal inputs in \\(Z\\), and curved functions \\(m(Z) = \\sin(2Z_1) + Z_2^2/2 - 1/2\\) and \\(g(Z) = \\cos(2Z_1) + Z_2^2 + Z_3/2\\)\n\n\n\n\n\n\n\n\n\nRight: residuals from bagged trees fitted on the other four folds (nodes of 20 rows or fewer not split). Dashed: slope \\(\\theta = 1\\)"
+  },
+  {
+    "objectID": "weeks/11-synthesis/slides/11-1-representations.html#a-first-try",
+    "href": "weeks/11-synthesis/slides/11-1-representations.html#a-first-try",
+    "title": "Machine learning",
+    "section": "A first try",
+    "text": "A first try\nSimpler: suppose a learner, fitted on other rows, gave us \\(\\hat g\\). Subtract it and regress on \\(T\\): \\[\n\\hat\\theta_0 = \\frac{\\sum_i T_i\\big(Y_i - \\hat g(Z_i)\\big)}{\\sum_i T_i^2}\n\\]\nClaim: the error of \\(\\hat\\theta_0\\) is first order in the error of \\(\\hat g\\): proportional to it, for small errors\n\nA learner’s error shrinks more slowly than \\(n^{-1/2}\\), so this error can be larger than the standard error\nAnd \\(Y\\) on \\(Z\\) estimates \\(\\ell\\), not \\(g\\): for a continuous \\(T\\), fitting \\(g = \\ell - \\theta m\\) needs \\(\\theta\\) itself"
+  },
+  {
+    "objectID": "weeks/11-synthesis/slides/11-1-representations.html#a-first-try-derivation",
+    "href": "weeks/11-synthesis/slides/11-1-representations.html#a-first-try-derivation",
+    "title": "Machine learning",
+    "section": "A first try: derivation",
+    "text": "A first try: derivation\nSubstituting \\(Y_i = \\theta T_i + g(Z_i) + \\varepsilon_{Y,i}\\): \\[\n\\hat\\theta_0 - \\theta = \\frac{\\sum_i T_i\\,\\big(g - \\hat g\\big)(Z_i)}{\\sum_i T_i^2} + \\frac{\\sum_i T_i\\,\\varepsilon_{Y,i}}{\\sum_i T_i^2}\n\\]\n\nThe second term averages to zero\nThe first is close to \\(\\mathbb E\\big[m(Z)\\,(g - \\hat g)(Z)\\big] / \\mathbb E[T^2]\\): first order in the error of \\(\\hat g\\)\nIt vanishes only when \\(\\mathbb E[m(Z)(g - \\hat g)(Z)] = 0\\), which randomizing \\(T\\) does not guarantee: if \\(T\\) is 0 or 1 with probability one half, independent of \\(Z\\), and \\(\\hat g = g + c\\), then \\(\\hat\\theta_0\\) tends to \\(\\theta - c\\)"
+  },
+  {
+    "objectID": "weeks/11-synthesis/slides/11-1-representations.html#the-learners-errors",
+    "href": "weeks/11-synthesis/slides/11-1-representations.html#the-learners-errors",
+    "title": "Machine learning",
+    "section": "The learners’ errors",
+    "text": "The learners’ errors\nLearners’ errors \\(a = \\hat\\ell - \\ell\\) and \\(b = \\hat m - m\\). Claim: with \\(\\hat\\ell\\), \\(\\hat m\\) fitted on other rows, \\[\n\\hat\\theta - \\theta \\approx \\frac{\\mathbb E[ab] - \\theta\\,\\mathbb E[b^2]}{\\mathbb E[\\varepsilon_T^2]} + \\big(\\text{noise with mean zero, of order } n^{-1/2}\\big)\n\\]\n\n\n\n\n\n\n\n\n\nEnough: both learners’ root mean squared errors shrink faster than \\(n^{-1/4}\\)"
+  },
+  {
+    "objectID": "weeks/11-synthesis/slides/11-1-representations.html#the-learners-errors-derivation-1-of-2",
+    "href": "weeks/11-synthesis/slides/11-1-representations.html#the-learners-errors-derivation-1-of-2",
+    "title": "Machine learning",
+    "section": "The learners’ errors: derivation (1 of 2)",
+    "text": "The learners’ errors: derivation (1 of 2)\n\\(\\hat\\ell\\), \\(\\hat m\\) fitted on other rows, so on these rows they are fixed functions of \\(Z\\), with errors \\(a = \\hat\\ell - \\ell\\) and \\(b = \\hat m - m\\)\n\\[\n\\begin{alignedat}{2}\n&T - \\hat m(Z) = \\varepsilon_T - b &\\qquad& \\color{#fde725}\\small T = m(Z) + \\varepsilon_T \\\\[2pt]\n&\\class{fragment}{Y - \\hat\\ell(Z) = \\theta\\,\\varepsilon_T + \\varepsilon_Y - a}\n&& \\class{fragment}{\\color{#fde725}\\small Y - \\ell(Z) = \\theta\\,(T - m(Z)) + \\varepsilon_Y} \\\\[2pt]\n&\\class{fragment}{Y - \\hat\\ell(Z) - \\theta\\,\\big(T - \\hat m(Z)\\big) = \\varepsilon_Y - a + \\theta\\, b}\n&& \\class{fragment}{\\color{#fde725}\\small \\text{subtract } \\theta \\text{ times the first line}}\n\\end{alignedat}\n\\]\n\n\\(\\hat\\theta\\) makes \\(\\sum_i \\big(T_i - \\hat m(Z_i)\\big)\\big(Y_i - \\hat\\ell(Z_i) - \\hat\\theta\\,(T_i - \\hat m(Z_i))\\big) = 0\\). At the true \\(\\theta\\), each row contributes the score \\[\n\\psi = \\big(T - \\hat m(Z)\\big)\\big(Y - \\hat\\ell(Z) - \\theta\\,(T - \\hat m(Z))\\big) = (\\varepsilon_T - b)(\\varepsilon_Y - a + \\theta\\, b)\n\\]"
+  },
+  {
+    "objectID": "weeks/11-synthesis/slides/11-1-representations.html#the-learners-errors-derivation-2-of-2",
+    "href": "weeks/11-synthesis/slides/11-1-representations.html#the-learners-errors-derivation-2-of-2",
+    "title": "Machine learning",
+    "section": "The learners’ errors: derivation (2 of 2)",
+    "text": "The learners’ errors: derivation (2 of 2)\n\\[\n\\begin{aligned}\n\\mathbb E_{T, Y, Z}[\\psi] &= \\underbrace{\\mathbb E[\\varepsilon_T\\varepsilon_Y] - \\mathbb E[\\varepsilon_T\\, a] + \\theta\\,\\mathbb E[\\varepsilon_T\\, b] - \\mathbb E[b\\,\\varepsilon_Y]}_{0:\\ \\mathbb E[\\varepsilon_Y \\mid T, Z] = 0,\\ \\ \\mathbb E[\\varepsilon_T \\mid Z] = 0} + \\,\\mathbb E[ab] - \\theta\\,\\mathbb E[b^2]\n\\end{aligned}\n\\]\nSo, for \\(\\mathbb E[b^2] \\ll \\mathbb E[\\varepsilon_T^2]\\), \\(\\hat\\theta - \\theta \\approx \\big(\\mathbb E[ab] - \\theta\\,\\mathbb E[b^2]\\big)/\\mathbb E[\\varepsilon_T^2]\\), plus noise of order \\(n^{-1/2}\\): the learners’ errors enter as products (the first try had one error, to the first power)\nNeyman orthogonality (Chernozhukov et al. 2018): the expected score does not change, to first order, when the nuisance functions move a little from their true values"
   },
   {
     "objectID": "weeks/11-synthesis/slides/11-1-representations.html#cross-fitting",
@@ -3563,25 +3598,32 @@
     "text": "Cross-fitting\nSample splitting, using separate subsets of data to compute\n\nestimates of nuisance functions, like \\(\\hat\\ell\\) or \\(\\hat m\\)\nthe desired causal estimates, like \\(\\hat\\theta\\)\n\n\nTwo ways to think of why this is a good idea\n\nIndependence between \\(\\hat\\ell\\) and \\(\\varepsilon_T\\) makes terms like \\({\\varepsilon_T}_i\\,|\\hat\\ell(Z_i) - \\ell(Z_i)|\\) small (on average)\nIf \\(\\hat\\ell\\) is (a little) overfit, for example, this has less effect on \\(\\hat\\theta\\) because \\(\\hat\\ell\\) is overfit to a different subset of the data (than the one used to estimate \\(\\hat\\theta\\))\n\nCan be iterated: swap subsets and average \\(\\hat\\theta\\) estimates"
   },
   {
-    "objectID": "weeks/11-synthesis/slides/11-1-representations.html#an-experiment-on-the-estimator",
-    "href": "weeks/11-synthesis/slides/11-1-representations.html#an-experiment-on-the-estimator",
+    "objectID": "weeks/11-synthesis/slides/11-1-representations.html#honest-treesforests",
+    "href": "weeks/11-synthesis/slides/11-1-representations.html#honest-treesforests",
     "title": "Machine learning",
-    "section": "An experiment on the estimator",
-    "text": "An experiment on the estimator\n\nBeyond least squares the estimator has two parts: residualizing \\(T\\) as well as \\(Y\\), and cross-fitting the learners. Design an experiment that shows whether each part is needed.\n\n\nAn ablation: remove one part, keep everything else fixed, run again on the same data, compare. On simulated data the true \\(\\theta\\) is known, so every version can be checked against it\n\nA partially linear model with \\(\\theta = 1\\), \\(n = 500\\), five inputs in \\(Z\\) (three of them used); \\(m\\) and \\(g\\) curved\nLearner for \\(m\\) and \\(\\ell\\): bagged trees; nodes of 20 rows or fewer not split\n100 simulated data sets; every version run on the same ones"
+    "section": "Honest trees/forests",
+    "text": "Honest trees/forests\nSplit training data, use one subset for deciding tree structure (which variables to use for splitting) and the other subset for predictions\ne.g. Suppose we fit a tree with depth 1, on one subset of data we find the best split is \\(X_7 &lt; c\\). Then for predictions we use the values of \\(Y\\) in a separate subset of data, averaging/voting those \\(Y\\) values with \\(X_7 &lt; c\\) for one prediction and those with \\(X_7 \\geq c\\) for the other prediction. (No test/validation yet)\nExercise: explain how this is different from the out-of-bag validation approach in bagging. Draw diagrams (perhaps with inspiration from ISLR Figure 5.5) to represent the two cases"
   },
   {
-    "objectID": "weeks/11-synthesis/slides/11-1-representations.html#one-simulation-each-part-removed",
-    "href": "weeks/11-synthesis/slides/11-1-representations.html#one-simulation-each-part-removed",
+    "objectID": "weeks/11-synthesis/slides/11-1-representations.html#choosing-the-learners",
+    "href": "weeks/11-synthesis/slides/11-1-representations.html#choosing-the-learners",
     "title": "Machine learning",
-    "section": "One simulation, each part removed",
-    "text": "One simulation, each part removed\n\n\n\n\n\n\n\n\n\nRemoving a part that matters shows as bias against the known \\(\\theta\\). Removing cross-fitting changed little for these trees on these data"
+    "section": "Choosing the learners",
+    "text": "Choosing the learners\nChoose the learner for \\(Y\\) and the one for \\(T\\) separately, each by its cross-fitted prediction error, from a few candidates, before looking at \\(\\hat\\theta\\)\n\n\n\n\n\nLearner\nError predicting Y\nError predicting T\nMean estimate\n\n\n\n\nthe mean (no adjustment)\n2.75\n1.41\n1.48\n\n\nlinear regression\n2.72\n1.39\n1.51\n\n\nbagged trees\n1.67\n1.10\n1.01\n\n\n\n\n\nNo learner can do better than the noise: \\(\\sqrt 2 \\approx 1.41\\) for \\(Y\\), and 1 for \\(T\\)"
+  },
+  {
+    "objectID": "weeks/11-synthesis/slides/11-1-representations.html#double-lasso",
+    "href": "weeks/11-synthesis/slides/11-1-representations.html#double-lasso",
+    "title": "Machine learning",
+    "section": "Double lasso",
+    "text": "Double lasso\nWith the lasso as both learners, residual on residual is the double lasso (CausalML, section 4.2), for \\(Z\\) with many inputs, perhaps nearly as many as rows, of which each prediction needs a few\nA single lasso of \\(Y\\) on \\(T\\) and \\(Z\\) can drop a confounder that predicts \\(Y\\) only weakly but \\(T\\) strongly, which biases \\(\\hat\\theta\\); the lasso of \\(T\\) on \\(Z\\) keeps it"
   },
   {
     "objectID": "weeks/11-synthesis/slides/11-1-representations.html#the-interval",
     "href": "weeks/11-synthesis/slides/11-1-representations.html#the-interval",
     "title": "Machine learning",
     "section": "The interval",
-    "text": "The interval\nStandard error from the residual regression, allowing unequal variances (lm()’s default does not), with \\(\\tilde t_i = T_i - \\hat m(Z_i)\\) and \\(\\hat e_i = Y_i - \\hat\\ell(Z_i) - \\hat\\theta\\,\\tilde t_i\\): \\[\n\\widehat{\\mathrm{se}}(\\hat\\theta) = \\frac{\\sqrt{\\sum_i \\tilde t_i^{\\,2}\\,\\hat e_i^{\\,2}}}{\\sum_i \\tilde t_i^{\\,2}}\n\\] One \\(\\theta\\) says how much the care helps on average, not who it helps most: ranking patients needs an effect that varies with \\(Z\\)\nIn the simulation, \\(\\hat\\theta\\) averaged 1.010 with standard deviation 0.059; the standard error averaged 0.058; \\(\\hat\\theta \\pm 1.96\\,\\widehat{\\mathrm{se}}\\) covered \\(\\theta\\) in 94 of 100 data sets\n\nNothing here makes \\(\\theta\\) causal. That is the adjustment condition, and no learner checks it"
+    "text": "The interval\nStandard error from the residual regression, allowing unequal variances: \\(\\widehat{\\mathrm{se}}(\\hat\\theta) = \\sqrt{\\textstyle\\sum_i \\tilde t_i^{\\,2}\\,\\hat e_i^{\\,2}} \\big/ \\textstyle\\sum_i \\tilde t_i^{\\,2}\\), with \\(\\hat e_i = \\tilde y_i - \\hat\\theta\\,\\tilde t_i\\)\n\n\n\n\n\n\n\n\n\n\nNothing here makes \\(\\theta\\) causal: that needs \\(Z\\) to be a valid adjustment set, and no learner checks it"
   },
   {
     "objectID": "weeks/11-synthesis/slides/11-1-representations.html#unobserved-confounding",
@@ -3591,25 +3633,32 @@
     "text": "Unobserved confounding\nObserved predictors must capture everything about how treatment assignment and treatment effectiveness are related\n\n\n\n\n\n\n\n\n\nPractically all methods assume this isn’t happening (some conduct sensitivity analysis)"
   },
   {
-    "objectID": "weeks/11-synthesis/slides/11-1-representations.html#honest-treesforests",
-    "href": "weeks/11-synthesis/slides/11-1-representations.html#honest-treesforests",
-    "title": "Machine learning",
-    "section": "Honest trees/forests",
-    "text": "Honest trees/forests\nSplit training data, use one subset for deciding tree structure (which variables to use for splitting) and the other subset for predictions\ne.g. Suppose we fit a tree with depth 1, on one subset of data we find the best split is \\(X_7 &lt; c\\). Then for predictions we use the values of \\(Y\\) in a separate subset of data, averaging/voting those \\(Y\\) values with \\(X_7 &lt; c\\) for one prediction and those with \\(X_7 \\geq c\\) for the other prediction. (No test/validation yet)\nExercise: explain how this is different from the out-of-bag validation approach in bagging. Draw diagrams (perhaps with inspiration from ISLR Figure 5.5) to represent the two cases"
-  },
-  {
     "objectID": "weeks/11-synthesis/slides/11-1-representations.html#limits",
     "href": "weeks/11-synthesis/slides/11-1-representations.html#limits",
     "title": "Machine learning",
     "section": "Limits",
-    "text": "Limits\nWeak overlap. If \\(Z\\) nearly determines \\(T\\), then \\(T - \\hat m(Z)\\) is nearly zero for most rows, and \\(\\hat\\theta\\) divides by almost nothing\nAn effect that varies with \\(Z\\). If \\(Y = \\theta(Z)\\,T + g(Z) + \\varepsilon_Y\\), residual on residual estimates \\[\n\\frac{\\mathbb E\\big[\\theta(Z)\\,\\mathrm{Var}(T \\mid Z)\\big]}{\\mathbb E\\big[\\mathrm{Var}(T \\mid Z)\\big]},\n\\] a weighted average of the effects, weighted toward the units whose treatment varies most, which generally differs from the average effect \\(\\mathbb E[\\theta(Z)]\\)"
+    "text": "Limits\nNo causal claim unless \\(Z\\) is a valid adjustment set. A common cause acting other than through \\(Z\\) biases \\(\\hat\\theta\\), however good the learners, and the data do not reveal it\nWeak overlap. If \\(Z\\) nearly determines \\(T\\), then \\(T - \\hat m(Z)\\) is nearly zero for most rows: \\(\\hat\\theta\\) divides by almost nothing\nAn effect that varies with \\(Z\\). If \\(Y = \\theta(Z)\\,T + g(Z) + \\varepsilon_Y\\), residual on residual estimates \\[\n\\frac{\\mathbb E\\big[\\theta(Z)\\,\\mathrm{Var}(T \\mid Z)\\big]}{\\mathbb E\\big[\\mathrm{Var}(T \\mid Z)\\big]},\n\\] a weighted average of the effects, weighted toward units whose treatment varies most: generally not the average effect \\(\\mathbb E[\\theta(Z)]\\)"
+  },
+  {
+    "objectID": "weeks/11-synthesis/slides/11-1-representations.html#takeaways-double-machine-learning",
+    "href": "weeks/11-synthesis/slides/11-1-representations.html#takeaways-double-machine-learning",
+    "title": "Machine learning",
+    "section": "Takeaways: double machine learning",
+    "text": "Takeaways: double machine learning\n\nWith the two means \\(m\\) and \\(\\ell\\) known, the slope of the outcome’s residual on the treatment’s residual is \\(\\theta\\). Double machine learning estimates both means with learners\nFit each learner on other rows than the ones it predicts (cross-fitting)\nResidualizing both makes the learners’ errors enter only as products, so learners whose root mean squared errors shrink faster than \\(n^{-1/4}\\), which can be far slower than \\(n^{-1/2}\\), still give a valid interval for \\(\\theta\\)\nThe slope answers a question about prediction under any graph. It is a causal effect only when \\(Z\\) is a valid adjustment set, which neither a learner nor a prediction score can check"
   },
   {
     "objectID": "weeks/11-synthesis/slides/11-1-representations.html#section-2",
     "href": "weeks/11-synthesis/slides/11-1-representations.html#section-2",
     "title": "Machine learning",
     "section": "",
-    "text": "Part 2: kernels, features fixed in advance"
+    "text": "Kernels and feature transformations"
+  },
+  {
+    "objectID": "weeks/11-synthesis/slides/11-1-representations.html#features",
+    "href": "weeks/11-synthesis/slides/11-1-representations.html#features",
+    "title": "Machine learning",
+    "section": "Features",
+    "text": "Features\nA feature map \\(\\varphi\\) sends an input \\(x \\in \\mathbb R^p\\) to a list of features. A model linear in the features, \\(f(x) = \\beta_0 + \\beta^T\\varphi(x)\\), can be curved in \\(x\\)\n\n\n\n\n\n\n\n\n\nLeast squares on one feature, \\(\\varphi(x) = x^2\\), for 41 points from \\(y = 1 + x^2\\) plus noise"
   },
   {
     "objectID": "weeks/11-synthesis/slides/11-1-representations.html#e.g.-polynomial-embedding",
@@ -3630,7 +3679,14 @@
     "href": "weeks/11-synthesis/slides/11-1-representations.html#ridge-computed-two-ways",
     "title": "Machine learning",
     "section": "Ridge, computed two ways",
-    "text": "Ridge, computed two ways\n\\(\\mathbf y\\) and the columns of \\(\\mathbf X\\) (\\(n \\times p\\)) centered, so no intercept. For \\(\\lambda &gt; 0\\): \\[\n\\mathbf X^T(\\mathbf X\\mathbf X^T + \\lambda \\mathbf I_n) = \\mathbf X^T\\mathbf X\\mathbf X^T + \\lambda\\mathbf X^T = (\\mathbf X^T\\mathbf X + \\lambda\\mathbf I_p)\\,\\mathbf X^T\n\\] Both brackets are invertible (\\(\\mathbf X^T\\mathbf X + \\lambda\\mathbf I\\), as for ridge; \\(\\mathbf X\\mathbf X^T + \\lambda\\mathbf I\\), the same way), so \\[\n\\hat\\beta_\\lambda = (\\mathbf X^T\\mathbf X + \\lambda\\mathbf I_p)^{-1}\\mathbf X^T\\mathbf y = \\mathbf X^T(\\mathbf X\\mathbf X^T + \\lambda\\mathbf I_n)^{-1}\\mathbf y\n\\]\n\nA \\(p \\times p\\) system, or an \\(n \\times n\\) one\nA prediction, \\(\\bar y + x^T\\hat\\beta_\\lambda = \\bar y + (\\mathbf X x)^T(\\mathbf X\\mathbf X^T + \\lambda\\mathbf I_n)^{-1}\\mathbf y\\) (\\(x\\) centered at the training means), uses the inputs only through inner products: \\(x_i^Tx_j\\) in \\(\\mathbf X\\mathbf X^T\\), and \\(x_i^Tx\\) in \\(\\mathbf Xx\\)"
+    "text": "Ridge, computed two ways\n\\(\\mathbf y\\) and the columns of \\(\\mathbf X\\) (\\(n \\times p\\)) centered, so no intercept. For \\(\\lambda &gt; 0\\): \\[\n\\mathbf X^T\\,\\underline{(\\mathbf X\\mathbf X^T + \\lambda \\mathbf I_n)} = \\mathbf X^T\\mathbf X\\mathbf X^T + \\lambda\\mathbf X^T = \\underline{(\\mathbf X^T\\mathbf X + \\lambda\\mathbf I_p)}\\,\\mathbf X^T\n\\]\nClaim: both underlined matrices are invertible (the proof: exercise 1)\nMultiply on the left by \\((\\mathbf X^T\\mathbf X + \\lambda\\mathbf I_p)^{-1}\\) and on the right by \\((\\mathbf X\\mathbf X^T + \\lambda\\mathbf I_n)^{-1}\\), then apply both sides to \\(\\mathbf y\\): \\[\n\\hat\\beta_\\lambda = (\\mathbf X^T\\mathbf X + \\lambda\\mathbf I_p)^{-1}\\mathbf X^T\\mathbf y = \\mathbf X^T(\\mathbf X\\mathbf X^T + \\lambda\\mathbf I_n)^{-1}\\mathbf y\n\\]"
+  },
+  {
+    "objectID": "weeks/11-synthesis/slides/11-1-representations.html#the-two-systems",
+    "href": "weeks/11-synthesis/slides/11-1-representations.html#the-two-systems",
+    "title": "Machine learning",
+    "section": "The two systems",
+    "text": "The two systems\n\n\n\n\n\n\n\n\n\n\nThe first form solves a \\(p \\times p\\) system, the second an \\(n \\times n\\) one\nA prediction, \\(\\bar y + x^T\\hat\\beta_\\lambda = \\bar y + (\\mathbf X x)^T(\\mathbf X\\mathbf X^T + \\lambda\\mathbf I_n)^{-1}\\mathbf y\\) (\\(x\\) centered at the training means), uses the inputs only through inner products: \\(x_i^Tx_j\\) in \\(\\mathbf X\\mathbf X^T\\), and \\(x_i^Tx\\) in \\(\\mathbf Xx\\)"
   },
   {
     "objectID": "weeks/11-synthesis/slides/11-1-representations.html#kernel-trick",
@@ -3640,11 +3696,11 @@
     "text": "“Kernel trick”\nAvoid computing \\(\\varphi(\\mathbf x)\\), which may be high (infinite) dimensional\ne.g. For degree \\(d\\) polynomial, dimension \\(p \\mapsto \\binom{p+d}{d}\\), but\n\\[\n\\langle \\varphi(\\mathbf x_i), \\varphi(\\mathbf x_j) \\rangle\n= K(\\mathbf x_i, \\mathbf x_j) = (1 + \\mathbf x_i^T \\mathbf x_j)^d\n\\]\nFor \\(p = d = 2\\): \\(\\varphi(\\mathbf x) = (1, \\sqrt2\\, x_1, \\sqrt2\\, x_2, x_1^2, \\sqrt2\\, x_1x_2, x_2^2)\\), the polynomial embedding with a constant and weights\n\n\nmuch higher dimensional inner product\n\n\\(p\\)-dimensional inner product followed by power of scalar\n\nPros: fast computation despite high-dimensional embedding\nCons: memory-based, like \\(k\\)-NN, “memorize the training data”"
   },
   {
-    "objectID": "weeks/11-synthesis/slides/11-1-representations.html#kernel-ridge",
-    "href": "weeks/11-synthesis/slides/11-1-representations.html#kernel-ridge",
+    "objectID": "weeks/11-synthesis/slides/11-1-representations.html#kernels",
+    "href": "weeks/11-synthesis/slides/11-1-representations.html#kernels",
     "title": "Machine learning",
-    "section": "Kernel ridge",
-    "text": "Kernel ridge\n\\(\\mathbf y\\) centered. Replace every inner product by a kernel \\(K(x, x') = \\langle\\varphi(x), \\varphi(x')\\rangle\\): the \\(n \\times n\\) matrix \\(\\mathbf K\\) with entries \\(K(x_i, x_j)\\), and \\(\\mathbf k(x) = \\big(K(x, x_1), \\ldots, K(x, x_n)\\big)\\) \\[\n\\hat f(x) = \\bar y + \\mathbf k(x)^T(\\mathbf K + \\lambda\\mathbf I)^{-1}\\mathbf y = \\bar y + \\sum_{i=1}^n \\hat\\alpha_i\\, K(x, x_i),\n\\qquad \\hat\\alpha = (\\mathbf K + \\lambda\\mathbf I)^{-1}\\mathbf y\n\\]\n\nRidge regression on the features \\(\\varphi\\) (not centered), never written down\nTo predict at \\(x\\): the similarities of \\(x\\) to each training point, then a weighted sum\n\n\nRepresenter theorem: minimizing squared error plus \\(\\lambda\\) times the squared norm over the whole space of functions that \\(K\\) defines gives a fit of this form, a combination of \\(K(\\cdot, x_i)\\) over the \\(n\\) training points"
+    "section": "Kernels",
+    "text": "Kernels\nA kernel \\(K(x, x')\\) is symmetric, \\(K(x, x') = K(x', x)\\), and positive semi-definite: for every \\(n\\), \\(x_1, \\ldots, x_n\\) and \\(c \\in \\mathbb R^n\\), the matrix \\(\\mathbf K\\) of \\(K(x_i, x_j)\\) has \\(c^T\\mathbf K c = \\sum_{i,j} c_i c_j K(x_i, x_j) \\ge 0\\)\nClaim: for any feature map \\(\\varphi\\), \\(K(x, x') = \\langle \\varphi(x), \\varphi(x') \\rangle\\) is a kernel. Conversely (proof beyond this course), every kernel is the inner product of some feature map, possibly with infinitely many features\n\nlinear, \\(x^Tx'\\): the features are the inputs\npolynomial, \\((1 + x^Tx')^d\\): the \\(\\binom{p+d}{d}\\) monomials of degree up to \\(d\\), weighted\nGaussian, \\(\\exp\\big(-\\|x - x'\\|^2/2h^2\\big)\\): infinitely many features"
   },
   {
     "objectID": "weeks/11-synthesis/slides/11-1-representations.html#kernels-similarity",
@@ -3654,18 +3710,25 @@
     "text": "Kernels: similarity\n\n\nFor any inner product \\(\\langle \\cdot, \\cdot \\rangle\\)\n\n\\(K(\\mathbf x, \\mathbf x') = \\langle \\mathbf x, \\mathbf x' \\rangle\\) is a kernel, and so are\n\\((1 + \\langle \\mathbf x, \\mathbf x' \\rangle)^d\\): degree \\(d\\) polynomial\n\\(\\exp(-\\| \\mathbf x - \\mathbf x' \\|^2 / 2h^2)\\): radial basis, Gaussian, bandwidth \\(h\\)\n\\(\\tanh(\\kappa_1 \\langle \\mathbf x, \\mathbf x' \\rangle + \\kappa_2)\\): neural network (not positive semi-definite in general)"
   },
   {
-    "objectID": "weeks/11-synthesis/slides/11-1-representations.html#bandwidth-and-k",
-    "href": "weeks/11-synthesis/slides/11-1-representations.html#bandwidth-and-k",
+    "objectID": "weeks/11-synthesis/slides/11-1-representations.html#kernel-ridge",
+    "href": "weeks/11-synthesis/slides/11-1-representations.html#kernel-ridge",
     "title": "Machine learning",
-    "section": "Bandwidth and \\(k\\)",
-    "text": "Bandwidth and \\(k\\)\n\n\n\n\n\n\n\n\n\nAll three are weighted sums of the outcomes, with weights that sum to one; kernel ridge’s can be negative. For the kernel-weighted average the bandwidth plays the part of \\(k\\): \\(h \\asymp (k/n)^{1/p}\\), and the \\(k\\)-NN rate’s \\((k/n)^{2/p} + 1/k\\) becomes \\(h^2 + 1/(nh^p)\\)\n\n\\(k\\)-NN rate: \\(C_pL^2(k/n)^{2/p} + \\sigma^2/k\\), balanced at \\(k \\asymp n^{2/(p+2)}\\)"
+    "section": "Kernel ridge",
+    "text": "Kernel ridge\n\\(\\mathbf y\\) centered; inner products replaced by \\(K\\): \\(\\mathbf K_{ij} = K(x_i, x_j)\\) and \\(\\mathbf k(x)_i = K(x, x_i)\\) \\[\n\\hat f(x) = \\bar y + \\mathbf k(x)^T(\\mathbf K + \\lambda\\mathbf I)^{-1}\\mathbf y = \\bar y + \\textstyle\\sum_i \\hat\\alpha_i\\, K(x, x_i),\n\\qquad \\hat\\alpha = (\\mathbf K + \\lambda\\mathbf I)^{-1}\\mathbf y\n\\]\n\n\n\n\n\n\n\n\n\n\n\n\nRidge on the kernel’s features, never written down: \\(\\bar y\\) plus one bump per training point\n\nRepresenter theorem: in the space of functions that \\(K\\) defines, squared error plus \\(\\lambda\\) times the squared norm is minimized by a combination of the \\(K(\\cdot, x_i)\\)"
+  },
+  {
+    "objectID": "weeks/11-synthesis/slides/11-1-representations.html#fits-as-weighted-sums-of-the-outcomes",
+    "href": "weeks/11-synthesis/slides/11-1-representations.html#fits-as-weighted-sums-of-the-outcomes",
+    "title": "Machine learning",
+    "section": "Fits as weighted sums of the outcomes",
+    "text": "Fits as weighted sums of the outcomes\n\n\n\n\n\n\n\n\n\nWeighted sums of the outcomes, weights summing to one; kernel ridge’s can be negative (orange). The bandwidth plays the part of \\(k\\)"
   },
   {
     "objectID": "weeks/11-synthesis/slides/11-1-representations.html#cost-and-the-curse",
     "href": "weeks/11-synthesis/slides/11-1-representations.html#cost-and-the-curse",
     "title": "Machine learning",
     "section": "Cost and the curse",
-    "text": "Cost and the curse\n\nFitting: an \\(n \\times n\\) system, about \\(n^3\\) operations. With \\(n = 10^5\\) rows, about \\(10^{15}\\)\nPredicting: every training row kept and used, as in \\(k\\)-NN\nMany inputs: nothing is near. From a new point to 1,000 standard normal points, the nearest distance over the farthest (median over new points) is 0.0003 with \\(p = 1\\), 0.24 with \\(p = 10\\), and 0.67 with \\(p = 100\\). At \\(p = 100\\) the nearest point is 0.67 times as far away as the farthest, so even the weight a narrow kernel puts on the nearest point is not local\n\n\nCurse of dimensionality: in many dimensions, the nearest 1% of the data is far away"
+    "text": "Cost and the curse\n\n\n\nFitting: an \\(n \\times n\\) system, about \\(n^3\\) operations. With \\(n = 10^5\\) rows, about \\(10^{15}\\)\nPredicting: every training row kept and used, as in \\(k\\)-NN\nMany inputs: nothing is near. At \\(p = 100\\) the nearest point is 0.67 times as far away as the farthest, so even the weight a narrow kernel puts on the nearest point is not local\n\n\n\n\n\n\n\n\n\n\n\n\n\nCurse of dimensionality: in many dimensions, the nearest 1% of the data is far away"
   },
   {
     "objectID": "weeks/11-synthesis/slides/11-1-representations.html#lasting-impacts-of-kernels",
@@ -3675,11 +3738,18 @@
     "text": "Lasting impacts of kernels\n\n“Automatic” feature engineering\nOutside low-dimensional motivating examples, typically don’t choose type of kernel very carefully\nUltra-algorithmic supervised ML philosophy: focus on expanding expressivity of the function class, let efficient optimization algorithms do the work of “respecting the structure in the data”\nInfluential idea \\(\\to\\) deep learning"
   },
   {
+    "objectID": "weeks/11-synthesis/slides/11-1-representations.html#takeaways-kernels",
+    "href": "weeks/11-synthesis/slides/11-1-representations.html#takeaways-kernels",
+    "title": "Machine learning",
+    "section": "Takeaways: kernels",
+    "text": "Takeaways: kernels\n\nA kernel is a symmetric, positive semi-definite function of two inputs. It equals the inner product of some features, which it computes without computing the features\nRidge regression needs only inner products, so kernel ridge is ridge on the kernel’s features, at the cost of an \\(n \\times n\\) system\nKernel ridge, like \\(k\\)-nearest neighbors, predicts with a weighted sum of the training outcomes, and the bandwidth is the knob\nChoosing a kernel and its bandwidth fixes the feature map, and with many inputs no training point is near"
+  },
+  {
     "objectID": "weeks/11-synthesis/slides/11-1-representations.html#section-3",
     "href": "weeks/11-synthesis/slides/11-1-representations.html#section-3",
     "title": "Machine learning",
     "section": "",
-    "text": "Part 3: networks, features fitted to the outcome"
+    "text": "Deep networks and feature learning"
   },
   {
     "objectID": "weeks/11-synthesis/slides/11-1-representations.html#function-approximation-of-mathbb-emathbf-y-mathbf-x",
@@ -3689,11 +3759,18 @@
     "text": "Function approximation of \\(\\mathbb E[\\mathbf y | \\mathbf x]\\)\n\nLinear models\nLinear models with global transformations of predictors\n\n\\(\\mathbf x_j' = \\varphi_j(\\mathbf x_j)\\)\n\nAdditive non-linear models\n\nKernel methods \\(\\hat f(\\mathbf x) = \\mathbf k(\\mathbf x)^T \\hat\\alpha\\)\nGAMs, similar to global with supervised learning of \\(\\hat \\varphi_j\\)\nTrees and ensembles of trees (sums of indicators)\n\nCompositional non-linear models\n\n\\[\\hat f(\\mathbf x) = \\hat f_L \\circ \\cdots \\circ \\hat f_2 \\circ \\hat f_1(\\mathbf x) = \\hat f_L ( \\cdots ( \\hat f_2 (\\hat f_1(\\mathbf x)) \\cdots )\\]"
   },
   {
+    "objectID": "weeks/11-synthesis/slides/11-1-representations.html#one-hidden-layer",
+    "href": "weeks/11-synthesis/slides/11-1-representations.html#one-hidden-layer",
+    "title": "Machine learning",
+    "section": "One hidden layer",
+    "text": "One hidden layer\nFeatures \\(h_k(x) = g^{-1}(w_{k0} + w_k^T x)\\), \\(k = 1, \\ldots, M\\), with \\(g^{-1}\\) the logistic function, and output \\(f(x) = \\beta_0 + \\sum_{k=1}^M \\beta_k h_k(x)\\)\n\n\n\n\n\n\n\n\n\nEach unit: a smoothed step in one direction. Weighted sums of steps make curves\n\nA GLM of GLMs: each \\(h_k\\) a GLM’s fitted mean, \\(f\\) a linear model on them"
+  },
+  {
     "objectID": "weeks/11-synthesis/slides/11-1-representations.html#freeze-the-first-layer",
     "href": "weeks/11-synthesis/slides/11-1-representations.html#freeze-the-first-layer",
     "title": "Machine learning",
     "section": "Freeze the first layer",
-    "text": "Freeze the first layer\n\n\n\n\n\n\n\n\n\n\n\n\n\nDraw the hidden units’ weights (dashed) at random and never train them; fit only the output weights. What kind of model is left?\n\n\n\nLeast squares on \\(M\\) fixed features \\(h_1(x), \\ldots, h_M(x)\\); with a penalty on the output weights, ridge. By part 2, kernel ridge with \\(K(x, x') = 1 + \\sum_{k=1}^M h_k(x)\\,h_k(x')\\), the 1 for the output’s bias: random features, the name from Rahimi and Recht (2007). Training the first layer fits the features to \\(y\\)\n\nA GLM of GLMs: \\(h_k(x) = g^{-1}(w_{k0} + w_k^T x)\\), \\(f(x) = \\beta_0 + \\sum_k \\beta_k h_k(x)\\)"
+    "text": "Freeze the first layer\n\n\n\n\n\n\n\n\n\n\n\n\n\nDraw the hidden units’ weights (dashed) at random and never train them; fit only the output weights. What kind of model is left?\n\n\n\nLeast squares on \\(M\\) fixed features \\(h_1(x), \\ldots, h_M(x)\\); with a penalty on the output weights, ridge. By part 2, kernel ridge with \\(K(x, x') = 1 + \\sum_{k=1}^M h_k(x)\\,h_k(x')\\), the 1 for the output’s bias: random features, the name from Rahimi and Recht (2007). Training the first layer fits the features to \\(y\\)"
   },
   {
     "objectID": "weeks/11-synthesis/slides/11-1-representations.html#frozen-or-trained-one-direction",
@@ -3731,25 +3808,11 @@
     "text": "Specialized modeling choices\nFor deep networks, choose number \\(L\\) of (hidden) layers, and for every layer choose\n\nLayer type (dense, convolutional, pooling, …) (matrix/tensor multiplication with some kind of structure)\nNumber/shape (e.g. vector/matrix/tensor) of outputs\nActivation function (ReLU, sigmoid, linear, tanh, …)\nRegularizer (L1 or L2 norm penalties, dropout, …)\n\n\nCompare to e.g. regularized kernel regression: choose kernel, regularizer, bandwidth. Not that many choices.\nNetwork architecture = combinatorial explosion of choices\nModeling side of the DL revolution"
   },
   {
-    "objectID": "weeks/11-synthesis/slides/11-1-representations.html#the-same-data-twenty-starting-points",
-    "href": "weeks/11-synthesis/slides/11-1-representations.html#the-same-data-twenty-starting-points",
+    "objectID": "weeks/11-synthesis/slides/11-1-representations.html#universal-approximation",
+    "href": "weeks/11-synthesis/slides/11-1-representations.html#universal-approximation",
     "title": "Machine learning",
-    "section": "The same data, twenty starting points",
-    "text": "The same data, twenty starting points\n\n\n\n\n\n\n\n\n\n\nOnly the starting weights differ. Trained, \\(M = 10\\): median 0.058, from 0.050 to 0.129; \\(M = 20\\): median 0.105, from 0.096 to 0.113\n1 of 20 starts at \\(M = 10\\) scored worse than every run at \\(M = 20\\): with one run each, \\(M = 20\\) would have looked better in 5% of pairings. Frozen against trained is not close"
-  },
-  {
-    "objectID": "weeks/11-synthesis/slides/11-1-representations.html#an-ablation-is-an-experiment",
-    "href": "weeks/11-synthesis/slides/11-1-representations.html#an-ablation-is-an-experiment",
-    "title": "Machine learning",
-    "section": "An ablation is an experiment",
-    "text": "An ablation is an experiment\nRemove or replace one part, hold everything else fixed, score again on the same rows\n\nCompare paired, with a standard error, over several random starts\nChoose the ablations before the test rows are opened\nSay whether the reduced version was tuned again\nThe answer is about this pipeline on this distribution: removing cross-fitting changed little above, for those trees on those data\nParts can interact: whether cross-fitting is needed depends on the learner, so removing one part at a time can mislead\n\n\nComparing two models on the same rows: pair the losses, \\(\\Delta_j = \\ell_{A,j} - \\ell_{B,j}\\); the standard error \\(\\mathrm{sd}(\\Delta)/\\sqrt m\\) is small when the models err on the same rows"
-  },
-  {
-    "objectID": "weeks/11-synthesis/slides/11-1-representations.html#ablations-already-run",
-    "href": "weeks/11-synthesis/slides/11-1-representations.html#ablations-already-run",
-    "title": "Machine learning",
-    "section": "Ablations already run",
-    "text": "Ablations already run\n\nPermutation importance: one input scrambled, no refit. Does the fitted model use it?\nLeave one covariate out: one input removed, the model refitted. Does the pipeline need it? An input that another stands in for can score near zero on both and still matter in the world\nEvery leaderboard’s baseline: everything removed\nBagging beside a random forest: one change, the inputs sampled at each split\nToday: double ML with each part removed; a network with its first layer frozen"
+    "section": "Universal approximation",
+    "text": "Universal approximation\nWith enough units, one hidden layer can approximate any continuous function on a closed, bounded set, such as \\([0, 1]^p\\), as closely as we like (Cybenko 1989)\n\n\n\n\n\n\n\n\n\nThe result says that such weights exist. It says nothing about how many rows are needed to find them, or whether a fit will"
   },
   {
     "objectID": "weeks/11-synthesis/slides/11-1-representations.html#benefits-of-deepness",
@@ -3780,11 +3843,74 @@
     "text": "History / connection to “neurons”\nEarly work (1943) motivated by analogy to neurons, “activation” of a neuron cell’s action potential which sends an electric signal to connected neurons\nEquivalence between a mathematical model of brain activity and boolean logic\nUseful analogy, can inspire research ideas (remember it’s just an analogy, it doesn’t mean actual brain biology works this way or that neural networks are like thinking brains…)\n\nUniversal approximation (Cybenko 1989). For any continuous \\(f\\) on \\([0, 1]^p\\), any continuous sigmoidal \\(\\sigma\\) (such as \\(g^{-1}\\)) and any \\(\\epsilon &gt; 0\\), there are \\(M\\) and weights with \\(\\big|f(x) - \\sum_{k=1}^M \\beta_k\\, \\sigma(w_{k0} + w_k^Tx)\\big| &lt; \\epsilon\\) for every \\(x\\) in \\([0, 1]^p\\). Existence only: nothing about \\(n\\) or the fit"
   },
   {
+    "objectID": "weeks/11-synthesis/slides/11-1-representations.html#takeaways-deep-networks",
+    "href": "weeks/11-synthesis/slides/11-1-representations.html#takeaways-deep-networks",
+    "title": "Machine learning",
+    "section": "Takeaways: deep networks",
+    "text": "Takeaways: deep networks\n\nA network is a linear model on features, and it fits the features to the outcome\nWith its first layer frozen at random, it is kernel ridge on random features. Training the features helped when the truth depended on one direction they could find, and did not on the radial truth\nDepth composes features of features. Fitting is by gradients, and where it stops depends on the start\nUniversal approximation says that good weights exist, not that data and an optimizer will find them"
+  },
+  {
+    "objectID": "weeks/11-synthesis/slides/11-1-representations.html#section-4",
+    "href": "weeks/11-synthesis/slides/11-1-representations.html#section-4",
+    "title": "Machine learning",
+    "section": "",
+    "text": "Ablation"
+  },
+  {
+    "objectID": "weeks/11-synthesis/slides/11-1-representations.html#an-experiment-on-the-estimator",
+    "href": "weeks/11-synthesis/slides/11-1-representations.html#an-experiment-on-the-estimator",
+    "title": "Machine learning",
+    "section": "An experiment on the estimator",
+    "text": "An experiment on the estimator\n\nBeyond least squares, double machine learning has two parts: residualizing \\(T\\) as well as \\(Y\\), and cross-fitting the learners. Design an experiment that shows whether each part is needed.\n\n\nAn ablation: remove one part, keep everything else fixed, run again on the same data, compare. On simulated data the true \\(\\theta\\) is known, so every version can be checked against it\n\nThe simulation of part 1: \\(\\theta = 1\\), \\(n = 500\\), \\(m\\) and \\(g\\) curved; bagged trees as the learners\n100 simulated data sets; every version run on the same ones"
+  },
+  {
+    "objectID": "weeks/11-synthesis/slides/11-1-representations.html#the-parts-removed",
+    "href": "weeks/11-synthesis/slides/11-1-representations.html#the-parts-removed",
+    "title": "Machine learning",
+    "section": "The parts removed",
+    "text": "The parts removed\n\n\n\n\n\n\n\n\n\nDouble machine learning as a pipeline, and the part that each version of the ablation removes (italic)"
+  },
+  {
+    "objectID": "weeks/11-synthesis/slides/11-1-representations.html#one-simulation-each-part-removed",
+    "href": "weeks/11-synthesis/slides/11-1-representations.html#one-simulation-each-part-removed",
+    "title": "Machine learning",
+    "section": "One simulation, each part removed",
+    "text": "One simulation, each part removed\n\n\n\n\n\n\n\n\n\nRemoving a part that matters shows as bias against the known \\(\\theta\\). Removing cross-fitting changed little for these trees on these data"
+  },
+  {
+    "objectID": "weeks/11-synthesis/slides/11-1-representations.html#an-ablation-is-an-experiment",
+    "href": "weeks/11-synthesis/slides/11-1-representations.html#an-ablation-is-an-experiment",
+    "title": "Machine learning",
+    "section": "An ablation is an experiment",
+    "text": "An ablation is an experiment\nRemove or replace one part, hold everything else fixed, score again on the same rows\n\nCompare paired, with a standard error, over several random starts\nChoose the ablations before the test rows are opened\nSay whether the reduced version was tuned again\nThe answer is about this pipeline on this distribution: removing cross-fitting changed little above, for those trees on those data\nParts can interact: whether cross-fitting is needed depends on the learner, so removing one part at a time can mislead\n\n\nComparing two models on the same rows: pair the losses, \\(\\Delta_j = \\ell_{A,j} - \\ell_{B,j}\\); the standard error \\(\\mathrm{sd}(\\Delta)/\\sqrt m\\) is small when the models err on the same rows"
+  },
+  {
+    "objectID": "weeks/11-synthesis/slides/11-1-representations.html#the-same-data-twenty-starting-points",
+    "href": "weeks/11-synthesis/slides/11-1-representations.html#the-same-data-twenty-starting-points",
+    "title": "Machine learning",
+    "section": "The same data, twenty starting points",
+    "text": "The same data, twenty starting points\n\n\n\n\n\n\n\n\n\n\nOnly the starting weights differ. Trained, \\(M = 10\\): median 0.058, from 0.050 to 0.129; \\(M = 20\\): median 0.105, from 0.096 to 0.113\n1 of 20 starts at \\(M = 10\\) scored worse than every run at \\(M = 20\\): with one run each, \\(M = 20\\) would have looked better in 5% of pairings. Frozen against trained is not close"
+  },
+  {
+    "objectID": "weeks/11-synthesis/slides/11-1-representations.html#ablations-already-run",
+    "href": "weeks/11-synthesis/slides/11-1-representations.html#ablations-already-run",
+    "title": "Machine learning",
+    "section": "Ablations already run",
+    "text": "Ablations already run\n\nPermutation importance: one input scrambled, no refit. Does the fitted model use it?\nLeave one covariate out: one input removed, the model refitted. Does the pipeline need it? An input that another stands in for can score near zero on both and still matter in the world\nEvery leaderboard’s baseline: everything removed\nBagging beside a random forest: one change, the inputs sampled at each split\nToday: double ML with each part removed; a network with its first layer frozen"
+  },
+  {
     "objectID": "weeks/11-synthesis/slides/11-1-representations.html#without-the-tool",
     "href": "weeks/11-synthesis/slides/11-1-representations.html#without-the-tool",
     "title": "Machine learning",
     "section": "Without the tool",
     "text": "Without the tool\n\nThink of the method you would reach for first in your project. How would you do the job without it?\n\n\nTerence Tao, to mathematicians: once a favorite tool has proved something, rewrite the argument without it; if you understand the tool you can, at the cost of a longer, messier argument. My generalization: ask how you could do the job without the tools you usually rely on\n\n\n\n\n\n\n\n\n\nTool\nWithout it\nWhat that showed\n\n\n\n\nlearners in double ML\nlinear partialling out\nbiased: the confounding is curved\n\n\nthe polynomial kernel\nexplicit features, then ridge\nthe same predictions\n\n\na trained first layer\nfrozen random features\nfar worse on one truth only\n\n\ncross-fitting\nin-sample residuals\nlittle change, for these trees"
+  },
+  {
+    "objectID": "weeks/11-synthesis/slides/11-1-representations.html#takeaways-ablation",
+    "href": "weeks/11-synthesis/slides/11-1-representations.html#takeaways-ablation",
+    "title": "Machine learning",
+    "section": "Takeaways: ablation",
+    "text": "Takeaways: ablation\n\nTo learn whether a part of a method is needed, remove it, hold everything else fixed, and run again on the same data\nAn ablation is an experiment: compare paired results, against their variation across data sets or starting points\nA part whose removal changed little in one setting (cross-fitting, for these trees) may be needed in another\nAsk how the job could be done without the tool you usually reach for"
   },
   {
     "objectID": "weeks/11-synthesis/slides/11-1-representations.html#recap-of-the-course",
@@ -3805,7 +3931,7 @@
     "href": "weeks/11-synthesis/slides/11-1-representations.html#conclusion",
     "title": "Machine learning",
     "section": "Conclusion",
-    "text": "Conclusion\nAn effect from flexible fits\nResidual on residual, with learners fitted on other rows: their errors enter as products. Causal only under the adjustment condition\nFeatures\nKernels fix them in advance and compute without writing them down; networks fit them to \\(y\\), which helps when \\(f^\\star\\) has structure such as one direction\nWhich parts are needed\nRemove it, hold the rest fixed, and compare against the noise"
+    "text": "Conclusion\nML for causality\nResidual on residual, with learners fitted on other rows: their errors enter as products. Causal only when \\(Z\\) is a valid adjustment set\nKernels and deep networks\nKernels fix the features in advance and compute without writing them down; networks fit them to \\(y\\), which helps when \\(f^\\star\\) has structure such as one direction\nAblation\nRemove a part, hold the rest fixed, and compare against the noise"
   },
   {
     "objectID": "weeks/11-synthesis/slides/11-1-representations.html#course-survey",
@@ -3819,7 +3945,7 @@
     "href": "weeks/11-synthesis/slides/11-1-representations.html#references",
     "title": "Machine learning",
     "section": "References",
-    "text": "References\n\n\nChernozhukov, V., Chetverikov, D., Demirer, M., Duflo, E., Hansen, C., Newey, W. and Robins, J. (2018). Double/debiased machine learning for treatment and structural parameters. The Econometrics Journal 21(1), C1–C68. doi:10.1111/ectj.12097\nCybenko, G. (1989). Approximation by superpositions of a sigmoidal function. Mathematics of Control, Signals and Systems 2(4), 303–314. doi:10.1007/BF02551274\nRahimi, A. and Recht, B. (2007). Random features for large-scale kernel machines. Advances in Neural Information Processing Systems 20, 1177–1184. papers.nips.cc/paper/3182\nTao, T. (2007). Learn the limitations of your tools. What’s new (blog), career advice. terrytao.wordpress.com/career-advice/learn-the-limitations-of-your-tools"
+    "text": "References\n\n\nCausalML: Chernozhukov, V., Hansen, C., Kallus, N., Spindler, M. and Syrgkanis, V. (2024). Applied Causal Inference Powered by ML and AI. causalml-book.org; arXiv:2403.02467. Chapter 4, section 4.2, and chapter 9, version 0.1.2 (3 May 2026) of the chapters\nChernozhukov, V., Chetverikov, D., Demirer, M., Duflo, E., Hansen, C., Newey, W. and Robins, J. (2018). Double/debiased machine learning for treatment and structural parameters. The Econometrics Journal 21(1), C1–C68. doi:10.1111/ectj.12097\nCybenko, G. (1989). Approximation by superpositions of a sigmoidal function. Mathematics of Control, Signals and Systems 2(4), 303–314. doi:10.1007/BF02551274\nRahimi, A. and Recht, B. (2007). Random features for large-scale kernel machines. Advances in Neural Information Processing Systems 20, 1177–1184. papers.nips.cc/paper/3182\nTao, T. (2007). Learn the limitations of your tools. What’s new (blog), career advice. terrytao.wordpress.com/career-advice/learn-the-limitations-of-your-tools"
   },
   {
     "objectID": "data/nhanes.html",
