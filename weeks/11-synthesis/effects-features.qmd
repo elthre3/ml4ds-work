@@ -159,21 +159,28 @@ expand_grid(round = 1:5, fold = 1:5) |>
 ```{r}
 #| label: fig-one-dataset
 #| fig-pos: "H"
-#| fig-cap: "A new data set from the model of the lecture's simulation ($\\theta = 1$, $n = 500$). Left: $Y$ against $T$, with the least-squares line (solid) and a line of slope $\\theta = 1$ (dashed). Right: the residuals of $Y$ and of $T$, each from bagged trees fitted to the other four folds, with the regression through the origin (solid) and a line of slope 1 (dashed)."
+#| fig-cap: "A new data set from the model of the lecture's simulation ($\\theta = 1$, $n = 500$). Left: $Y$ against $T$, with the least-squares line (solid) and a line of slope $\\theta = 1$ (dashed); shaded, the gap between them. Right: the residuals of $Y$ and of $T$, each from bagged trees fitted to the other four folds, with the regression through the origin (solid) and a line of slope 1 (dashed)."
 d1 <- plm(n_dml)
 fold1 <- sample(rep(1:5, length.out = n_dml))
 r_y <- d1$Y - crossfit(d1$Z, d1$Y, fold1); r_t <- d1$T - crossfit(d1$Z, d1$T, fold1)
 slope_raw <- unname(coef(lm(d1$Y ~ d1$T))[2]); slope_ror <- unname(ror(r_y, r_t)["est"])
-p_raw <- ggplot(tibble(T = d1$T, Y = d1$Y), aes(T, Y)) +
-  geom_point(colour = "grey60", size = 0.8) +
-  geom_smooth(method = "lm", formula = y ~ x, se = FALSE, colour = m_pink, linewidth = 1) +
-  geom_abline(slope = theta, intercept = mean(d1$Y) - theta * mean(d1$T), colour = v_teal, linetype = "dashed", linewidth = 0.9) +
-  labs(title = "Y on T", x = "T", y = "Y")
-p_ror <- ggplot(tibble(rt = r_t, ry = r_y), aes(rt, ry)) +
-  geom_point(colour = "grey60", size = 0.8) +
-  geom_abline(slope = slope_ror, intercept = 0, colour = m_pink, linewidth = 1) +
-  geom_abline(slope = theta, intercept = 0, colour = v_teal, linetype = "dashed", linewidth = 0.9) +
-  labs(title = "residual on residual", x = expression(T - hat(m)(Z)), y = expression(Y - hat("ℓ")(Z)))
+slope_panel <- function(x, y, slope, cx, cy, title, xlab, ylab) {
+  xr <- range(x); xs <- seq(xr[1], xr[2], length.out = 100)
+  gap <- tibble(x = xs, a = cy + slope * (xs - cx), b = cy + theta * (xs - cx))
+  ggplot(tibble(x = x, y = y), aes(x, y)) +
+    geom_point(colour = "grey78", size = 0.7) +
+    geom_ribbon(data = gap, aes(x, ymin = pmin(a, b), ymax = pmax(a, b)), inherit.aes = FALSE, fill = m_pink, alpha = 0.3) +
+    geom_line(data = gap, aes(x, a), colour = m_pink, linewidth = 1.2) +
+    geom_line(data = gap, aes(x, b), colour = "black", linetype = "dashed", linewidth = 0.9) +
+    annotate("label", x = xr[2], y = cy + slope * (xr[2] - cx), label = paste("slope", f2(slope)), hjust = 1.05, vjust = -0.35,
+             colour = m_pink, size = 3.4, label.size = 0, fill = alpha("white", 0.8)) +
+    annotate("label", x = xr[2], y = cy + theta * (xr[2] - cx), label = "θ = 1", hjust = 1.05, vjust = 1.35,
+             size = 3.4, label.size = 0, fill = alpha("white", 0.8)) +
+    labs(title = title, x = xlab, y = ylab)
+}
+p_raw <- slope_panel(d1$T, d1$Y, slope_raw, mean(d1$T), mean(d1$Y), "Y on T", "T", "Y")
+p_ror <- slope_panel(r_t, r_y, slope_ror, 0, 0, "residual on residual",
+                     expression(T - hat(m)(Z)), expression(Y - hat("ℓ")(Z)))
 p_raw + p_ror
 ```
 
@@ -392,7 +399,7 @@ The first form solves a $p \times p$ system, the second an $n \times n$ one (@fi
 $$
 \bar y + x^T\hat\beta_\lambda = \bar y + (\mathbf X x)^T(\mathbf X\mathbf X^T + \lambda\mathbf I_n)^{-1}\mathbf y,
 $$
-and the second form uses the inputs only through inner products: $x_i^T x_j$ in $\mathbf X\mathbf X^T$, and $x_i^T x$ in $\mathbf X x$.
+and the second form uses the inputs only through inner products: $x_i^T x_{i'}$ in $\mathbf X\mathbf X^T$, and $x_i^T x$ in $\mathbf X x$. Here $x_i \in \mathbb R^p$ is the vector of inputs of observation $i$ (the $i$th row of $\mathbf X$), and $i'$ indexes a second observation; $j$ is kept for the inputs, as in $x_{ij}$.
 
 ```{r}
 #| label: fig-shapes
@@ -410,15 +417,15 @@ ggplot(shapes) +
 
 ### Kernels
 
-A **kernel** is a function $K(x, x')$ of two inputs that is symmetric, $K(x, x') = K(x', x)$, and positive semi-definite: for every $n$ and every $x_1, \ldots, x_n$, the $n \times n$ matrix $\mathbf K$ with entries $K(x_i, x_j)$ satisfies
+A **kernel** is a function $K(x, x')$ of two inputs that is symmetric, $K(x, x') = K(x', x)$, and positive semi-definite: for every $n$ and every $x_1, \ldots, x_n$, the $n \times n$ matrix $\mathbf K$ with entries $K(x_i, x_{i'})$ satisfies
 $$
-c^T\mathbf K c = \sum_{i,j} c_i c_j K(x_i, x_j) \ge 0 \quad\text{for every } c \in \mathbb R^n.
+c^T\mathbf K c = \sum_{i, i'} c_i c_{i'} K(x_i, x_{i'}) \ge 0 \quad\text{for every } c \in \mathbb R^n.
 $$
 
 **Claim**: for any feature map $\varphi$, the inner product of the features, $K(x, x') = \langle \varphi(x), \varphi(x') \rangle$, is a kernel.
 
 ::: {.callout-note collapse="false" icon="false" title="Proof [optional]"}
-It is symmetric because inner products are. And $c^T\mathbf K c = \sum_{i,j} c_i c_j \langle \varphi(x_i), \varphi(x_j)\rangle = \big\|\sum_i c_i\varphi(x_i)\big\|^2 \ge 0$.
+It is symmetric because inner products are. And $c^T\mathbf K c = \sum_{i, i'} c_i c_{i'} \langle \varphi(x_i), \varphi(x_{i'})\rangle = \big\|\sum_i c_i\varphi(x_i)\big\|^2 \ge 0$.
 
 The feature maps of the converse, stated after this box, live in what is called a reproducing kernel Hilbert space, the space of functions that the kernel defines.
 :::
@@ -441,7 +448,7 @@ A kernel can be read as a similarity between two inputs (@fig-similarity). The G
 
 ```{r}
 #| label: fig-similarity
-#| fig-cap: "Top: $K(x, x_0)$ as a function of $x$, for $x_0 = 0.5$ (dashed line), for the Gaussian kernel with three bandwidths and the polynomial kernel of degree 2. Bottom: the matrix of $K(x_i, x_j)$ for 25 points from $-1$ to $1$, each divided by its largest entry."
+#| fig-cap: "Top: $K(x, x_0)$ as a function of $x$, for $x_0 = 0.5$ (dashed line), for the Gaussian kernel with three bandwidths and the polynomial kernel of degree 2. Bottom: the matrix of $K(x_i, x_{i'})$ for 25 points from $-1$ to $1$, each divided by its largest entry."
 #| fig-height: 5.2
 x8 <- seq(-2, 2, length.out = 401); x0 <- 0.5
 k8 <- map_dfr(c(0.25, 0.5, 1), function(h) tibble(x = x8, K = exp(-(x8 - x0)^2 / (2 * h^2)), h = paste("h =", h)))
@@ -456,16 +463,16 @@ p8b <- ggplot(tibble(x = x8, K = (1 + x8 * x0)^2), aes(x, K)) +
   labs(title = "polynomial, degree 2", x = "x", y = "K(x, 0.5)")
 xg <- seq(-1, 1, length.out = 25)
 kg <- bind_rows(
-  expand_grid(i = 1:25, j = 1:25) |> mutate(K = exp(-(xg[i] - xg[j])^2 / (2 * 0.25^2)), kind = "Gaussian, h = 0.25"),
-  expand_grid(i = 1:25, j = 1:25) |> mutate(K = (1 + xg[i] * xg[j])^2, kind = "polynomial, degree 2")) |>
+  expand_grid(i = 1:25, i2 = 1:25) |> mutate(K = exp(-(xg[i] - xg[i2])^2 / (2 * 0.25^2)), kind = "Gaussian, h = 0.25"),
+  expand_grid(i = 1:25, i2 = 1:25) |> mutate(K = (1 + xg[i] * xg[i2])^2, kind = "polynomial, degree 2")) |>
   group_by(kind) |> mutate(K = K / max(K)) |> ungroup()
-p8c <- ggplot(kg, aes(xg[j], xg[i], fill = K)) +
+p8c <- ggplot(kg, aes(xg[i2], xg[i], fill = K)) +
   geom_tile() +
   facet_wrap(~ kind) +
   scale_fill_viridis_c(name = "K / max") +
   scale_y_reverse() +
   coord_equal() +
-  labs(x = expression(x[j]), y = expression(x[i])) +
+  labs(x = expression(x[i*minute]), y = expression(x[i])) +
   theme(axis.text = element_blank())
 (p8a + p8b) / p8c
 ```
@@ -480,7 +487,7 @@ Not every function of $\langle x, x'\rangle$ is a kernel. The "neural network ke
 
 ### Kernel ridge
 
-Replace every inner product in the second form of ridge by the kernel: the $n \times n$ matrix $\mathbf K$ with entries $K(x_i, x_j)$, and $\mathbf k(x) = \big(K(x, x_1), \ldots, K(x, x_n)\big)$. With $\mathbf y$ centered,
+Replace every inner product in the second form of ridge by the kernel: the $n \times n$ matrix $\mathbf K$ with entries $K(x_i, x_{i'})$, and $\mathbf k(x) = \big(K(x, x_1), \ldots, K(x, x_n)\big)$. With $\mathbf y$ centered,
 $$
 \hat f(x) = \bar y + \mathbf k(x)^T(\mathbf K + \lambda\mathbf I)^{-1}\mathbf y = \bar y + \sum_{i=1}^n \hat\alpha_i\, K(x, x_i), \qquad \hat\alpha = (\mathbf K + \lambda\mathbf I)^{-1}\mathbf y.
 $$
@@ -549,7 +556,7 @@ p10a / p10b + plot_layout(heights = c(1.1, 1.6))
 ```
 
 ::: {.callout-note collapse="false" icon="false" title="Weights and rates [optional]"}
-$k$-nearest neighbors gives weight $1/k$ to each of the $k$ nearest training points. The kernel-weighted average gives row $i$ the weight $K(x, x_i)/\sum_j K(x, x_j)$, which for the Gaussian kernel is never negative.
+$k$-nearest neighbors gives weight $1/k$ to each of the $k$ nearest training points. The kernel-weighted average gives row $i$ the weight $K(x, x_i)/\sum_{i'} K(x, x_{i'})$, which for the Gaussian kernel is never negative.
 
 The kernel-weighted average fits a weighted constant around each $x$; the local regression of ISLR, section 7.6, fits a weighted line.
 
