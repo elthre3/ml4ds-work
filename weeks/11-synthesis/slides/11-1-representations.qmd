@@ -69,7 +69,7 @@ dag_plot <- function(spec, hidden = character(0), title = NULL) {
     theme(plot.title = element_text(size = 17, hjust = 0.5, colour = v_dark))
 }
 # A network picture: columns of nodes (labels as plotmath), every node joined to the next column.
-net_picture <- function(cols, first_colour = v_blue, first_type = "solid", heads = NULL) {
+net_picture <- function(cols, first_colour = v_blue, first_type = "solid", heads = NULL, node_size = 15, lab_size = 6) {
   nodes <- imap_dfr(cols, function(lab, j) tibble(col = j, x = 1.6 * (j - 1), lab = lab,
     y = if (length(lab) == 1) 1.5 else seq(3, 0, length.out = length(lab))))
   real <- filter(nodes, lab != "...")
@@ -84,10 +84,10 @@ net_picture <- function(cols, first_colour = v_blue, first_type = "solid", heads
                  colour = first_colour, linetype = first_type, alpha = 0.7, linewidth = 0.9) +
     geom_segment(data = filter(edges, layer > 1), aes(x, y, xend = xend, yend = yend),
                  colour = m_pink, alpha = 0.7, linewidth = 0.9) +
-    geom_point(data = filter(real, col == 1), aes(x, y), size = 14, colour = "grey35", fill = "white", shape = 21, stroke = 1.3) +
-    geom_point(data = filter(real, col > 1, col < last), aes(x, y), size = 15, colour = v_blue, fill = "#e8f0f7", shape = 21, stroke = 1.5) +
-    geom_point(data = filter(real, col == last), aes(x, y), size = 15, colour = m_pink, fill = "#fbe9f1", shape = 21, stroke = 1.5) +
-    geom_text(data = nodes, aes(x, y, label = lab), parse = TRUE, size = 6) +
+    geom_point(data = filter(real, col == 1), aes(x, y), size = node_size - 1, colour = "grey35", fill = "white", shape = 21, stroke = 1.3) +
+    geom_point(data = filter(real, col > 1, col < last), aes(x, y), size = node_size, colour = v_blue, fill = "#e8f0f7", shape = 21, stroke = 1.5) +
+    geom_point(data = filter(real, col == last), aes(x, y), size = node_size, colour = m_pink, fill = "#fbe9f1", shape = 21, stroke = 1.5) +
+    geom_text(data = nodes, aes(x, y, label = lab), parse = TRUE, size = lab_size) +
     { if (!is.null(heads)) annotate("text", x = 1.6 * (seq_along(heads) - 1), y = 3.75, label = heads, size = 5, colour = "grey30") } +
     coord_cartesian(xlim = c(-0.4, 1.6 * (last - 1) + 0.4), ylim = c(-0.5, 4), clip = "off") +
     theme_void()
@@ -150,27 +150,16 @@ dir.create("img", showWarnings = FALSE)
 bg_save <- function(p, file) ggsave(file.path("img", file), p, width = 12.8, height = 7.2, dpi = 100, bg = "transparent")
 bg_void <- theme_void() + theme(plot.background = element_rect(fill = "transparent", colour = NA))
 ink <- "#e8e8e8"; gold <- "#fde725"
-# Part 1: the simulated data set. Left, Y against one input, X_2, with a smooth fit (curved); an arrow;
-# right, residual on residual with its regression through the origin (slope theta-hat).
-bg_lab <- function(t) annotate("text", x = -Inf, y = Inf, label = t, hjust = -0.05, vjust = 1.2, colour = ink, size = 6)
-bg_x <- ggplot(tibble(x2 = d1$Z[, 2], y = d1$Y), aes(x2, y)) +
-  geom_point(colour = ink, size = 1.8, alpha = 0.7) +
-  geom_smooth(method = "loess", formula = y ~ x, se = FALSE, colour = gold, linewidth = 2.2) +
-  bg_lab("Y against one input") + bg_void
-bg_arrow <- ggplot() +
-  annotate("segment", x = 0, xend = 1, y = 0, yend = 0, colour = ink, linewidth = 2,
-           arrow = arrow(length = unit(6, "mm"), type = "closed")) +
-  coord_cartesian(xlim = c(-0.15, 1.15), ylim = c(-1, 1)) + bg_void
-bg_r <- ggplot(tibble(rt = r_t, ry = r_y), aes(rt, ry)) +
-  geom_point(colour = ink, size = 1.8, alpha = 0.7) +
-  geom_abline(slope = slope_ror, intercept = 0, colour = gold, linewidth = 2.2) +
-  bg_lab("residual on residual: slope θ") + bg_void
-bg_save(bg_x + bg_arrow + bg_r + plot_layout(widths = c(1, 0.35, 1)) &
-          theme(plot.background = element_rect(fill = "transparent", colour = NA),
-                panel.background = element_rect(fill = "transparent", colour = NA)) &
-          plot_annotation(theme = theme(plot.margin = ggplot2::margin(300, 70, 30, 70),
-                                        plot.background = element_rect(fill = "transparent", colour = NA))),
-        "part1-dml.png")
+# Part 1: the left panel of "One simulated data set", without text: Y against T, the least-squares line
+# (gold), the line of slope theta through the means (dashed), and the gap between them.
+xr_bg <- range(d1$T); xs_bg <- seq(xr_bg[1], xr_bg[2], length.out = 100)
+gap_bg <- tibble(x = xs_bg, a = mean(d1$Y) + slope_raw * (xs_bg - mean(d1$T)), b = mean(d1$Y) + theta * (xs_bg - mean(d1$T)))
+bg_save(ggplot(tibble(x = d1$T, y = d1$Y), aes(x, y)) +
+  geom_point(colour = ink, size = 2, alpha = 0.7) +
+  geom_ribbon(data = gap_bg, aes(x, ymin = pmin(a, b), ymax = pmax(a, b)), inherit.aes = FALSE, fill = gold, alpha = 0.35) +
+  geom_line(data = gap_bg, aes(x, a), colour = gold, linewidth = 2.4) +
+  geom_line(data = gap_bg, aes(x, b), colour = ink, linetype = "dashed", linewidth = 1.6) +
+  bg_void + theme(plot.margin = ggplot2::margin(60, 25, 60, 540)), "part1-dml.png")
 # Part 2: kernel ridge as a sum of Gaussian bumps, one per point.
 xb <- sort(runif(14, 0, 10)); yb <- sin(xb) + rnorm(14, sd = 0.25); hb <- 0.6
 ab <- solve(exp(-outer(xb, xb, "-")^2 / (2 * hb^2)) + 0.05 * diag(14), yb)
@@ -225,7 +214,7 @@ Deciding whether to offer extra care needs something a score does not give: how 
 ::: {.notes}
 Compress: the four parts, then the close. The parts follow the reading note's sections, with its figures; the derivations, rates and formal statements are in the note.
 
-86 minutes on the scale: 71 of content, 10 on dark slides (the four dividers and the overview included), 5 for the survey. Budget about 76 with the survey.
+84 minutes on the scale: 70 of content, 9 on dark slides (the four dividers and the overview included), 5 for the survey. Budget about 76 with the survey.
 
 Questions: which parts of double ML are needed (ablation); another way to compute ridge on millions of features; what a network is with its first layer frozen; how to do your project's job without your usual tool.
 
@@ -244,7 +233,7 @@ Cut order: dark slides; then 2 minutes each: "Fits as weighted sums", "Double la
 ## {.inverse .center background-image="img/part1-dml.png" background-size="cover" background-opacity="0.65" background-color="#440154"}
 
 ::: {.notes}
-Compress: residualize both the treatment and the outcome with any learner, fitted on other rows; regress residual on residual. The picture: Y against one input (curved), then residual on residual (slope theta).
+Compress: residualize both the treatment and the outcome with any learner, fitted on other rows; regress residual on residual. The picture: Y on T, the left panel of "One simulated data set".
 :::
 
 ### ML for causality: Double Machine Learning (DML)
@@ -424,23 +413,23 @@ $\theta = `r theta`$, $n = `r n_dml`$, five inputs in $X$; $m$ and $g$ curved
 #| fig-width: 11
 #| fig-height: 3.4
 #| fig-align: center
-slope_panel <- function(x, y, slope, cx, cy, title, xlab, ylab) {
-  xr <- range(x); xs <- seq(xr[1], xr[2], length.out = 100)
+slope_panel <- function(x, y, slope, cx, cy, title, xlab, ylab, lab_at = 1) {
+  xr <- range(x); xs <- seq(xr[1], xr[2], length.out = 100); xl <- xr[1] + lab_at * diff(xr)
   gap <- tibble(x = xs, a = cy + slope * (xs - cx), b = cy + theta * (xs - cx))
   ggplot(tibble(x = x, y = y), aes(x, y)) +
     geom_point(colour = "grey78", size = 1.1) +
     geom_ribbon(data = gap, aes(x, ymin = pmin(a, b), ymax = pmax(a, b)), inherit.aes = FALSE, fill = m_pink, alpha = 0.3) +
     geom_line(data = gap, aes(x, a), colour = m_pink, linewidth = 1.8) +
     geom_line(data = gap, aes(x, b), colour = "black", linetype = "dashed", linewidth = 1.3) +
-    annotate("label", x = xr[2], y = cy + slope * (xr[2] - cx), label = paste("slope", f2(slope)), hjust = 1.05, vjust = -0.35,
+    annotate("label", x = xl, y = cy + slope * (xl - cx), label = paste("slope", f2(slope)), hjust = 1.05, vjust = -0.35,
              colour = m_pink, size = 5.5, label.size = 0, fill = alpha("white", 0.8)) +
-    annotate("label", x = xr[2], y = cy + theta * (xr[2] - cx), label = "θ = 1", hjust = 1.05, vjust = 1.35,
+    annotate("label", x = xl, y = cy + theta * (xl - cx), label = "θ = 1", hjust = 1.05, vjust = 1.35,
              colour = "black", size = 5.5, label.size = 0, fill = alpha("white", 0.8)) +
     labs(title = title, x = xlab, y = ylab)
 }
 p_raw <- slope_panel(d1$T, d1$Y, slope_raw, mean(d1$T), mean(d1$Y), "Y on T", "T", "Y")
 p_ror <- slope_panel(r_t, r_y, slope_ror, 0, 0, "residual on residual",
-                     expression(T - hat(m)(X)), expression(Y - hat("ℓ")(X)))
+                     expression(T - hat(m)(X)), expression(Y - hat("ℓ")(X)), lab_at = 0.72)
 p_raw + p_ror & theme(plot.title = element_text(size = 18, colour = v_dark))
 ```
 
@@ -678,7 +667,7 @@ h and k: a window of width h holds about n h^p points (p = 1 here), so h ~ (k/n)
 ```{r}
 #| label: weights-figure
 #| fig-width: 11.5
-#| fig-height: 4.3
+#| fig-height: 4.25
 #| fig-align: center
 meth <- c(paste(k_g, "nearest neighbors"), "kernel-weighted average", "kernel ridge")
 cols_g <- setNames(c(m_pink, v_dark, v_teal), meth)
@@ -693,17 +682,17 @@ p10a <- ggplot(gm, aes(lgdp, lifeExp)) +
   geom_line(data = fits_g, aes(y = fit, colour = method), linewidth = 1.2) +
   scale_colour_manual(values = cols_g, name = NULL) +
   guides(colour = guide_legend(ncol = 1)) +
-  labs(x = NULL, y = "life expectancy") +
-  theme(legend.position = "inside", legend.position.inside = c(0.01, 0.99), legend.justification = c(0, 1),
+  labs(x = "log10 GDP per capita, 2007", y = "life expectancy") +
+  theme(legend.position = "inside", legend.position.inside = c(0.99, 0.01), legend.justification = c(1, 0),
         legend.text = element_text(size = 13), legend.background = element_rect(fill = "white", colour = NA))
 p10b <- ggplot(wts, aes(lgdp, w)) +
   geom_hline(yintercept = 0, colour = "grey50") +
   geom_segment(aes(xend = lgdp, y = 0, yend = w, colour = colour), linewidth = 0.8) +
-  facet_wrap(~ method, nrow = 1) +
+  facet_wrap(~ method, ncol = 1) +
   scale_colour_manual(values = c(cols_g, negative = m_orange), guide = "none") +
-  labs(x = "log10 GDP per capita, 2007", y = "weight at 3.5") +
-  theme(strip.text = element_text(hjust = 0, size = 15), axis.text = element_text(size = 12))
-p10a / p10b + plot_layout(heights = c(1.5, 1))
+  labs(x = "log10 GDP per capita", y = "weight at 3.5") +
+  theme(strip.text = element_text(hjust = 0, size = 14), axis.text = element_text(size = 11))
+p10a + p10b + plot_layout(widths = c(1.5, 1))
 ```
 
 Weighted sums of the outcomes, weights summing to one; kernel ridge's can be negative (orange). The bandwidth plays the part of $k$
@@ -988,16 +977,12 @@ No free lunch theorem: choosing a method is an assumption about the world
 ## Specialized optimization {minutes="2"}
 
 ::: {.notes}
-Legacy slide; sigma_l are activation functions (week 5's g^-1), not a noise level. Backpropagation: one line added; each layer reuses the derivatives of the layer above, so all of them cost a small multiple of one evaluation. Retrieval, said: stochastic gradient descent, a minibatch gradient unbiased for the training loss's gradient. nnet uses a quasi-Newton method on all the weights; large networks use SGD.
+Legacy slide, in this part's notation (it had activations sigma_l and weights beta^(l)). Backpropagation: one line added; each layer reuses the derivatives of the layer above, so all of them cost a small multiple of one evaluation. Retrieval, said: stochastic gradient descent, a minibatch gradient unbiased for the training loss's gradient. nnet uses a quasi-Newton method on all the weights; large networks use SGD.
 :::
 
 After network architecture is fixed, how do we train the network / estimate the weights and biases?
 
-To use gradient descent, need to compute gradient of
-$$
-\sigma_L (\cdots \sigma_2(\beta^{(2)}_0 + \sigma_1(\beta^{(1)}_0 + \mathbf X \beta^{(1)}) \beta^{(2)}) \cdots )
-$$
-with respect to all the $\beta$'s ($\sigma_l$: activation functions, the logistic $g^{-1}$ in our networks)
+To use gradient descent, need to compute gradient of the training loss $\sum_i (y_i - f(x_i))^2$, with $f(x) = \beta_0 + \sum_{k=1}^M \beta_k\, g^{-1}(w_{k0} + w_k^T x)$, with respect to all the weights, $\beta_k$, $w_{k0}$ and $w_k$ (in a deeper network, every layer's)
 
 . . .
 
@@ -1017,12 +1002,12 @@ Weights for two layers: M1(p + 1) + M2(M1 + 1) + (M2 + 1).
 
 ```{r}
 #| label: net-deep
-#| fig-width: 8
-#| fig-height: 2.6
+#| fig-width: 9
+#| fig-height: 3
 #| fig-align: center
 net_picture(list(c("x[1]", "x[2]", "...", "x[p]"), c("h[1]^{(1)}", "h[2]^{(1)}", "h[M[1]]^{(1)}"),
                  c("h[1]^{(2)}", "h[2]^{(2)}", "h[M[2]]^{(2)}"), "f(x)"),
-            heads = c("inputs", "layer 1", "layer 2", "output"))
+            heads = c("inputs", "layer 1", "layer 2", "output"), node_size = 21, lab_size = 4.6)
 ```
 
 Each layer's units are features of the layer below: $f = f_L \circ \cdots \circ f_1$, all fitted to $y$
@@ -1048,28 +1033,6 @@ Compare to e.g. regularized kernel regression: choose kernel, regularizer, bandw
 
 *Modeling side of the DL revolution*
 
-## Universal approximation {minutes="1"}
-
-::: {.notes}
-The picture: best of ten nnet fits to 200 points on the curve, no noise; the curve dashed black, drawn on top. The formal statement is in the note.
-:::
-
-With enough units, one hidden layer can approximate any continuous function on a closed, bounded set, such as $[0, 1]^p$, as closely as we like (Cybenko 1989)
-
-```{r}
-#| label: approx
-#| fig-width: 11
-#| fig-height: 2.9
-#| fig-align: center
-ggplot(approx_fits, aes(x, f)) +
-  geom_line(aes(colour = M), linewidth = 1.6) +
-  geom_line(data = tibble(x = xt, f = yt), colour = "black", linetype = "dashed", linewidth = 1) +
-  scale_colour_viridis_d(end = 0.85, name = NULL) +
-  labs(x = "x", y = NULL)
-```
-
-The result says that such weights exist. It says nothing about how many rows are needed to find them, or whether a fit will
-
 ## Benefits of deepness {.inverse}
 
 ::: {.notes}
@@ -1079,20 +1042,6 @@ Skip if behind. Legacy slide, text only.
 [Some functions](https://arxiv.org/abs/1509.08101) require exponentially many parameters to represent with a 2-layer network, but grow polynomially if depth of network increases
 
 [Expressivity](https://arxiv.org/abs/1606.05336) depends more strongly on depth
-
-## Specialized regularization {.inverse}
-
-::: {.notes}
-Compress: dropout trains random subnetworks and averages them, like bagging.
-:::
-
-- **Dropout** is like bagging
-
-- During training: randomly drop units, iteration of gradient descent uses subnetwork
-
-- During testing: use full network
-
-Averaging over many models represented by all possible subnetworks
 
 ## Questions/mathematical lessons {.inverse}
 
@@ -1116,7 +1065,7 @@ Double descent: past the interpolation threshold, the minimum-norm interpolant's
 
 ::: {.notes}
 Compress: an analogy; universal approximation says a wide enough network can approximate any continuous function, and nothing about how much data or which fit.
-Legacy slide; its universal approximation line ("first shown in 1989 for softmax activation") dropped: the result is on "Universal approximation", for sigmoid activations as in Cybenko (1989).
+Legacy slide; its universal approximation line ("first shown in 1989 for softmax activation") dropped; the reading note states the result (Cybenko 1989).
 :::
 
 Early work ([1943](https://en.wikipedia.org/wiki/Walter_Pitts)) motivated by analogy to neurons, "activation" of a neuron cell's action potential which sends an electric signal to connected neurons
@@ -1289,7 +1238,6 @@ Skip if behind: the works named on the slides, in full.
 ::: {style="font-size: 0.62em"}
 - CausalML: Chernozhukov, V., Hansen, C., Kallus, N., Spindler, M. and Syrgkanis, V. (2024). *Applied Causal Inference Powered by ML and AI*. [causalml-book.org](https://causalml-book.org/); [arXiv:2403.02467](https://doi.org/10.48550/arXiv.2403.02467). Chapter 4, section 4.2, and chapter 9, version 0.1.2 (3 May 2026) of the chapters
 - Chernozhukov, V., Chetverikov, D., Demirer, M., Duflo, E., Hansen, C., Newey, W. and Robins, J. (2018). Double/debiased machine learning for treatment and structural parameters. *The Econometrics Journal* 21(1), C1--C68. [doi:10.1111/ectj.12097](https://doi.org/10.1111/ectj.12097)
-- Cybenko, G. (1989). Approximation by superpositions of a sigmoidal function. *Mathematics of Control, Signals and Systems* 2(4), 303--314. [doi:10.1007/BF02551274](https://doi.org/10.1007/BF02551274)
 - Jacot, A., Gabriel, F. and Hongler, C. (2018). Neural tangent kernel: convergence and generalization in neural networks. *Advances in Neural Information Processing Systems* 31, 8571--8580. [proceedings.neurips.cc](https://proceedings.neurips.cc/paper/2018/hash/5a4be1fa34e62bb8a6ec6b91d2462f5a-Abstract.html)
 - Rahimi, A. and Recht, B. (2007). Random features for large-scale kernel machines. *Advances in Neural Information Processing Systems* 20, 1177--1184. [papers.nips.cc/paper/3182](https://papers.nips.cc/paper/3182-random-features-for-large-scale-kernel-machines)
 - Tao, T. (2007). Learn the limitations of your tools. *What's new* (blog), career advice. [terrytao.wordpress.com/career-advice/learn-the-limitations-of-your-tools](https://terrytao.wordpress.com/career-advice/learn-the-limitations-of-your-tools/)

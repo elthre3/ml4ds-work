@@ -571,9 +571,7 @@ c^T\mathbf K c = \sum_{i, i'} c_i c_{i'} K(x_i, x_{i'}) \ge 0
 <section id="specialized-optimization" class="slide level2" data-minutes="2">
 <h2>Specialized optimization</h2>
 <p>After network architecture is fixed, how do we train the network / estimate the weights and biases?</p>
-<p>To use gradient descent, need to compute gradient of <span class="math display">\[
-\sigma_L (\cdots \sigma_2(\beta^{(2)}_0 + \sigma_1(\beta^{(1)}_0 + \mathbf X \beta^{(1)}) \beta^{(2)}) \cdots )
-\]</span> with respect to all the <span class="math inline">\(\beta\)</span>’s (<span class="math inline">\(\sigma_l\)</span>: activation functions, the logistic <span class="math inline">\(g^{-1}\)</span> in our networks)</p>
+<p>To use gradient descent, need to compute gradient of the training loss <span class="math inline">\(\sum_i (y_i - f(x_i))^2\)</span>, with <span class="math inline">\(f(x) = \beta_0 + \sum_{k=1}^M \beta_k\, g^{-1}(w_{k0} + w_k^T x)\)</span>, with respect to all the weights, <span class="math inline">\(\beta_k\)</span>, <span class="math inline">\(w_{k0}\)</span> and <span class="math inline">\(w_k\)</span> (in a deeper network, every layer’s)</p>
 <div class="fragment">
 <p>Chain rule, automatic differentiation, <a href="https://en.wikipedia.org/wiki/Backpropagation">efficient implementations</a>, handling <a href="https://mlstory.org/deep.html#vanishing-gradients">numerical issues</a>, etc</p>
 <p><strong>Backpropagation</strong>: the chain rule, run from the output backward</p>
@@ -587,7 +585,7 @@ c^T\mathbf K c = \sum_{i, i'} c_i c_{i'} K(x_i, x_{i'}) \ge 0
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
-<p><img data-src="11-1-representations_files/figure-revealjs/net-deep-1.png" class="quarto-figure quarto-figure-center" width="1200"></p>
+<p><img data-src="11-1-representations_files/figure-revealjs/net-deep-1.png" class="quarto-figure quarto-figure-center" width="1350"></p>
 </figure>
 </div>
 </div>
@@ -609,33 +607,10 @@ c^T\mathbf K c = \sum_{i, i'} c_i c_{i'} K(x_i, x_{i'}) \ge 0
 <p><em>Modeling side of the DL revolution</em></p>
 </div>
 </section>
-<section id="universal-approximation" class="slide level2" data-minutes="1">
-<h2>Universal approximation</h2>
-<p>With enough units, one hidden layer can approximate any continuous function on a closed, bounded set, such as <span class="math inline">\([0, 1]^p\)</span>, as closely as we like (Cybenko 1989)</p>
-<div class="cell" data-layout-align="center">
-<div class="cell-output-display">
-<div class="quarto-figure quarto-figure-center">
-<figure>
-<p><img data-src="11-1-representations_files/figure-revealjs/approx-1.png" class="quarto-figure quarto-figure-center" width="1650"></p>
-</figure>
-</div>
-</div>
-</div>
-<p>The result says that such weights exist. It says nothing about how many rows are needed to find them, or whether a fit will</p>
-</section>
 <section id="benefits-of-deepness" class="slide level2 inverse">
 <h2>Benefits of deepness</h2>
 <p><a href="https://arxiv.org/abs/1509.08101">Some functions</a> require exponentially many parameters to represent with a 2-layer network, but grow polynomially if depth of network increases</p>
 <p><a href="https://arxiv.org/abs/1606.05336">Expressivity</a> depends more strongly on depth</p>
-</section>
-<section id="specialized-regularization" class="slide level2 inverse">
-<h2>Specialized regularization</h2>
-<ul>
-<li><p><strong>Dropout</strong> is like bagging</p></li>
-<li><p>During training: randomly drop units, iteration of gradient descent uses subnetwork</p></li>
-<li><p>During testing: use full network</p></li>
-</ul>
-<p>Averaging over many models represented by all possible subnetworks</p>
 </section>
 <section id="questionsmathematical-lessons" class="slide level2 inverse">
 <h2>Questions/mathematical lessons</h2>
@@ -737,7 +712,6 @@ c^T\mathbf K c = \sum_{i, i'} c_i c_{i'} K(x_i, x_{i'}) \ge 0
 <ul>
 <li>CausalML: Chernozhukov, V., Hansen, C., Kallus, N., Spindler, M. and Syrgkanis, V. (2024). <em>Applied Causal Inference Powered by ML and AI</em>. <a href="https://causalml-book.org/">causalml-book.org</a>; <a href="https://doi.org/10.48550/arXiv.2403.02467">arXiv:2403.02467</a>. Chapter 4, section 4.2, and chapter 9, version 0.1.2 (3 May 2026) of the chapters</li>
 <li>Chernozhukov, V., Chetverikov, D., Demirer, M., Duflo, E., Hansen, C., Newey, W. and Robins, J. (2018). Double/debiased machine learning for treatment and structural parameters. <em>The Econometrics Journal</em> 21(1), C1–C68. <a href="https://doi.org/10.1111/ectj.12097">doi:10.1111/ectj.12097</a></li>
-<li>Cybenko, G. (1989). Approximation by superpositions of a sigmoidal function. <em>Mathematics of Control, Signals and Systems</em> 2(4), 303–314. <a href="https://doi.org/10.1007/BF02551274">doi:10.1007/BF02551274</a></li>
 <li>Jacot, A., Gabriel, F. and Hongler, C. (2018). Neural tangent kernel: convergence and generalization in neural networks. <em>Advances in Neural Information Processing Systems</em> 31, 8571–8580. <a href="https://proceedings.neurips.cc/paper/2018/hash/5a4be1fa34e62bb8a6ec6b91d2462f5a-Abstract.html">proceedings.neurips.cc</a></li>
 <li>Rahimi, A. and Recht, B. (2007). Random features for large-scale kernel machines. <em>Advances in Neural Information Processing Systems</em> 20, 1177–1184. <a href="https://papers.nips.cc/paper/3182-random-features-for-large-scale-kernel-machines">papers.nips.cc/paper/3182</a></li>
 <li>Tao, T. (2007). Learn the limitations of your tools. <em>What’s new</em> (blog), career advice. <a href="https://terrytao.wordpress.com/career-advice/learn-the-limitations-of-your-tools/">terrytao.wordpress.com/career-advice/learn-the-limitations-of-your-tools</a></li>
