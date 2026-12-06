@@ -1,0 +1,758 @@
+---
+title: "Week 11 seminar (complete)"
+author: "Joshua Loftus"
+format:
+  html:
+    toc: true
+    embed-resources: false
+execute:
+  echo: true
+  warning: false
+  message: false
+  error: false
+---
+
+<!-- Teacher version. Nothing in this file is addressed to the teacher except this
+comment. Boxes: blue "Hint 1, 2, ..." and green "Reveal solution/answer", all
+collapsed; click to open. Hints are revealed in order, after the room has had a few
+minutes, the answer last. Hints and answers carrying the class .answer are removed
+from the student file notebook11.qmd by _build_env/make_incomplete.py; hints without
+it (the pre-seminar exercises) stay in the student file, behind a warning not to open
+them early. Do not edit the student file by hand.
+
+The teacher shows the instructor notebook, notebook11_instructor, which the build
+makes from this file: the same questions, hints and solution code, with each full
+answer (class .full) replaced by its short twin (class .brief, hidden here), and
+without the parts between the "not in the instructor notebook" comments. Edit a full
+answer and its short twin together. The notebook with solutions, for students the
+week after, is this file without the short twins.
+
+How this seminar runs: students do exercises 1 to 3 at home. In the room: problems 1
+and 2 (about 18 minutes), then coding parts 1 to 3 (about 37). Part 3 is the
+complication the lecture deferred: it is not optional. The teacher note has the
+minutes and the cut order. Everything headed "Optional, can be done at home" is
+outside the seminar. One seed, set where coding part 2 draws its data set: every
+student who runs the chunks in order sees the numbers in the teacher note; a forest
+re-run on its own gives slightly different numbers. -->
+
+```{r}
+#| label: setup
+library(tidyverse)      # should've already install.packages("tidyverse")
+library(gapminder)      # might need to install.packages("gapminder")
+library(randomForest)   # might need to install.packages("randomForest")
+library(patchwork)      # two plots side by side
+theme_set(theme_minimal())
+rmse <- function(r) sqrt(mean(r^2))
+f2 <- function(v) sprintf("%.2f", v)
+f3 <- function(v) sprintf("%.3f", v)
+```
+
+## Before the seminar
+
+<!-- At home, before the seminar. -->
+
+Exercises 1 and 2 prove two claims from the lecture and its reading note: do them with the slides and the note closed. Exercise 3 is about kernels and features. Do all three on paper before the seminar.
+
+::: {.callout-warning title="Hints"}
+Each exercise has hints, collapsed below it. Do not open a hint unless you have been stuck for at least a few minutes, and open them in order. Solutions are shown in the seminar if you ask.
+:::
+
+**Exercise 1 (ridge, computed two ways).** $\mathbf X$ is $n \times p$, the vector $\mathbf y$ and the columns of $\mathbf X$ are centered, and $\lambda > 0$.
+
+(a) Show that $\mathbf X^T(\mathbf X\mathbf X^T + \lambda\mathbf I_n) = (\mathbf X^T\mathbf X + \lambda\mathbf I_p)\mathbf X^T$.
+
+(b) Show that $\mathbf X\mathbf X^T + \lambda\mathbf I_n$ and $\mathbf X^T\mathbf X + \lambda\mathbf I_p$ are invertible.
+
+(c) Deduce that $(\mathbf X^T\mathbf X + \lambda\mathbf I_p)^{-1}\mathbf X^T\mathbf y = \mathbf X^T(\mathbf X\mathbf X^T + \lambda\mathbf I_n)^{-1}\mathbf y$.
+
+(d) Write the prediction at a new input $x$ (centered at the training means) using the second form. Where do the inputs enter?
+
+(e) Now set $\lambda = 0$ and suppose $p > n$. Does either form still make sense?
+
+::: {.callout-note collapse="true" title="Hint 1"}
+(b) A square matrix $\mathbf A$ is invertible if $\mathbf A v = 0$ forces $v = 0$. If $\mathbf A v = 0$, what is $v^T\mathbf A v$?
+:::
+
+::: {.callout-note collapse="true" title="Hint 2"}
+(b) $v^T\mathbf X^T\mathbf X v = \|\mathbf X v\|^2$. (c) Which inverse goes on the left of (a), and which on the right?
+:::
+
+::: {.content-hidden .answer .brief title="Reveal solution"}
+(a) Both sides equal $\mathbf X^T\mathbf X\mathbf X^T + \lambda\mathbf X^T$.
+
+(b) If $(\mathbf X^T\mathbf X + \lambda\mathbf I)v = 0$ then $0 = v^T(\mathbf X^T\mathbf X + \lambda\mathbf I)v = \|\mathbf X v\|^2 + \lambda\|v\|^2$, so $v = 0$. The same with $\mathbf X^T$ in place of $\mathbf X$.
+
+(c) Multiply (a) on the left by $(\mathbf X^T\mathbf X + \lambda\mathbf I_p)^{-1}$ and on the right by $(\mathbf X\mathbf X^T + \lambda\mathbf I_n)^{-1}$, then apply to $\mathbf y$.
+
+(d) $\bar y + x^T\hat\beta_\lambda = \bar y + (\mathbf X x)^T(\mathbf X\mathbf X^T + \lambda\mathbf I_n)^{-1}\mathbf y$: only through $x_i^Tx_{i'}$ and $x_i^Tx$.
+
+(e) Neither: $\mathbf X^T\mathbf X$ has rank at most $n < p$, and $\mathbf X\mathbf X^T\mathbf 1 = 0$ because the columns are centered. Without centering, the second form interpolates the training rows.
+:::
+
+::: {.callout-tip .answer .full collapse="true" title="Reveal solution"}
+(a) Multiply out: $\mathbf X^T(\mathbf X\mathbf X^T + \lambda\mathbf I_n) = \mathbf X^T\mathbf X\mathbf X^T + \lambda\mathbf X^T = (\mathbf X^T\mathbf X + \lambda\mathbf I_p)\mathbf X^T$.
+
+(b) Let $\mathbf A = \mathbf X^T\mathbf X + \lambda\mathbf I_p$, a square matrix. If $\mathbf A v = 0$, then
+$$
+0 = v^T\mathbf A v = v^T\mathbf X^T\mathbf X v + \lambda v^Tv = \|\mathbf X v\|^2 + \lambda\|v\|^2 \ge \lambda\|v\|^2,
+$$
+so $v = 0$, since $\lambda > 0$. A square matrix whose only null vector is 0 is invertible. The same argument with $\mathbf X^T$ in place of $\mathbf X$ (so $\|\mathbf X^Tv\|^2$) shows that $\mathbf X\mathbf X^T + \lambda\mathbf I_n$ is invertible. (Equivalently: both are positive semi-definite matrices plus $\lambda\mathbf I$, so every eigenvalue is at least $\lambda$.)
+
+(c) Multiply both sides of (a) on the left by $(\mathbf X^T\mathbf X + \lambda\mathbf I_p)^{-1}$ and on the right by $(\mathbf X\mathbf X^T + \lambda\mathbf I_n)^{-1}$:
+$$
+(\mathbf X^T\mathbf X + \lambda\mathbf I_p)^{-1}\mathbf X^T = \mathbf X^T(\mathbf X\mathbf X^T + \lambda\mathbf I_n)^{-1},
+$$
+and apply both sides to $\mathbf y$. The left side is the ridge estimate $\hat\beta_\lambda$ as usually written, which solves a $p \times p$ system; the right side solves an $n \times n$ one.
+
+(d) With $x$ centered at the training means, the prediction is
+$$
+\bar y + x^T\hat\beta_\lambda = \bar y + x^T\mathbf X^T(\mathbf X\mathbf X^T + \lambda\mathbf I_n)^{-1}\mathbf y = \bar y + (\mathbf X x)^T(\mathbf X\mathbf X^T + \lambda\mathbf I_n)^{-1}\mathbf y.
+$$
+The inputs enter only through inner products: $x_i^Tx_{i'}$, the entries of $\mathbf X\mathbf X^T$, and $x_i^Tx$, the entries of $\mathbf X x$. Replacing each inner product by a kernel gives kernel ridge.
+
+(e) Neither form makes sense as written. $\mathbf X^T\mathbf X$ is $p \times p$ with rank at most $n < p$, so it is not invertible. $\mathbf X\mathbf X^T$ is $n \times n$, but with centered columns $\mathbf X^T\mathbf 1 = 0$, so $\mathbf X\mathbf X^T\mathbf 1 = 0$ and it is not invertible either. Without centering, and with rows in general position, $\mathbf X\mathbf X^T$ is invertible and $\hat\beta = \mathbf X^T(\mathbf X\mathbf X^T)^{-1}\mathbf y$ satisfies $\mathbf X\hat\beta = \mathbf y$: it fits every training row exactly. It is the minimum-norm interpolant, the limit of ridge as $\lambda \to 0$.
+
+Common errors: "cancelling" $\mathbf X^T$ in (a), which is not square; assuming $\mathbf X^T\mathbf X$ is invertible in (b); in (e), missing that centering makes $\mathbf X\mathbf X^T$ singular.
+:::
+
+**Exercise 2 (the learners' errors in residual on residual).** In the partially linear model
+$$
+Y = \theta T + g(X) + \varepsilon_Y, \quad \mathbb E[\varepsilon_Y \mid T, X] = 0, \qquad T = m(X) + \varepsilon_T, \quad \mathbb E[\varepsilon_T \mid X] = 0,
+$$
+write $\ell(X) = \mathbb E[Y \mid X]$. Learners $\hat\ell$ and $\hat m$ were fitted on other rows, so on the row we score they are fixed functions of $X$, with errors $a = \hat\ell - \ell$ and $b = \hat m - m$. The score of one row at the true $\theta$ is
+$$
+\psi = \big(T - \hat m(X)\big)\big(Y - \hat\ell(X) - \theta\,(T - \hat m(X))\big),
+$$
+and $\hat\theta$ sets the sum of these over the rows to zero.
+
+(a) Suppose $a = b = 0$. Show that $Y - \ell(X) = \theta\,(T - m(X)) + \varepsilon_Y$ and that $\mathbb E[\psi] = 0$. Which assumption did you use?
+
+(b) In general, write $T - \hat m(X)$ and $Y - \hat\ell(X) - \theta\,(T - \hat m(X))$ in terms of $\varepsilon_T$, $\varepsilon_Y$, $a$, and $b$.
+
+(c) Show that $\mathbb E[\psi] = \mathbb E[ab] - \theta\,\mathbb E[b^2]$. For each term that vanishes, name the assumption it uses, and say where "fitted on other rows" was needed.
+
+(d) Two special cases. If $\hat m = m$ exactly, is $\hat\theta$ biased, whatever $\hat\ell$ is (even $\hat\ell = 0$)? If $\hat\ell = \ell$ exactly and $\hat m$ is off, what does the slope of $Y - \ell(X)$ on $T - \hat m(X)$ tend to? Which learner's error can bias the estimate on its own?
+
+(e) If both learners' errors are halved, what happens to $\mathbb E[\psi]$?
+
+::: {.callout-note collapse="true" title="Hint 1"}
+(a), (c) The tower property: $\mathbb E[\varepsilon_T\,h(X)] = \mathbb E\big[h(X)\,\mathbb E[\varepsilon_T \mid X]\big]$ for any function $h$, and similarly for $\varepsilon_Y$ given $T$ and $X$.
+:::
+
+::: {.callout-note collapse="true" title="Hint 2"}
+(c) Expand the product from (b). There are six terms; four of them contain a noise.
+:::
+
+::: {.content-hidden .answer .brief title="Reveal solution"}
+(a) $Y - \ell(X) = \theta T + g + \varepsilon_Y - \theta m - g = \theta(T - m) + \varepsilon_Y$; $\mathbb E[\psi] = \mathbb E[\varepsilon_T\varepsilon_Y] = 0$ by $\mathbb E[\varepsilon_Y \mid T, X] = 0$.
+
+(b) $T - \hat m = \varepsilon_T - b$; $Y - \hat\ell - \theta(T - \hat m) = \varepsilon_Y - a + \theta b$.
+
+(c) $\psi = \varepsilon_T\varepsilon_Y - \varepsilon_T a + \theta\varepsilon_T b - b\varepsilon_Y + ab - \theta b^2$. The four noise terms vanish by the two assumptions, because $a$ and $b$ are fixed functions of $X$: that is where fitting on other rows is used.
+
+(d) $b = 0$: $\mathbb E[\psi] = 0$, no bias. $a = 0$: the slope tends to $\theta\,\mathbb E[\varepsilon_T^2]/(\mathbb E[\varepsilon_T^2] + \mathbb E[b^2])$. The treatment's learner's error can bias it on its own.
+
+(e) It is divided by 4.
+:::
+
+::: {.callout-tip .answer .full collapse="true" title="Reveal solution"}
+(a) Since $\ell(X) = \mathbb E[\theta T + g(X) + \varepsilon_Y \mid X] = \theta m(X) + g(X)$ (the noises have mean zero given $X$),
+$$
+Y - \ell(X) = \theta T + g(X) + \varepsilon_Y - \theta m(X) - g(X) = \theta\,(T - m(X)) + \varepsilon_Y.
+$$
+With $a = b = 0$ the score is $\psi = \varepsilon_T\,\varepsilon_Y$, and $\mathbb E[\varepsilon_T\varepsilon_Y] = \mathbb E\big[\varepsilon_T\,\mathbb E[\varepsilon_Y \mid T, X]\big] = 0$, because $\varepsilon_T = T - m(X)$ is a function of $T$ and $X$. So the regression through the origin of one residual on the other estimates $\theta$.
+
+(b) $T - \hat m(X) = T - m(X) - b = \varepsilon_T - b$. From (a), $Y - \hat\ell(X) = \theta\varepsilon_T + \varepsilon_Y - a$, so
+$$
+Y - \hat\ell(X) - \theta\,(T - \hat m(X)) = \theta\varepsilon_T + \varepsilon_Y - a - \theta(\varepsilon_T - b) = \varepsilon_Y - a + \theta b.
+$$
+
+(c) $\psi = (\varepsilon_T - b)(\varepsilon_Y - a + \theta b) = \varepsilon_T\varepsilon_Y - \varepsilon_T a + \theta\,\varepsilon_T b - b\,\varepsilon_Y + ab - \theta b^2$. Taking expectations over a new row, with the fitted learners held fixed:
+
+- $\mathbb E[\varepsilon_T\varepsilon_Y] = 0$, by $\mathbb E[\varepsilon_Y \mid T, X] = 0$, as in (a);
+- $\mathbb E[\varepsilon_T\,a(X)] = \mathbb E\big[a(X)\,\mathbb E[\varepsilon_T \mid X]\big] = 0$, by $\mathbb E[\varepsilon_T \mid X] = 0$; the same for $\mathbb E[\varepsilon_T\,b(X)]$;
+- $\mathbb E[b(X)\,\varepsilon_Y] = \mathbb E\big[b(X)\,\mathbb E[\varepsilon_Y \mid T, X]\big] = 0$.
+
+So $\mathbb E[\psi] = \mathbb E[ab] - \theta\,\mathbb E[b^2]$. Each vanishing term needs $a$ and $b$ to be functions of $X$ alone, fixed before the row is seen. A learner fitted on the same rows depends on each row's own noise, so $a(X_i)$ and $b(X_i)$ would be correlated with $\varepsilon_{T,i}$ and $\varepsilon_{Y,i}$, and those four terms need not vanish: cross-fitting is what makes them zero.
+
+(d) If $\hat m = m$, then $b = 0$ and $\mathbb E[\psi] = 0$ whatever $a$ is: no bias, even with $\hat\ell = 0$, though a poor $\hat\ell$ leaves more noise in the outcome's residual and widens the interval. If $\hat\ell = \ell$ and $\hat m$ is off, the outcome's residual is $\theta\varepsilon_T + \varepsilon_Y$ and the treatment's is $\varepsilon_T - b$, so the slope tends to
+$$
+\frac{\mathbb E[(\varepsilon_T - b)(\theta\varepsilon_T + \varepsilon_Y)]}{\mathbb E[(\varepsilon_T - b)^2]} = \frac{\theta\,\mathbb E[\varepsilon_T^2]}{\mathbb E[\varepsilon_T^2] + \mathbb E[b^2]},
+$$
+using $\mathbb E[\varepsilon_T b] = 0$ and $\mathbb E[b\,\varepsilon_Y] = 0$. The treatment's learner's error biases the estimate toward 0 on its own, through $-\theta\,\mathbb E[b^2]$; the outcome's learner's error enters only multiplied by $b$. (Checked by simulation on $10^6$ rows: with $\mathbb E[\varepsilon_T^2] = 1$, an error with $\mathbb E[b^2] = 0.125$ gives 0.890 against $1/1.125 = 0.889$.)
+
+(e) $\mathbb E[ab] - \theta\,\mathbb E[b^2]$ is a sum of products of two errors, so halving both divides it by 4. This is why learners that are good, though slower than $n^{-1/2}$, can give an estimate whose bias is small compared with its standard error.
+
+Common errors: dropping $-\theta\,\mathbb E[b^2]$ and saying that only "the product of the two errors" enters; forgetting that $a$ and $b$ are functions of $X$, which is what the tower property needs.
+:::
+
+**Exercise 3 (kernels and features).** A **kernel** $K(x, x')$ is symmetric and positive semi-definite: for every $n$, every inputs $x_1, \ldots, x_n$ and every $c \in \mathbb R^n$, $\sum_{i, i'} c_i c_{i'} K(x_i, x_{i'}) \ge 0$.
+
+(a) Show that for any feature map $\varphi$, $K(x, x') = \langle \varphi(x), \varphi(x')\rangle$ is a kernel.
+
+(b) For one input ($p = 1$), find $\varphi$ with $(1 + xx')^2 = \langle \varphi(x), \varphi(x')\rangle$. How many features does $(1 + xx')^d$ need when $p = 1$?
+
+(c) Is $K(x, x') = (x - x')^2$ a kernel?
+
+(d) A network has hidden units $h_1, \ldots, h_M$ whose weights are drawn at random and frozen, and output $\beta_0 + \sum_k \beta_k h_k(x)$. The output weights, $\beta_0$ included, are fitted by ridge regression on $y$, which is not centered. Ridge predictions use the features only through their inner products. What kernel does this network use?
+
+::: {.callout-note collapse="true" title="Hint 1"}
+(a) Write $\sum_{i, i'} c_i c_{i'}\langle \varphi(x_i), \varphi(x_{i'})\rangle$ as the squared length of one vector.
+:::
+
+::: {.callout-note collapse="true" title="Hint 2"}
+(c) Try two different inputs and a $c$ with one positive and one negative entry.
+:::
+
+::: {.content-hidden .answer .brief title="Reveal solution"}
+(a) Symmetric because inner products are; $\sum_{i, i'} c_i c_{i'}\langle\varphi(x_i), \varphi(x_{i'})\rangle = \|\sum_i c_i\varphi(x_i)\|^2 \ge 0$.
+
+(b) $\varphi(x) = (1, \sqrt 2\,x, x^2)$; $d + 1$ features: $\varphi_j(x) = \sqrt{\binom{d}{j}}\,x^j$, $j = 0, \ldots, d$.
+
+(c) No: with $x_1 \ne x_2$ and $c = (1, -1)$ the sum is $-2(x_1 - x_2)^2 < 0$.
+
+(d) The features are $(1, h_1(x), \ldots, h_M(x))$, so $K(x, x') = 1 + \sum_k h_k(x)\,h_k(x')$.
+:::
+
+::: {.callout-tip .answer .full collapse="true" title="Reveal solution"}
+(a) $K(x, x') = \langle\varphi(x), \varphi(x')\rangle = \langle\varphi(x'), \varphi(x)\rangle = K(x', x)$, so $K$ is symmetric. For any $n$, inputs $x_1, \ldots, x_n$ and $c \in \mathbb R^n$, bilinearity of the inner product gives
+$$
+\sum_{i, i'} c_i c_{i'}\,\langle\varphi(x_i), \varphi(x_{i'})\rangle = \Big\langle \sum_i c_i\varphi(x_i), \sum_{i'} c_{i'}\varphi(x_{i'})\Big\rangle = \Big\|\sum_i c_i\varphi(x_i)\Big\|^2 \ge 0.
+$$
+
+(b) $(1 + xx')^2 = 1 + 2xx' + x^2x'^2 = \langle (1, \sqrt2\,x, x^2), (1, \sqrt2\,x', x'^2)\rangle$, so $\varphi(x) = (1, \sqrt 2\,x, x^2)$; the $\sqrt 2$ is needed. By the binomial theorem, $(1 + xx')^d = \sum_{j=0}^d \binom{d}{j}x^jx'^j$, so $\varphi_j(x) = \sqrt{\binom{d}{j}}\,x^j$ for $j = 0, \ldots, d$: $d + 1$ features. With $p$ inputs the count is $\binom{p + d}{d}$, which grows fast; the kernel costs one inner product and one power whatever $d$ is.
+
+(c) No. It is symmetric, but take $x_1 \ne x_2$ and $c = (1, -1)$: the matrix is $\begin{pmatrix} 0 & (x_1 - x_2)^2 \\ (x_1 - x_2)^2 & 0\end{pmatrix}$, and $c^T\mathbf K c = -2(x_1 - x_2)^2 < 0$. A squared distance measures how different two inputs are; a kernel measures how similar.
+
+(d) Ridge regression of $y$ on the features $(1, h_1(x), \ldots, h_M(x))$, every coefficient penalized. Its predictions depend on the features only through inner products, which for two inputs are
+$$
+K(x, x') = 1\cdot 1 + \sum_{k=1}^M h_k(x)\,h_k(x') = 1 + \sum_{k=1}^M h_k(x)\,h_k(x').
+$$
+So the frozen network is kernel ridge with this kernel, without centering $y$ (the 1 is the penalized intercept). Since the hidden weights are random, so is the kernel: these are random features.
+
+Common errors: in (b), $\varphi(x) = (1, x, x^2)$, whose inner product is $1 + xx' + x^2x'^2$; in (d), leaving out the 1.
+:::
+
+## Problems
+
+<!-- In the room, about 18 minutes. Minutes for each problem are in its own comment. Hints are revealed in order after a few minutes, the answer last. Each answer is written to stand alone. -->
+
+**Problem 1 (fitted on the same rows).** <!-- About 10 min. --> Take the partially linear model with its two assumptions,
+$$
+Y = \theta T + g(X) + \varepsilon_Y, \quad \mathbb E[\varepsilon_Y \mid T, X] = 0, \qquad T = m(X) + \varepsilon_T, \quad \mathbb E[\varepsilon_T \mid X] = 0,
+$$
+with rows drawn independently. Write $\ell(X) = \mathbb E[Y \mid X]$, $u = Y - \ell(X) = \theta\varepsilon_T + \varepsilon_Y$, and $\sigma^2 = \mathbb E[\varepsilon_T^2]$. Suppose $m$ is known, so the treatment's residual is $\varepsilon_T$ itself. The outcome's learner, fitted to all the rows, predicts row $i$ by the average of $Y$ over the $k$ rows nearest to row $i$ in $X$, row $i$ itself included. Assume there are enough rows that these $k$ neighbors have essentially the same $\ell(X)$ as row $i$.
+
+(a) Take $k = 1$. What is every residual $Y_i - \hat\ell(X_i)$, and what is $\hat\theta$, the slope through the origin of the outcome's residual on the treatment's? What if the treatment's learner were also the 1-nearest neighbor fitted to all the rows?
+
+(b) For a general $k$, write $Y_i - \hat\ell(X_i)$ in terms of $u_i$ and the $u_j$ of row $i$'s other neighbors. What does $\hat\theta$ tend to as the number of rows grows?
+
+(c) Now the treatment's learner is also the average of $T$ over the same $k$ nearest rows, fitted to all the rows. What does $\hat\theta$ tend to?
+
+(d) A student removes cross-fitting from a pipeline, sees the estimate barely move, and concludes that fitting the learners on the same rows is harmless. What do (b) and (c) say about that conclusion?
+
+::: {.callout-note .answer collapse="true" title="Hint 1"}
+Row $i$ is one of its own $k$ neighbors, with weight $1/k$ in the average. So $\hat\ell(X_i) \approx \ell(X_i) + \frac1k\sum_{j \in N(i)} u_j$, where $N(i)$ is the set of $k$ neighbors.
+:::
+
+::: {.callout-note .answer collapse="true" title="Hint 2"}
+Rows are independent, so $\mathbb E[\varepsilon_{T,i}\,u_j] = 0$ for $j \ne i$, while $\mathbb E[\varepsilon_{T,i}\,u_i] = \theta\sigma^2$.
+:::
+
+::: {.content-hidden .answer .brief title="Reveal answer"}
+(a) Every residual is 0, so $\hat\theta = 0$, whatever $\theta$ is; with 1-nearest neighbor for both, $0/0$.
+
+(b) $Y_i - \hat\ell(X_i) \approx (1 - \frac1k)u_i - \frac1k\sum_{j \ne i} u_j$; $\hat\theta \to \theta(1 - \frac1k)$: 0.5, 0.8, 0.9 at $k = 2, 5, 10$.
+
+(c) Numerator and denominator both carry $(1 - \frac1k)$: $\hat\theta \to \theta$.
+
+(d) The bias cancels only when both learners absorb the same share of their own noise, and nothing in the data shows whether they do.
+:::
+
+::: {.callout-tip .answer .full collapse="true" title="Reveal answer"}
+(a) With $k = 1$ each row is its own nearest neighbor, so $\hat\ell(X_i) = Y_i$ and every residual is 0. Then $\hat\theta = \sum_i \varepsilon_{T,i}\cdot 0 / \sum_i \varepsilon_{T,i}^2 = 0$, whatever $\theta$ is. If the treatment's learner were also the 1-nearest neighbor on all rows, both residuals would be 0 and $\hat\theta = 0/0$ would not be defined.
+
+(b) The neighbors have essentially the same $\ell$ as row $i$, so $\hat\ell(X_i) \approx \ell(X_i) + \frac1k\sum_{j \in N(i)} u_j$ and
+$$
+Y_i - \hat\ell(X_i) \approx u_i - \frac1k\sum_{j \in N(i)} u_j = \Big(1 - \frac1k\Big)u_i - \frac1k\sum_{j \in N(i),\, j \ne i} u_j .
+$$
+The learner has absorbed a share $1/k$ of the row's own noise. Then
+$$
+\hat\theta = \frac{\frac1n\sum_i \varepsilon_{T,i}\,(Y_i - \hat\ell(X_i))}{\frac1n\sum_i \varepsilon_{T,i}^2} \to \frac{(1 - \frac1k)\,\mathbb E[\varepsilon_{T,i}u_i]}{\sigma^2} = \frac{(1 - \frac1k)\,\theta\sigma^2}{\sigma^2} = \theta\Big(1 - \frac1k\Big),
+$$
+because $\mathbb E[\varepsilon_{T,i}u_j] = 0$ for $j \ne i$ and $\mathbb E[\varepsilon_{T,i}u_i] = \mathbb E[\varepsilon_{T,i}(\theta\varepsilon_{T,i} + \varepsilon_{Y,i})] = \theta\sigma^2$. At $k = 2, 5, 10$ the estimate tends to 0.5, 0.8, 0.9 times $\theta$: biased toward 0, and the bias does not shrink as $n$ grows. (A simulation with 2,000 rows gave 0.497, 0.799, 0.899.)
+
+(c) Now the treatment's residual is also $(1 - \frac1k)\varepsilon_{T,i} - \frac1k\sum_{j \ne i}\varepsilon_{T,j}$. The numerator tends to
+$$
+\Big(1 - \frac1k\Big)^2\theta\sigma^2 + \frac{k - 1}{k^2}\,\theta\sigma^2 = \Big(1 - \frac1k\Big)\theta\sigma^2,
+$$
+from the row's own terms and from the $k - 1$ neighbors' terms, and the denominator to $(1 - \frac1k)^2\sigma^2 + \frac{k - 1}{k^2}\sigma^2 = (1 - \frac1k)\sigma^2$. So $\hat\theta \to \theta$: the two learners absorb the same share of their own noise, and the shares cancel in the ratio. (The same simulation gave 0.995, 0.997, 0.997.)
+
+(d) In (c) the same-rows estimate is right, and in (b) it is wrong, though in both the learners were fitted on the same rows. Removing cross-fitting is harmless only when the two learners absorb the same share of their own noise, which depends on the learners and the data, and the data alone cannot show it: in a real application $\theta$ is unknown, so a small change is not evidence that both estimates are right. The ablation's conclusion is about that pipeline on those data; cross-fitting costs little and removes the problem whatever the learners are.
+
+Common errors: in (b), forgetting that row $i$ is among its own neighbors; in (c), expecting the bias to double rather than cancel.
+:::
+
+**Problem 2 (kernel ridge at its limits).** <!-- About 8 min. --> Kernel ridge with $\mathbf y$ centered predicts
+$$
+\hat f(x) = \bar y + \mathbf k(x)^T(\mathbf K + \lambda\mathbf I)^{-1}\mathbf y, \qquad \mathbf K_{ii'} = K(x_i, x_{i'}), \quad \mathbf k(x)_i = K(x, x_i),
+$$
+with the Gaussian kernel $K(x, x') = \exp(-\|x - x'\|^2/2h^2)$ and distinct training inputs.
+
+(a) What does $\hat f$ tend to as $\lambda \to \infty$?
+
+(b) As $h \to 0$, what do $\mathbf K$ and $\mathbf k(x)$ tend to? What is the fit at a training input $x_i$, and between training inputs?
+
+(c) As $h \to \infty$, what does $\mathbf K$ tend to? What is the fit? (Use $\mathbf 1^T\mathbf y = 0$.)
+
+(d) Which of the limits in (b) and (c) resembles $k$-nearest neighbors with $k = 1$, and which with $k = n$? How does each differ from them?
+
+(e) Which system would you solve: the $n \times n$ system of the kernel, or the system of the explicit features? (i) $n = 1{,}000$ rows, $p = 100$ inputs, the polynomial kernel of degree 4, with $\binom{104}{4} = 4{,}598{,}126$ features. (ii) $n = 10^6$ rows, $p = 20$ inputs, the polynomial kernel of degree 2. (iii) $n = 10^6$ rows, the Gaussian kernel.
+
+::: {.callout-note .answer collapse="true" title="Hint 1"}
+(b) $K(x_i, x_{i'}) = \exp(-\|x_i - x_{i'}\|^2/2h^2)$: what happens to it as $h \to 0$ when $i = i'$, and when $i \ne i'$?
+:::
+
+::: {.callout-note .answer collapse="true" title="Hint 2"}
+(c) $\mathbf y$ is centered, so $\mathbf 1\mathbf 1^T\mathbf y = 0$: what is $(\mathbf 1\mathbf 1^T + \lambda\mathbf I)\,\mathbf y$?
+:::
+
+::: {.content-hidden .answer .brief title="Reveal answer"}
+(a) $\bar y$.
+
+(b) $\mathbf K \to \mathbf I$; $\mathbf k(x) \to e_i$ at $x_i$ and $0$ elsewhere: $\hat f(x_i) = \bar y + (y_i - \bar y)/(1 + \lambda)$, and $\bar y$ between.
+
+(c) $\mathbf K \to \mathbf 1\mathbf 1^T$, $(\mathbf 1\mathbf 1^T + \lambda\mathbf I)^{-1}\mathbf y = \mathbf y/\lambda$, $\mathbf k(x) \to \mathbf 1$: $\hat f = \bar y$ everywhere.
+
+(d) (b) is like $k = 1$ at the training inputs, shrunk by $1/(1 + \lambda)$, but returns to $\bar y$ between them; (c) is like $k = n$.
+
+(e) (i) the kernel's $1{,}000 \times 1{,}000$; (ii) the features: $\binom{22}{2} = 231$; (iii) neither as is: approximate with random features, or use a subset.
+:::
+
+::: {.callout-tip .answer .full collapse="true" title="Reveal answer"}
+(a) $(\mathbf K + \lambda\mathbf I)^{-1}\mathbf y \approx \mathbf y/\lambda \to 0$, so $\hat f(x) \to \bar y$ everywhere: infinite shrinkage leaves only the mean.
+
+(b) For $i = i'$, $K = 1$; for $i \ne i'$, $\|x_i - x_{i'}\| > 0$ and $K \to 0$. So $\mathbf K \to \mathbf I$ and $(\mathbf K + \lambda\mathbf I)^{-1}\mathbf y \to \mathbf y/(1 + \lambda)$. At a training input $x_i$, $\mathbf k(x_i) \to e_i$ (1 in place $i$, 0 elsewhere), so $\hat f(x_i) \to \bar y + (y_i - \bar y)/(1 + \lambda)$, written with the centered $y_i - \bar y$. At any other $x$, $\mathbf k(x) \to 0$ and $\hat f(x) \to \bar y$. The fit is a spike at each training point, on a flat line at $\bar y$.
+
+(c) Every entry of $\mathbf K$ tends to 1, so $\mathbf K \to \mathbf 1\mathbf 1^T$, and $\mathbf k(x) \to \mathbf 1$. Since $\mathbf 1^T\mathbf y = 0$, $(\mathbf 1\mathbf 1^T + \lambda\mathbf I)\mathbf y = \lambda\mathbf y$, so $(\mathbf 1\mathbf 1^T + \lambda\mathbf I)^{-1}\mathbf y = \mathbf y/\lambda$ and $\hat f(x) \to \bar y + \mathbf 1^T\mathbf y/\lambda = \bar y$ everywhere.
+
+(d) The limit in (b) resembles $k = 1$ at the training inputs (each predicted by its own outcome), but shrunk toward $\bar y$ by the factor $1/(1 + \lambda)$, and between the training inputs it returns to $\bar y$ instead of copying the nearest outcome. The limit in (c) resembles $k = n$: every prediction is the mean. In between, the bandwidth plays the part of $k$.
+
+(e) (i) The kernel's $n \times n$ system, $1{,}000 \times 1{,}000$, instead of a system with 4.6 million unknowns. (ii) The features: the degree-2 polynomial features of 20 inputs number $\binom{22}{2} = 231$, a $231 \times 231$ system, while the kernel's has $10^6 \times 10^6 = 10^{12}$ entries. (iii) The Gaussian kernel has infinitely many features, and its $n \times n$ system is too large to store or solve. Neither works as is: approximate the kernel with a few hundred random features and solve their system (as in a network with a frozen first layer), or fit on a subset of rows.
+
+Common errors: in (b), $\hat f(x_i) \to y_i$ (forgetting $\lambda$); in (c), dividing by $\mathbf 1\mathbf 1^T + \lambda\mathbf I$ entrywise.
+:::
+
+## Coding
+
+<!-- In the room, about 37 minutes: parts 1 to 3. Skeleton lines in comments are scaffolds: the statistical operation is what you write. -->
+
+### 1. Kernel ridge
+
+<!-- About 12 minutes. -->
+
+Life expectancy against log GDP per capita for the countries in 2007, with the input centered.
+
+```{r}
+#| label: gapminder
+gm <- gapminder |> filter(year == 2007) |> mutate(lgdp = log10(gdpPercap))
+x <- gm$lgdp - mean(gm$lgdp)   # log10 GDP per capita, centered
+y <- gm$lifeExp
+yc <- y - mean(y)              # y centered
+n <- length(y)
+grid <- seq(min(x) - 0.1, max(x) + 0.1, length.out = 200)   # inputs at which to predict
+lambda <- 1
+```
+
+**Question 1.** Compute ridge regression with the polynomial kernel of degree 2, $K(x, x') = (1 + xx')^2$, in two ways: on the explicit features $\varphi(x)$ whose inner products give this kernel, solving the features' system; and with the kernel, solving the $n \times n$ system. Compare the two sets of predictions on `grid`. How large is each system here, and when would the other one be the cheaper?
+
+```{r}
+#| eval: false
+# phi <- function(x) cbind(____)                # the features of each input, as columns
+# beta <- solve(____, crossprod(phi(x), yc))    # ridge on the features
+# poly_kernel <- function(a, b) ____            # the matrix of K(a_i, b_j)
+# alpha <- solve(____, yc)                      # the n x n system
+# pred_features <- mean(y) + drop(phi(grid) %*% beta)
+# pred_kernel <- mean(y) + drop(poly_kernel(grid, x) %*% alpha)
+```
+
+::: {.callout-tip .answer collapse="true" title="Reveal solution"}
+```{r}
+phi <- function(x) cbind(1, sqrt(2) * x, x^2)
+beta <- solve(crossprod(phi(x)) + lambda * diag(3), crossprod(phi(x), yc))
+poly_kernel <- function(a, b) (1 + outer(a, b))^2
+alpha <- solve(poly_kernel(x, x) + lambda * diag(n), yc)
+pred_features <- mean(y) + drop(phi(grid) %*% beta)
+pred_kernel <- mean(y) + drop(poly_kernel(grid, x) %*% alpha)
+```
+:::
+
+Checkpoint: the two ways give the same predictions, up to rounding.
+
+```{r}
+#| eval: !expr exists("pred_features") && exists("pred_kernel")
+max(abs(pred_features - pred_kernel))
+stopifnot(max(abs(pred_features - pred_kernel)) < 1e-8)
+```
+
+::: {.content-hidden .answer .brief}
+The largest difference is `r format(signif(max(abs(pred_features - pred_kernel)), 1))`: rounding. A $3 \times 3$ system against a $`r n` \times `r n`$ one, so the features are cheaper here; the kernel's system is cheaper once the features outnumber the rows (many inputs, high degree, or infinitely many features).
+:::
+
+::: {.callout-tip .answer .full collapse="true" title="Reveal answer"}
+The largest difference between the two sets of predictions is `r format(signif(max(abs(pred_features - pred_kernel)), 1))`, rounding error: the same ridge fit, computed two ways. The features $\varphi(x) = (1, \sqrt2\,x, x^2)$ give a $3 \times 3$ system; the kernel gives a $`r n` \times `r n`$ one, one row and column per country. With one input and degree 2 the features are far cheaper. The kernel's system is the cheaper one when the features outnumber the rows: with many inputs and a high degree ($\binom{p + d}{d}$ features), or with a kernel such as the Gaussian, whose features are infinitely many and cannot be listed. The kernel's cost then depends on $n$ alone, about $n^3$ operations to solve.
+
+Common errors: $\varphi(x) = (1, x, x^2)$, whose inner products are $1 + xx' + x^2x'^2$ (the checkpoint fails); comparing with `glmnet` or `MASS::lm.ridge`, which standardize the inputs and do not penalize the constant, so they solve a different problem.
+:::
+
+**Question 2.** Now the Gaussian kernel, $K(x, x') = \exp(-(x - x')^2/2h^2)$. Write `kr_fit(h, lambda, xnew)`, which fits kernel ridge to all the countries with bandwidth `h` and penalty `lambda`, and returns the predictions at the inputs `xnew`. The chunk after it draws the fits for three bandwidths and gives their training errors. Describe the three fits. Which resembles $k$-nearest neighbors with a small $k$? What does each predict for a country far beyond the data, at log GDP per capita 6? Could the training error choose $h$?
+
+```{r}
+#| eval: false
+# gauss_kernel <- function(a, b, h) ____        # the matrix of K(a_i, b_j)
+# kr_fit <- function(h, lambda, xnew) {
+#   alpha <- ____
+#   ____                                         # the predictions at xnew
+# }
+```
+
+::: {.callout-tip .answer collapse="true" title="Reveal solution"}
+```{r}
+gauss_kernel <- function(a, b, h) exp(-outer(a, b, "-")^2 / (2 * h^2))
+kr_fit <- function(h, lambda, xnew) {
+  alpha <- solve(gauss_kernel(x, x, h) + lambda * diag(n), yc)
+  mean(y) + drop(gauss_kernel(xnew, x, h) %*% alpha)
+}
+```
+:::
+
+```{r}
+#| label: kr-plot
+#| eval: !expr exists("kr_fit")
+#| fig-width: 8
+#| fig-height: 4
+hs <- c(0.02, 0.15, 0.5)
+fits <- map_dfr(hs, function(h) tibble(x = grid, fit = kr_fit(h, lambda, grid), h = paste("h =", h)))
+ggplot() +
+  geom_point(aes(x, y), colour = "grey60") +
+  geom_line(data = fits, aes(x, fit, colour = h), linewidth = 1) +
+  labs(x = "log10 GDP per capita, centered", y = "life expectancy", colour = NULL)
+far <- 6 - mean(gm$lgdp)   # log10 GDP per capita 6, centered
+tibble(h = hs, training_rmse = sapply(hs, function(h) rmse(y - kr_fit(h, lambda, x))),
+       prediction_at_6 = sapply(hs, function(h) kr_fit(h, lambda, far)))
+```
+
+::: {.content-hidden .answer .brief}
+$h = 0.02$ jumps toward each country's own outcome, like a small $k$; $h = 0.5$ is smooth. At log GDP 6 they predict `r f2(kr_fit(0.02, 1, far))`, `r f2(kr_fit(0.15, 1, far))` and `r f2(kr_fit(0.5, 1, far))`: back to $\bar y = `r f2(mean(y))`$. Training RMSE `r f2(rmse(y - kr_fit(0.02, 1, x)))`, `r f2(rmse(y - kr_fit(0.15, 1, x)))`, `r f2(rmse(y - kr_fit(0.5, 1, x)))`: smallest for the smallest $h$, so the training error cannot choose $h$; held-out error can.
+:::
+
+::: {.callout-tip .answer .full collapse="true" title="Reveal answer"}
+With $h = 0.02$ the fit jumps toward each country's own outcome and back toward the mean between countries: one narrow bump per country, like $k$-nearest neighbors with a small $k$. With $h = 0.15$ it follows the rise of life expectancy with GDP and its flattening at the top; with $h = 0.5$ it is smoother still. Far from the data every kernel value is near 0, so at log GDP per capita 6, a richer country than any in the data, the three predict `r f2(kr_fit(0.02, 1, far))`, `r f2(kr_fit(0.15, 1, far))` and `r f2(kr_fit(0.5, 1, far))`, against $\bar y = `r f2(mean(y))`$ (the widest kernel still feels the richest countries a little): kernel ridge returns to the mean where it has no data, whatever the trend says.
+
+The training RMSEs are `r f2(rmse(y - kr_fit(0.02, 1, x)))`, `r f2(rmse(y - kr_fit(0.15, 1, x)))` and `r f2(rmse(y - kr_fit(0.5, 1, x)))` for $h$ = 0.02, 0.15 and 0.5 (the standard deviation of life expectancy is `r f2(sd(y))`). The smallest bandwidth fits the training countries best, and as $h \to 0$ the fit tends to spikes at the training points: training error underestimates the risk, so it cannot choose $h$. Choose $h$ and $\lambda$ on held-out rows (cross-validation), as for $k$.
+
+Common errors: `outer(a, b)` without `"-"`, which multiplies instead of subtracting; forgetting `mean(y)` in the prediction.
+:::
+
+### 2. An effect from two predictions
+
+<!-- About 13 minutes. -->
+
+A simulation, so that the effect is known: $\theta = 1$. There are five inputs; the treatment depends on some of them, and the outcome on the treatment and on some of the inputs.
+$$
+T = m(X) + \varepsilon_T, \qquad Y = \theta T + g(X) + \varepsilon_Y,
+$$
+with $\varepsilon_T$ and $\varepsilon_Y$ standard normal. Three learners predict a variable `v` from the inputs: the mean, linear regression, and a random forest. Each takes the training inputs `X` and outcomes `v`, and the inputs `Xnew` at which to predict.
+
+```{r}
+#| label: simulation
+theta <- 1
+sim <- function(n) {
+  X <- matrix(rnorm(n * 5), n, dimnames = list(NULL, paste0("x", 1:5)))
+  T <- X[, 1] + X[, 2] / 2 + rnorm(n)
+  Y <- theta * T + 2 * sin(X[, 1]) + X[, 2]^2 + X[, 1] * X[, 3] + rnorm(n)
+  list(X = X, T = T, Y = Y)
+}
+pred_mean <- function(X, v, Xnew) rep(mean(v), nrow(Xnew))
+pred_linear <- function(X, v, Xnew) drop(cbind(1, Xnew) %*% coef(lm(v ~ X)))
+pred_forest <- function(X, v, Xnew) predict(randomForest(X, v, ntree = 100), Xnew)
+
+set.seed(310)   # change this number: a different data set, and different numbers below
+d <- sim(500)
+fold <- sample(rep(1:5, length.out = 500))   # five folds
+coef(lm(Y ~ T, data = d))   # the slope of Y on T, no adjustment
+```
+
+The slope of $Y$ on $T$ is `r f2(coef(lm(Y ~ T, data = d))[2])`, not 1: the inputs move both.
+
+**Question 3.** Write `crossfit()`: for each fold, fit the learner to the other four folds and predict this fold. The chunk after it computes, for each learner, the root mean squared error of its cross-fitted residuals, for $Y$ and for $T$. Choose a learner for $Y$ and one for $T$, before computing any estimate of $\theta$. What is the smallest root mean squared error any learner could reach, for each?
+
+```{r}
+#| eval: false
+# crossfit <- function(learner, X, v, fold) {
+#   out <- numeric(length(v))
+#   for (k in 1:5) out[fold == k] <- ____
+#   out
+# }
+```
+
+::: {.callout-tip .answer collapse="true" title="Reveal solution"}
+```{r}
+crossfit <- function(learner, X, v, fold) {
+  out <- numeric(length(v))
+  for (k in 1:5) out[fold == k] <- learner(X[fold != k, ], v[fold != k], X[fold == k, ])
+  out
+}
+```
+:::
+
+Checkpoint: with the mean as the learner, each fold is predicted by the mean of the other folds.
+
+```{r}
+#| eval: !expr exists("crossfit")
+stopifnot(isTRUE(all.equal(crossfit(pred_mean, d$X, d$Y, fold)[fold == 1],
+                           rep(mean(d$Y[fold != 1]), sum(fold == 1)))))
+```
+
+```{r}
+#| label: learner-errors
+#| eval: !expr exists("crossfit")
+learners <- list(mean = pred_mean, linear = pred_linear, forest = pred_forest)
+res_y <- sapply(learners, function(L) d$Y - crossfit(L, d$X, d$Y, fold))   # one column per learner
+res_t <- sapply(learners, function(L) d$T - crossfit(L, d$X, d$T, fold))
+round(rbind(Y = apply(res_y, 2, rmse), T = apply(res_t, 2, rmse)), 2)
+```
+
+::: {.content-hidden .answer .brief}
+The forest for $Y$ (`r f2(rmse(res_y[, "forest"]))`), linear regression for $T$ (`r f2(rmse(res_t[, "linear"]))`). No learner can beat the noise: $\sqrt 2 = 1.41$ for $Y$ (it carries $\theta\varepsilon_T + \varepsilon_Y$), 1 for $T$.
+:::
+
+::: {.callout-tip .answer .full collapse="true" title="Reveal answer"}
+Cross-fitted root mean squared errors, for the mean, linear regression and the forest: `r f2(rmse(res_y[, "mean"]))`, `r f2(rmse(res_y[, "linear"]))` and `r f2(rmse(res_y[, "forest"]))` for $Y$; `r f2(rmse(res_t[, "mean"]))`, `r f2(rmse(res_t[, "linear"]))` and `r f2(rmse(res_t[, "forest"]))` for $T$. Choose the forest for $Y$ and linear regression for $T$: each task has its own winner. The choice is made on prediction error alone, before any estimate of $\theta$ is seen, so it cannot be tuned toward an answer we like.
+
+The smallest possible error for $T$ is the standard deviation of $\varepsilon_T$, 1, since nothing in $X$ predicts the noise; linear regression is at that floor. For $Y$, the best predictor from $X$ alone is $\ell(X) = \mathbb E[Y \mid X]$, whose error is $\theta\varepsilon_T + \varepsilon_Y$, with standard deviation $\sqrt{\theta^2 + 1} = \sqrt 2 = 1.41$ (the effect of the treatment's noise cannot be predicted from $X$). The forest, at `r f2(rmse(res_y[, "forest"]))`, is well above that floor. That does not bias the estimate much here: the outcome's learner's error enters the estimate only multiplied by the treatment's learner's error, which is near 0 (exercise 2).
+
+Common errors: using `fold == k` for the training rows; predicting with `predict(randomForest(...))` and no new inputs, which gives out-of-bag predictions, not predictions for the fold.
+:::
+
+**Question 4.** With your two learners, compute $\hat\theta$, the slope through the origin of the outcome's residual on the treatment's, and its standard error allowing unequal variances, $\sqrt{\sum_i \tilde t_i^{\,2}\hat e_i^{\,2}}\big/\sum_i \tilde t_i^{\,2}$, where $\tilde t_i$ is the treatment's residual and $\hat e_i = \tilde y_i - \hat\theta\,\tilde t_i$. Give the 95% interval. What would have to be true for this number to be the effect of intervening on $T$ in real data? Could any prediction score check it?
+
+```{r}
+#| eval: false
+# ry <- res_y[, "____"]     # the outcome's residuals, from your learner for Y
+# rt <- res_t[, "____"]     # the treatment's residuals, from your learner for T
+# theta_hat <- ____
+# se <- ____
+# c(estimate = theta_hat, lower = theta_hat - 1.96 * se, upper = theta_hat + 1.96 * se)
+```
+
+::: {.callout-tip .answer collapse="true" title="Reveal solution"}
+```{r}
+ry <- res_y[, "forest"]
+rt <- res_t[, "linear"]
+theta_hat <- sum(rt * ry) / sum(rt^2)
+se <- sqrt(sum(rt^2 * (ry - theta_hat * rt)^2)) / sum(rt^2)
+c(estimate = theta_hat, lower = theta_hat - 1.96 * se, upper = theta_hat + 1.96 * se)
+```
+:::
+
+```{r}
+#| label: dml-plot
+#| eval: !expr exists("theta_hat")
+#| fig-width: 8
+#| fig-height: 3.5
+p1 <- ggplot(tibble(T = d$T, Y = d$Y), aes(T, Y)) +
+  geom_point(colour = "grey60", size = 0.8) +
+  geom_smooth(method = "lm", formula = y ~ x, se = FALSE, colour = "#b73779") +
+  labs(title = "Y on T")
+p2 <- ggplot(tibble(rt, ry), aes(rt, ry)) +
+  geom_point(colour = "grey60", size = 0.8) +
+  geom_abline(slope = theta_hat, intercept = 0, colour = "#b73779", linewidth = 1) +
+  geom_abline(slope = theta, intercept = 0, linetype = "dashed") +
+  labs(title = "residual on residual", x = "treatment's residual", y = "outcome's residual")
+p1 + p2
+```
+
+::: {.content-hidden .answer .brief}
+$\hat\theta = `r f3(theta_hat)`$, se `r f3(se)`, interval `r f3(theta_hat - 1.96 * se)` to `r f3(theta_hat + 1.96 * se)`. Causal only if $X$ is a valid adjustment set (every common cause of $T$ and $Y$ in it, no consequence of $T$; every $T$ possible at every $X$). No prediction score can check that.
+:::
+
+::: {.callout-tip .answer .full collapse="true" title="Reveal answer"}
+$\hat\theta = `r f3(theta_hat)`$ with standard error `r f3(se)`, so the 95% interval is `r f3(theta_hat - 1.96 * se)` to `r f3(theta_hat + 1.96 * se)`, covering $\theta = 1$; the slope of $Y$ on $T$ alone was `r f2(coef(lm(Y ~ T, data = d))[2])`. Here the model is known to be right, because we simulated it. In real data the estimate is the effect of intervening on $T$ only if $X$ is a valid adjustment set: for example, $X$ holds every common cause of $T$ and $Y$ and no consequence of $T$, and every value of $T$ is possible at every $X$ (the adjustment condition). Also, the effect must be the same for every unit for one number to describe it; otherwise the estimate is a weighted average of the effects. No prediction score can check whether a common cause is missing: the learners would predict $Y$ and $T$ just as well, the residuals would look the same, and $\hat\theta$ would be biased. That is an assumption about how the data were generated, argued from knowledge of the problem.
+
+Common errors: regressing with an intercept and reading the intercept; using `lm()`'s default standard error, which assumes equal variances (here it happens to be close); concluding from the narrow interval that the effect is causal.
+:::
+
+### 3. The same rows
+
+<!-- About 12 minutes. Not optional: this is the complication the lecture deferred. -->
+
+Cross-fitting costs five fits of each learner instead of one. What happens without it?
+
+**Question 5.** Fit your two learners to all 500 rows, predict the same rows, and compute $\hat\theta$ from these residuals. The chunk after it compares the root mean squared error of the forest's outcome residuals on its own rows with the cross-fitted one. Use the ratio to explain your estimate.
+
+```{r}
+#| eval: false
+# ry_in <- d$Y - ____       # the learner for Y, fitted to all rows, predicting the same rows
+# rt_in <- d$T - ____
+# theta_in <- ____
+```
+
+::: {.callout-tip .answer collapse="true" title="Reveal solution"}
+```{r}
+ry_in <- d$Y - pred_forest(d$X, d$Y, d$X)
+rt_in <- d$T - pred_linear(d$X, d$T, d$X)
+theta_in <- sum(rt_in * ry_in) / sum(rt_in^2)
+theta_in
+```
+:::
+
+```{r}
+#| eval: !expr exists("ry_in") && exists("ry")
+round(c(same_rows = rmse(ry_in), cross_fitted = rmse(ry), ratio = rmse(ry_in) / rmse(ry)), 2)
+```
+
+::: {.content-hidden .answer .brief}
+$\hat\theta = `r f3(theta_in)`$. The forest's same-rows residuals are `r f2(rmse(ry_in) / rmse(ry))` of the cross-fitted size: it fits about half of each row's own noise, including the part $\theta\varepsilon_T$ that the slope needs. Linear regression with 6 coefficients absorbs almost none of $\varepsilon_T$, so the outcome's residual keeps only about that share of $\theta\varepsilon_T$, and the slope falls to roughly that ratio.
+:::
+
+::: {.callout-tip .answer .full collapse="true" title="Reveal answer"}
+$\hat\theta = `r f3(theta_in)`$, about half of $\theta = 1$, against `r f3(theta_hat)` with cross-fitting. On its own rows the forest's residuals have root mean squared error `r f2(rmse(ry_in))`, against `r f2(rmse(ry))` cross-fitted, a ratio of `r f2(rmse(ry_in) / rmse(ry))`: below the noise floor of 1.41, so the forest has fitted part of each row's own noise. That noise is $\theta\varepsilon_T + \varepsilon_Y$, and the slope is estimated from the part $\theta\varepsilon_T$, which moves with the treatment's residual. Linear regression with 6 coefficients on 500 rows absorbs almost none of $\varepsilon_T$, so the treatment's residual keeps nearly all of it. The outcome's residual keeps only a share of roughly the ratio (here, about half) of $\theta\varepsilon_T$, and the slope is about that share of $\theta$. In the notation of problem 1, $c_Y$ is about 0.5 and $c_T$ about 0, and $\theta(1 - c_Y)/(1 - c_T) \approx 0.5$. The ratio of root mean squared errors also contains the learner's ordinary error, so it is only a rough guide to the share absorbed.
+
+Common errors: `predict(rf_fit)` with no new inputs, which gives out-of-bag predictions (a built-in cross-fit), not same-rows ones; that is why the learners here take `Xnew`.
+:::
+
+**Question 6.** One data set could be unlucky. The function `one_run()` draws a new data set and returns three estimates: cross-fitted, with your two learners; the same rows, with your two learners; and the same rows, with the forest for both. Fill in its same-rows residuals, then run it on 100 data sets (about half a minute). The table gives the mean and standard deviation of each version, and how often its 95% interval covers $\theta$. Why is the third version nearly unbiased? Would you rely on it?
+
+```{r}
+#| label: slope-ci
+slope_ci <- function(ry, rt) {   # residual on residual, with a 95% interval
+  est <- sum(rt * ry) / sum(rt^2)
+  se <- sqrt(sum(rt^2 * (ry - est * rt)^2)) / sum(rt^2)
+  c(est = est, lo = est - 1.96 * se, hi = est + 1.96 * se)
+}
+```
+
+```{r}
+#| eval: false
+# one_run <- function() {
+#   d <- sim(500)
+#   fold <- sample(rep(1:5, length.out = 500))
+#   ry <- d$Y - crossfit(pred_forest, d$X, d$Y, fold)
+#   rt <- d$T - crossfit(pred_linear, d$X, d$T, fold)
+#   ry_in <- ____
+#   rt_in <- ____
+#   rt_in_forest <- ____              # the forest for T, on the same rows
+#   bind_rows(`cross-fitted` = slope_ci(ry, rt), `same rows` = slope_ci(ry_in, rt_in),
+#             `same rows, forest for both` = slope_ci(ry_in, rt_in_forest), .id = "version")
+# }
+```
+
+::: {.callout-tip .answer collapse="true" title="Reveal solution"}
+```{r}
+one_run <- function() {
+  d <- sim(500)
+  fold <- sample(rep(1:5, length.out = 500))
+  ry <- d$Y - crossfit(pred_forest, d$X, d$Y, fold)
+  rt <- d$T - crossfit(pred_linear, d$X, d$T, fold)
+  ry_in <- d$Y - pred_forest(d$X, d$Y, d$X)
+  rt_in <- d$T - pred_linear(d$X, d$T, d$X)
+  rt_in_forest <- d$T - pred_forest(d$X, d$T, d$X)
+  bind_rows(`cross-fitted` = slope_ci(ry, rt), `same rows` = slope_ci(ry_in, rt_in),
+            `same rows, forest for both` = slope_ci(ry_in, rt_in_forest), .id = "version")
+}
+```
+:::
+
+```{r}
+#| label: ablation
+#| eval: !expr exists("one_run")
+#| fig-width: 8
+#| fig-height: 3
+runs <- map_dfr(1:100, function(r) one_run(), .id = "data_set")
+ablation <- runs |> group_by(version) |>
+  summarize(mean = mean(est), sd = sd(est), covers = sum(lo < theta & theta < hi))
+ablation
+ggplot(runs, aes(est, version)) +
+  geom_vline(xintercept = theta, linetype = "dashed") +
+  geom_jitter(width = 0, height = 0.15, alpha = 0.5, colour = "#31688e") +
+  labs(x = "estimate of theta, one per simulated data set", y = NULL)
+```
+
+::: {.content-hidden .answer .brief}
+Cross-fitted: mean `r f3(ablation$mean[ablation$version == "cross-fitted"])`, covers `r ablation$covers[ablation$version == "cross-fitted"]` of 100. Same rows: `r f3(ablation$mean[ablation$version == "same rows"])`, covers `r ablation$covers[ablation$version == "same rows"]`. Forest for both: `r f3(ablation$mean[ablation$version == "same rows, forest for both"])`, because the forest absorbs about the same share of the treatment's noise as of the outcome's, and the shares cancel. Do not rely on it: nothing guarantees equal shares, and the forest is the worse learner for $T$.
+:::
+
+::: {.callout-tip .answer .full collapse="true" title="Reveal answer"}
+Over the 100 data sets, the cross-fitted estimates have mean `r f3(ablation$mean[ablation$version == "cross-fitted"])` and standard deviation `r f3(ablation$sd[ablation$version == "cross-fitted"])`, and the interval covers $\theta$ in `r ablation$covers[ablation$version == "cross-fitted"]` of 100. With the same learners on the same rows the mean is `r f3(ablation$mean[ablation$version == "same rows"])` and the interval covers $\theta$ in `r ablation$covers[ablation$version == "same rows"]`: a bias of about half of $\theta$, many times the standard deviation, so the interval is confidently wrong. Question 5's estimate was not bad luck.
+
+With the forest for both, the mean is `r f3(ablation$mean[ablation$version == "same rows, forest for both"])` and the coverage `r ablation$covers[ablation$version == "same rows, forest for both"]` of 100. The forest absorbs about the same share of the treatment's own noise as of the outcome's (its same-rows residuals are about half the size of its cross-fitted ones for either target), and as in problem 1(c) the shares cancel in the ratio. Do not rely on it. The cancellation depends on the two learners absorbing equal shares, which nothing guarantees and nothing in the data shows, since $\theta$ is unknown in practice. And the forest is the worse learner for $T$ (question 3), chosen here only because its same-rows errors happen to cancel. Cross-fitting makes the estimate valid whichever learners were chosen.
+
+Common errors: reading the third version as evidence that cross-fitting is unnecessary; comparing versions on different simulated data sets.
+:::
+
+**Question 7.** Another ablation of the same method, on other simulated data and with one tree learner used for both predictions, found that removing cross-fitting changed the estimate very little. What does an ablation's conclusion apply to? And why were all three versions above run on the same 100 data sets?
+
+::: {.content-hidden .answer .brief}
+To that pipeline (those learners, tuned that way) on data like those: "removing cross-fitting changed little" there does not transfer to other learners, as here. The same data sets make the comparison paired: each data set's noise is shared by the versions and cancels in their difference.
+:::
+
+::: {.callout-tip .answer .full collapse="true" title="Reveal answer"}
+An ablation's conclusion is about the pipeline it was run on (the learners, their settings, how they were chosen) and data like those it was run on. With one tree learner for both predictions, both residuals lose about the same share of their noise and the bias cancels, as in problem 1(c) and the third version here; with a forest for one prediction and linear regression for the other, the same ablation shows a bias of half the effect. Parts of a method can interact: whether cross-fitting is needed depends on the learners. So "removing cross-fitting changed little" says the part was not needed there, not that it is never needed.
+
+Running every version on the same data sets makes the comparison paired. Each data set has its own noise, which moves all three estimates together; their differences cancel most of it, so a difference between versions can be seen with far fewer data sets than if each version had its own. Here the paired differences have mean `r f3(mean(runs$est[runs$version == "same rows"] - runs$est[runs$version == "cross-fitted"]))` (same rows minus cross-fitted) with standard error `r f3(sd(runs$est[runs$version == "same rows"] - runs$est[runs$version == "cross-fitted"]) / 10)`, and `r f3(mean(runs$est[runs$version == "same rows, forest for both"] - runs$est[runs$version == "cross-fitted"]))` (forest for both minus cross-fitted) with standard error `r f3(sd(runs$est[runs$version == "same rows, forest for both"] - runs$est[runs$version == "cross-fitted"]) / 10)`.
+
+Common errors: concluding that cross-fitting is never needed with trees; comparing standard deviations of the versions instead of the mean of their paired differences.
+:::
+
+<!-- not in the instructor notebook: from here -->
+
+### Optional, can be done at home
+
+**Every pair of learners.** Using `res_y` and `res_t` from question 3, compute $\hat\theta$ for each of the nine pairs (learner for $Y$, learner for $T$) on the one data set. Which learner decides the bias, and which mainly the width of the interval?
+
+::: {.callout-tip .answer collapse="true" title="Reveal solution"}
+```{r}
+#| eval: !expr exists("res_y") && exists("slope_ci")
+pairs <- expand_grid(Y_learner = colnames(res_y), T_learner = colnames(res_t)) |>
+  mutate(ci = map2(Y_learner, T_learner, \(a, b) slope_ci(res_y[, a], res_t[, b]))) |>
+  unnest_wider(ci)
+pairs |> mutate(across(est:hi, \(v) round(v, 2)))
+```
+
+With linear regression for $T$, whose error is near 0, every learner for $Y$ gives an interval that covers 1, even the mean, which ignores $X$ altogether; the worse the learner for $Y$, the wider the interval. With the mean or the forest for $T$, the estimates range from `r f2(min(pairs$est[pairs$T_learner != "linear"]))` to `r f2(max(pairs$est[pairs$T_learner != "linear"]))`, and depend on the learner for $Y$ as well. In exercise 2's terms, a good learner for $T$ makes $b$ small, and then both $\mathbb E[ab]$ and $\theta\,\mathbb E[b^2]$ are small whatever $a$ is; with a poor learner for $T$, the bias depends on both errors and can go either way. So the treatment's learner decides whether there is a bias, and the outcome's learner mainly the width of the interval. Cross-fitting does not repair a poor learner for $T$.
+:::
+
+**A frozen first layer, by hand.** On the countries of part 1, draw $M = 50$ hidden logistic units with random weights, $h_k(x) = 1/(1 + e^{-(w_{k0} + w_kx)})$, and fit ridge regression of life expectancy on $(1, h_1(x), \ldots, h_M(x))$, $y$ not centered, $\lambda = 0.1$. Compute it both ways, on the features and with the kernel of exercise 3(d), and draw the fit beside the Gaussian kernel ridge of question 2 with $h = 0.15$.
+
+::: {.callout-tip .answer collapse="true" title="Reveal solution"}
+```{r}
+#| eval: !expr exists("kr_fit")
+#| fig-width: 7
+#| fig-height: 3.5
+M <- 50
+W <- rbind(rnorm(M, 0, 2), rnorm(M, 0, 5))            # each unit's bias and weight, drawn once
+H <- function(x) cbind(1, plogis(cbind(1, x) %*% W))   # the constant and the M units
+beta_rf <- solve(crossprod(H(x)) + 0.1 * diag(M + 1), crossprod(H(x), y))   # y not centered
+alpha_rf <- solve(tcrossprod(H(x)) + 0.1 * diag(n), y)                      # the kernel's system
+fit_features <- drop(H(grid) %*% beta_rf)
+fit_kernel <- drop(tcrossprod(H(grid), H(x)) %*% alpha_rf)
+max(abs(fit_features - fit_kernel))
+ggplot() +
+  geom_point(aes(x, y), colour = "grey60") +
+  geom_line(aes(grid, fit_features, colour = "random features, M = 50"), linewidth = 1) +
+  geom_line(aes(grid, kr_fit(0.15, lambda, grid), colour = "Gaussian kernel, h = 0.15"), linewidth = 1) +
+  labs(x = "log10 GDP per capita, centered", y = "life expectancy", colour = NULL)
+```
+
+The two computations agree up to rounding: a network whose first layer is frozen is kernel ridge with the kernel $1 + \sum_k h_k(x)\,h_k(x')$. Its fit resembles the Gaussian kernel's where there are data. Unlike the Gaussian kernel ridge, it does not return to the mean far from the data: each unit is a smoothed step, flat at the edges, so the fit levels off at whatever value the steps give there. A different draw of the weights gives a slightly different fit.
+:::
+
+<!-- not in the instructor notebook: to here -->
+
+## References
+
+- CausalML: Chernozhukov, V., Hansen, C., Kallus, N., Spindler, M. and Syrgkanis, V. (2024). *Applied Causal Inference Powered by ML and AI*. [causalml-book.org](https://causalml-book.org/); [arXiv:2403.02467](https://doi.org/10.48550/arXiv.2403.02467). Chapter 9.
+- Chernozhukov, V., Chetverikov, D., Demirer, M., Duflo, E., Hansen, C., Newey, W. and Robins, J. (2018). Double/debiased machine learning for treatment and structural parameters. *The Econometrics Journal* 21(1), C1--C68. [doi:10.1111/ectj.12097](https://doi.org/10.1111/ectj.12097)
+- ISLR: James, G., Witten, D., Hastie, T. and Tibshirani, R. (2021). *An Introduction to Statistical Learning, with Applications in R*, 2nd edition. Springer. [statlearning.com](https://www.statlearning.com/). Section 9.3.
+- Rahimi, A. and Recht, B. (2007). Random features for large-scale kernel machines. *Advances in Neural Information Processing Systems* 20, 1177--1184. [papers.nips.cc/paper/3182](https://papers.nips.cc/paper/3182-random-features-for-large-scale-kernel-machines)
