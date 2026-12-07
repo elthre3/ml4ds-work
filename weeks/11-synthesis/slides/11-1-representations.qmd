@@ -49,6 +49,9 @@ options(knitr.table.format = "html")
 v_dark <- "#440154"; v_blue <- "#31688e"; v_teal <- "#21918c"; v_green <- "#5ec962"
 m_pink <- "#b73779"; m_purple <- "#8c2981"; m_orange <- "#fc8961"
 light_blue <- "#cfe1ec"
+theme_dark_slide <- theme(plot.background = element_rect(fill = v_dark, colour = NA),   # figures on dark slides
+  panel.background = element_rect(fill = v_dark, colour = NA), panel.grid = element_line(colour = "#5d2a76"),
+  text = element_text(colour = "#e8e8e8"), axis.text = element_text(colour = "#d0d0d0"))
 f2 <- function(x) sprintf("%.2f", x)
 f3 <- function(x) sprintf("%.3f", x)
 big <- function(x) format(round(x), big.mark = ",")
@@ -238,6 +241,12 @@ Compress: residualize both the treatment and the outcome with any learner, fitte
 
 ### ML for causality: Double Machine Learning (DML)
 
+::: {style="max-width: 640px; font-size: 0.6em;"}
+> The aim of science is to seek the simplest explanations of complex facts. We are apt to fall into the error of thinking that the facts are simple because simplicity is the goal of our quest. The guiding motto in the life of every natural philosopher should be, Seek simplicity and distrust it.
+>
+> -- Alfred North Whitehead, *The Concept of Nature* (1920)
+:::
+
 ## Prediction and intervention {minutes="2"}
 
 ::: {.notes}
@@ -360,7 +369,6 @@ Two ways to think of why this is a good idea
 - Independence between $\hat\ell$ and $\varepsilon_T$ makes terms like ${\varepsilon_T}_i\,|\hat\ell(X_i) - \ell(X_i)|$ small (on average)
 - If $\hat\ell$ is (a little) overfit, for example, this has less effect on $\hat\theta$ because $\hat\ell$ is overfit to a different subset of the data (than the one used to estimate $\hat\theta$)
 
-Can be iterated: swap subsets and average $\hat\theta$ estimates
 
 ## The method {minutes="3"}
 
@@ -617,7 +625,7 @@ $$
 
 ::: {.notes}
 Compress: the fit is y-bar plus one bump per training point; why it is ridge, two slides on.
-Why it is ridge: "Ridge, computed two ways", later in this part. The picture (teal: alpha_i > 0; orange: alpha_i < 0): Gaussian kernel, h = 0.5, lambda = 0.1, eight points; each thin curve one term alpha_i K(x, x_i) about y-bar (dashed). The fit is y-bar plus their sum.
+Why it is ridge: "Ridge, computed two ways", later in this part. The picture (green: alpha_i > 0; orange: alpha_i < 0; gold: the fit): Gaussian kernel, h = 0.5, lambda = 0.1, eight points; each thin curve one term alpha_i K(x, x_i) about y-bar (dashed). The fit is y-bar plus their sum.
 Representer theorem: by name only; the penalty is the squared norm in the function space the kernel defines.
 :::
 
@@ -641,12 +649,12 @@ bumps <- map_dfr(1:8, function(i) tibble(x = xs9, i = i, positive = alpha9[i] > 
                                          b = alpha9[i] * exp(-(xs9 - x9[i])^2 / (2 * h9^2))))
 fit9 <- bumps |> group_by(x) |> summarise(f = mean(y9) + sum(b))
 ggplot() +
-  geom_hline(yintercept = mean(y9), colour = "grey60", linetype = "dashed") +
+  geom_hline(yintercept = mean(y9), colour = "grey70", linetype = "dashed") +
   geom_line(data = bumps, aes(x, mean(y9) + b, group = i, colour = positive), linewidth = 0.9) +
-  geom_line(data = fit9, aes(x, f), colour = v_dark, linewidth = 1.8) +
-  geom_point(aes(x9, y9), size = 3.5) +
-  scale_colour_manual(values = c(`TRUE` = v_teal, `FALSE` = m_orange), guide = "none") +
-  labs(x = "x", y = "y")
+  geom_line(data = fit9, aes(x, f), colour = "#fde725", linewidth = 1.8) +
+  geom_point(aes(x9, y9), colour = "white", size = 3.5) +
+  scale_colour_manual(values = c(`TRUE` = v_green, `FALSE` = m_orange), guide = "none") +
+  labs(x = "x", y = "y") + theme_dark_slide
 ```
 :::
 ::: {.column width="44%"}
@@ -797,12 +805,12 @@ n cubed: 10^5 rows is about 10^15 operations. At p = 100 the nearest point is `r
 #| fig-height: 4.2
 #| out-width: "100%"
 ggplot(curse, aes(p, median)) +
-  geom_ribbon(aes(ymin = lo, ymax = hi), fill = light_blue) +
-  geom_line(colour = v_dark, linewidth = 1.4) +
-  geom_point(colour = v_dark, size = 2.6) +
+  geom_ribbon(aes(ymin = lo, ymax = hi), fill = "#6b3d86") +
+  geom_line(colour = "#fde725", linewidth = 1.4) +
+  geom_point(colour = "#fde725", size = 2.6) +
   scale_x_log10(breaks = c(1, 2, 5, 10, 20, 50, 100)) +
   scale_y_continuous(limits = c(0, 1)) +
-  labs(x = "inputs p (log scale)", y = "nearest / farthest")
+  labs(x = "inputs p (log scale)", y = "nearest / farthest") + theme_dark_slide
 ```
 :::
 :::
@@ -833,6 +841,12 @@ Compress: a network fits its features to y; freezing the first layer leaves a ke
 :::
 
 ### Deep networks and feature learning
+
+::: {style="max-width: 580px; font-size: 0.6em;"}
+> I am, somehow, less interested in the weight and convolutions of Einstein’s brain than in the near certainty that people of equal talent have lived and died in cotton fields and sweatshops.
+>
+> -- Stephen Jay Gould, *The Panda’s Thumb* (1980)
+:::
 
 ## Function approximation of $\mathbb E[\mathbf y | \mathbf x]$
 
@@ -1004,8 +1018,6 @@ To use gradient descent, need the gradient of the training loss with respect to 
 
 **Backpropagation**: the chain rule, run from the output backward
 
-**Epoch**: one gradient descent pass over entire training data
-
 *Algorithm and software side of the DL revolution*
 
 ## Specialized modeling choices
@@ -1077,6 +1089,12 @@ Compress: remove one part, hold the rest fixed, run again on the same data, and 
 :::
 
 ### Ablation
+
+::: {style="max-width: 470px; font-size: 0.55em;"}
+> As long as he owns your tools he owns your job, and if he owns your job he is the master of your fate. You are in no sense a free man. You are subject to his interest and to his will. He decides whether you shall work or not. Therefore, he decides whether you shall live or die.
+>
+> -- Eugene V. Debs, speech in Pittsburg, Kansas (1908)
+:::
 
 ## An experiment on the estimator {minutes="2"}
 
@@ -1250,7 +1268,10 @@ Skip if behind: the works named on the slides, in full.
 - CausalML: Chernozhukov, V., Hansen, C., Kallus, N., Spindler, M. and Syrgkanis, V. (2024). *Applied Causal Inference Powered by ML and AI*. [causalml-book.org](https://causalml-book.org/); [arXiv:2403.02467](https://doi.org/10.48550/arXiv.2403.02467). Chapter 4, section 4.2, and chapter 9, version 0.1.2 (3 May 2026) of the chapters
 - Booth, C. (1898--1899). Hand-coloured poverty map of central London (Holborn, the Strand, and the City), Charles Booth Archive, LSE Library; photograph from LSE Library on Flickr. The maps are out of copyright, and LSE marks its digitised images with the Public Domain Mark ([booth.lse.ac.uk/about](https://booth.lse.ac.uk/about)). Background of "My wish"
 - Chernozhukov, V., Chetverikov, D., Demirer, M., Duflo, E., Hansen, C., Newey, W. and Robins, J. (2018). Double/debiased machine learning for treatment and structural parameters. *The Econometrics Journal* 21(1), C1--C68. [doi:10.1111/ectj.12097](https://doi.org/10.1111/ectj.12097)
+- Debs, E. V. (1908). Unity and victory: speech before the State Convention of the American Federation of Labor, Pittsburg, Kansas, 12 August 1908. In *Labor and Freedom* (St. Louis, 1916), pp. 107--132. [marxists.org/archive/debs/works/1908/1908-unity.htm](https://www.marxists.org/archive/debs/works/1908/1908-unity.htm)
+- Gould, S. J. (1980). Wide hats and narrow minds. In *The Panda’s Thumb: More Reflections in Natural History*. New York: W. W. Norton
 - Jacot, A., Gabriel, F. and Hongler, C. (2018). Neural tangent kernel: convergence and generalization in neural networks. *Advances in Neural Information Processing Systems* 31, 8571--8580. [proceedings.neurips.cc](https://proceedings.neurips.cc/paper/2018/hash/5a4be1fa34e62bb8a6ec6b91d2462f5a-Abstract.html)
 - Rahimi, A. and Recht, B. (2007). Random features for large-scale kernel machines. *Advances in Neural Information Processing Systems* 20, 1177--1184. [papers.nips.cc/paper/3182](https://papers.nips.cc/paper/3182-random-features-for-large-scale-kernel-machines)
 - Tao, T. (2007). Learn the limitations of your tools. *What's new* (blog), career advice. [terrytao.wordpress.com/career-advice/learn-the-limitations-of-your-tools](https://terrytao.wordpress.com/career-advice/learn-the-limitations-of-your-tools/)
+- Whitehead, A. N. (1920). *The Concept of Nature* (Tarner Lectures, Trinity College, November 1919). Cambridge University Press, chapter VII. [gutenberg.org/ebooks/18835](https://www.gutenberg.org/ebooks/18835)
 :::
