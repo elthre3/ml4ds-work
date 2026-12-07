@@ -59,7 +59,7 @@ lt <- function(v, col) learner_tab[[col]][learner_tab$version == v]
 
 ## ML for causality: Double Machine Learning (DML)
 
-**Reference**: CausalML, sections 9.1 and 9.2, which write $D$, $X$, and $\beta$ for this note's $T$, $Z$, and $\theta$; Chernozhukov et al. (2018), section 1.
+**Reference**: CausalML, sections 9.1 and 9.2, which write $D$ and $\beta$ for this note's $T$ and $\theta$; Chernozhukov et al. (2018), section 1.
 
 A flexible model, such as a forest, can predict an outcome well. Can it also say how much a treatment changes that outcome? A forest has no coefficient to read off, and its fit is biased on purpose: smoothing and shrinkage trade bias for variance. Double machine learning uses flexible fits for everything except the effect, and combines them so that their errors do little harm to it.
 
@@ -67,7 +67,7 @@ A flexible model, such as a forest, can predict an outcome well. Can it also say
 
 ```{r}
 #| label: fig-dags
-#| fig-cap: "Left: the inputs $Z$ hold every common cause of the treatment $T$ and the outcome $Y$. Right: a common cause $U$ that is not observed (gray) acts on $T$ and $Y$ other than through $Z$, and no adjustment for $Z$ blocks it."
+#| fig-cap: "Left: the inputs $X$ hold every common cause of the treatment $T$ and the outcome $Y$. Right: a common cause $U$ that is not observed (gray) acts on $T$ and $Y$ other than through $X$, and no adjustment for $X$ blocks it."
 #| fig-height: 2.2
 dag_plot <- function(spec, hidden = character(0)) {
   dag(spec) |> tidy_dagitty() |>
@@ -77,64 +77,65 @@ dag_plot <- function(spec, hidden = character(0)) {
     geom_dag_point(aes(colour = hid), size = 11, show.legend = FALSE) +
     geom_dag_text(size = 4.5, colour = v_dark) +
     scale_colour_manual(values = c(`FALSE` = "#e5ecf6", `TRUE` = "grey80")) +
+    expand_limits(y = c(-1.15, 1.15)) +
     coord_cartesian(clip = "off") +
     theme_dag_blank()
 }
-dag_plot('{ Z [pos="1,1"] T [pos="0,0"] Y [pos="2,0"] Z -> T Z -> Y T -> Y }') +
-  dag_plot('{ Z [pos="1,1"] U [pos="1,-0.6"] T [pos="0,0"] Y [pos="2,0"] Z -> T Z -> Y T -> Y U -> T U -> Y }', hidden = "U")
+dag_plot('{ X [pos="1,1"] T [pos="0,0"] Y [pos="2,0"] X -> T X -> Y T -> Y }') +
+  dag_plot('{ X [pos="1,1"] U [pos="1,-1"] T [pos="0,0"] Y [pos="2,0"] X -> T X -> Y T -> Y U -> T U -> Y }', hidden = "U")
 ```
 
-There is a treatment $T$, an outcome $Y$, and inputs $Z$. Two questions can be asked of the same data:
+There is a treatment $T$, an outcome $Y$, and inputs $X$. Two questions can be asked of the same data:
 
-1. How does the predicted $Y$ change when $T$ rises by one unit and $Z$ is held fixed?
+1. How does the predicted $Y$ change when $T$ rises by one unit and $X$ is held fixed?
 2. How would $Y$ change if we intervened to raise $T$ by one unit?
 
-The method below answers the first question under either graph of @fig-dags. It answers the second only under the **adjustment condition** of the adjustment theorem: $Z$ holds every common cause of $T$ and $Y$ and no consequence of $T$, and every value of $T$ is possible at every value of $Z$. The left graph meets it; the right graph does not. Then
+The method below answers the first question under either graph of @fig-dags. It answers the second only under the **adjustment condition** of the adjustment theorem: $X$ holds every common cause of $T$ and $Y$ and no consequence of $T$, and every value of $T$ is possible at every value of $X$. The left graph meets it; the right graph does not. Then
 $$
-\mathbb E[Y \mid do(T = t)] = \mathbb E_Z\big[\mathbb E[Y \mid T = t, Z]\big],
+\mathbb E[Y \mid do(T = t)] = \mathbb E_X\big[\mathbb E[Y \mid T = t, X]\big],
 $$
-and if the effect of $T$ is the same for every unit and linear in $t$, the effect is one number, $\theta$. One extension: a common cause may be left out of $Z$ if all of its effect on $T$, or all of its effect on $Y$, passes through variables in $Z$, which then block it. A set of inputs for which the formula above gives the effect of $T$ is called a **valid adjustment set**: that is the name to look up for the general condition, of which the adjustment condition is a special case.
+and if the effect of $T$ is the same for every unit and linear in $t$, the effect is one number, $\theta$. One extension: a common cause may be left out of $X$ if all of its effect on $T$, or all of its effect on $Y$, passes through variables in $X$, which then block it. A set of inputs for which the formula above gives the effect of $T$ is called a **valid adjustment set**: that is the name to look up for the general condition, of which the adjustment condition is a special case.
 
 ### The partially linear model
 
 $$
 \begin{aligned}
-Y &= \theta\, T + g(Z) + \varepsilon_Y, &\qquad \mathbb E[\varepsilon_Y \mid T, Z] &= 0,\\
-T &= m(Z) + \varepsilon_T, & \mathbb E[\varepsilon_T \mid Z] &= 0.
+Y &= \theta\, T + g(X) + \varepsilon_Y, &\qquad \mathbb E[\varepsilon_Y \mid T, X] &= 0,\\
+T &= m(X) + \varepsilon_T, & \mathbb E[\varepsilon_T \mid X] &= 0.
 \end{aligned}
 $$
-Here $m(Z) = \mathbb E[T \mid Z]$ is how $Z$ moves the treatment, and $g(Z)$ is how $Z$ moves the outcome other than through $T$. The prediction of $Y$ from $Z$ alone is
+Here $m(X) = \mathbb E[T \mid X]$ is how $X$ moves the treatment, and $g(X)$ is how $X$ moves the outcome other than through $T$. The prediction of $Y$ from $X$ alone is
 $$
-\ell(Z) = \mathbb E[Y \mid Z] = \theta\, m(Z) + g(Z).
+\ell(X) = \mathbb E[Y \mid X] = \theta\, m(X) + g(X).
 $$
 The functions $m$, $g$, and $\ell$ are **nuisance functions**: needed to get $\theta$, but not wanted for themselves.
 
-The lecture's simulation uses this model with $\theta = 1$, $n = 500$ rows, five independent standard normal inputs in $Z$, standard normal noises, and
+The lecture's simulation uses this model with $\theta = 1$, $n = 500$ rows, five independent standard normal inputs in $X$, standard normal noises, and
 $$
-m(Z) = \sin(2Z_1) + Z_2^2/2 - 1/2, \qquad g(Z) = \cos(2Z_1) + Z_2^2 + Z_3/2.
+m(X) = \sin(2X_1) + X_2^2/2 - 1/2, \qquad g(X) = \cos(2X_1) + X_2^2 + X_3/2.
 $$
-Both functions are curved in $Z_1$ and $Z_2$, so $Z$ confounds the effect of $T$ in a way that a linear model of $Z$ does not capture.
+Both functions are curved in $X_1$ and $X_2$, so $X$ confounds the effect of $T$ in a way that a linear model of $X$ does not capture.
 
 ### Residual on residual
 
-**Claim**: if $m$ and $\ell$ were known, the slope of $Y - \ell(Z)$ on $T - m(Z)$ would be $\theta$, provided $T$ still varies given $Z$.
+**Claim**: if $m$ and $\ell$ were known, the slope of $Y - \ell(X)$ on $T - m(X)$ would be $\theta$, provided $T$ still varies given $X$.
 
-Subtracting $\ell(Z) = \theta\, m(Z) + g(Z)$ from $Y$ leaves
+Subtracting $\ell(X) = \theta\, m(X) + g(X)$ from $Y$ leaves
 $$
-Y - \ell(Z) = \theta\,\big(T - m(Z)\big) + \varepsilon_Y,
+Y - \ell(X) = \theta\,\big(T - m(X)\big) + \varepsilon_Y,
 $$
-a regression through the origin of one residual on the other, whose error $\varepsilon_Y$ has mean zero given $T$ and $Z$. Among units with the same $Z$, the treatment still varies by $T - m(Z)$, and the slope uses only that variation. With linear regressions on $Z$ in place of $m$ and $\ell$, this is the partialling-out theorem; the coefficient then estimates $\theta$ when $g$ is linear.
+a regression through the origin of one residual on the other, whose error $\varepsilon_Y$ has mean zero given $T$ and $X$. Among units with the same $X$, the treatment still varies by $T - m(X)$, and the slope uses only that variation. With linear regressions on $X$ in place of $m$ and $\ell$, this is the partialling-out theorem; the coefficient then estimates $\theta$ when $g$ is linear.
 
 ### The method
 
 In practice $m$ and $\ell$ are unknown, so learners estimate them, each from other rows than the ones it predicts. Double machine learning, for the partially linear model:
 
 1. Split the rows at random into five folds.
-2. For each fold, fit a learner of $Y$ on $Z$ and a learner of $T$ on $Z$ to the other four folds, and use them to predict the rows of this fold: $\hat\ell(Z_i)$ and $\hat m(Z_i)$ (@fig-crossfit).
-3. Compute every row's residuals, $Y_i - \hat\ell(Z_i)$ and $T_i - \hat m(Z_i)$.
+2. For each fold, fit a learner of $Y$ on $X$ and a learner of $T$ on $X$ to the other four folds, and use them to predict the rows of this fold: $\hat\ell(X_i)$ and $\hat m(X_i)$ (@fig-crossfit).
+3. Compute every row's residuals, $Y_i - \hat\ell(X_i)$ and $T_i - \hat m(X_i)$.
 4. Regress the first residual on the second, through the origin:
 $$
-\hat\theta = \frac{\sum_i \big(T_i - \hat m(Z_i)\big)\big(Y_i - \hat\ell(Z_i)\big)}{\sum_i \big(T_i - \hat m(Z_i)\big)^2}.
+\hat\theta = \frac{\sum_i \big(T_i - \hat m(X_i)\big)\big(Y_i - \hat\ell(X_i)\big)}{\sum_i \big(T_i - \hat m(X_i)\big)^2}.
 $$
 5. Report $\hat\theta \pm 1.96\,\widehat{\mathrm{se}}$, with the standard error in "The interval".
 
@@ -159,25 +160,32 @@ expand_grid(round = 1:5, fold = 1:5) |>
 ```{r}
 #| label: fig-one-dataset
 #| fig-pos: "H"
-#| fig-cap: "A new data set from the model of the lecture's simulation ($\\theta = 1$, $n = 500$). Left: $Y$ against $T$, with the least-squares line (solid) and a line of slope $\\theta = 1$ (dashed). Right: the residuals of $Y$ and of $T$, each from bagged trees fitted to the other four folds, with the regression through the origin (solid) and a line of slope 1 (dashed)."
+#| fig-cap: "A new data set from the model of the lecture's simulation ($\\theta = 1$, $n = 500$). Left: $Y$ against $T$, with the least-squares line (solid) and a line of slope $\\theta = 1$ (dashed); shaded, the gap between them. Right: the residuals of $Y$ and of $T$, each from bagged trees fitted to the other four folds, with the regression through the origin (solid) and a line of slope 1 (dashed)."
 d1 <- plm(n_dml)
 fold1 <- sample(rep(1:5, length.out = n_dml))
 r_y <- d1$Y - crossfit(d1$Z, d1$Y, fold1); r_t <- d1$T - crossfit(d1$Z, d1$T, fold1)
 slope_raw <- unname(coef(lm(d1$Y ~ d1$T))[2]); slope_ror <- unname(ror(r_y, r_t)["est"])
-p_raw <- ggplot(tibble(T = d1$T, Y = d1$Y), aes(T, Y)) +
-  geom_point(colour = "grey60", size = 0.8) +
-  geom_smooth(method = "lm", formula = y ~ x, se = FALSE, colour = m_pink, linewidth = 1) +
-  geom_abline(slope = theta, intercept = mean(d1$Y) - theta * mean(d1$T), colour = v_teal, linetype = "dashed", linewidth = 0.9) +
-  labs(title = "Y on T", x = "T", y = "Y")
-p_ror <- ggplot(tibble(rt = r_t, ry = r_y), aes(rt, ry)) +
-  geom_point(colour = "grey60", size = 0.8) +
-  geom_abline(slope = slope_ror, intercept = 0, colour = m_pink, linewidth = 1) +
-  geom_abline(slope = theta, intercept = 0, colour = v_teal, linetype = "dashed", linewidth = 0.9) +
-  labs(title = "residual on residual", x = expression(T - hat(m)(Z)), y = expression(Y - hat("ℓ")(Z)))
+slope_panel <- function(x, y, slope, cx, cy, title, xlab, ylab) {
+  xr <- range(x); xs <- seq(xr[1], xr[2], length.out = 100)
+  gap <- tibble(x = xs, a = cy + slope * (xs - cx), b = cy + theta * (xs - cx))
+  ggplot(tibble(x = x, y = y), aes(x, y)) +
+    geom_point(colour = "grey78", size = 0.7) +
+    geom_ribbon(data = gap, aes(x, ymin = pmin(a, b), ymax = pmax(a, b)), inherit.aes = FALSE, fill = m_pink, alpha = 0.3) +
+    geom_line(data = gap, aes(x, a), colour = m_pink, linewidth = 1.2) +
+    geom_line(data = gap, aes(x, b), colour = "black", linetype = "dashed", linewidth = 0.9) +
+    annotate("label", x = xr[2], y = cy + slope * (xr[2] - cx), label = paste("slope", f2(slope)), hjust = 1.05, vjust = -0.35,
+             colour = m_pink, size = 3.4, label.size = 0, fill = alpha("white", 0.8)) +
+    annotate("label", x = xr[2], y = cy + theta * (xr[2] - cx), label = "θ = 1", hjust = 1.05, vjust = 1.35,
+             size = 3.4, label.size = 0, fill = alpha("white", 0.8)) +
+    labs(title = title, x = xlab, y = ylab)
+}
+p_raw <- slope_panel(d1$T, d1$Y, slope_raw, mean(d1$T), mean(d1$Y), "Y on T", "T", "Y")
+p_ror <- slope_panel(r_t, r_y, slope_ror, 0, 0, "residual on residual",
+                     expression(T - hat(m)(X)), expression(Y - hat("ℓ")(X)))
 p_raw + p_ror
 ```
 
-@fig-one-dataset shows the method on one simulated data set. The slope of $Y$ on $T$ is `r f2(slope_raw)`, because $Z$ moves both; the slope of residual on residual is `r f2(slope_ror)`.
+@fig-one-dataset shows the method on one simulated data set. The slope of $Y$ on $T$ is `r f2(slope_raw)`, because $X$ moves both; the slope of residual on residual is `r f2(slope_ror)`.
 
 ### The learners' errors
 
@@ -188,17 +196,17 @@ A simpler idea would be to subtract an estimate of $g$ from $Y$ and regress what
 ::: {.callout-note collapse="false" icon="false" title="Derivation [optional]"}
 Suppose a learner, fitted on other rows, gave us $\hat g$. Subtract it and regress on $T$ through the origin:
 $$
-\hat\theta_0 = \frac{\sum_i T_i\big(Y_i - \hat g(Z_i)\big)}{\sum_i T_i^2}.
+\hat\theta_0 = \frac{\sum_i T_i\big(Y_i - \hat g(X_i)\big)}{\sum_i T_i^2}.
 $$
-Substituting $Y_i = \theta T_i + g(Z_i) + \varepsilon_{Y,i}$,
+Substituting $Y_i = \theta T_i + g(X_i) + \varepsilon_{Y,i}$,
 $$
-\hat\theta_0 - \theta = \frac{\sum_i T_i\,(g - \hat g)(Z_i)}{\sum_i T_i^2} + \frac{\sum_i T_i\,\varepsilon_{Y,i}}{\sum_i T_i^2}.
+\hat\theta_0 - \theta = \frac{\sum_i T_i\,(g - \hat g)(X_i)}{\sum_i T_i^2} + \frac{\sum_i T_i\,\varepsilon_{Y,i}}{\sum_i T_i^2}.
 $$
-The second term has mean zero. Since $T = m(Z) + \varepsilon_T$ with $\mathbb E[\varepsilon_T \mid Z] = 0$, the first term is close to
+The second term has mean zero. Since $T = m(X) + \varepsilon_T$ with $\mathbb E[\varepsilon_T \mid X] = 0$, the first term is close to
 $$
-\frac{\mathbb E\big[m(Z)\,(g - \hat g)(Z)\big]}{\mathbb E[T^2]},
+\frac{\mathbb E\big[m(X)\,(g - \hat g)(X)\big]}{\mathbb E[T^2]},
 $$
-which is first order in the error of $\hat g$. It vanishes only when $\mathbb E[m(Z)(g - \hat g)(Z)] = 0$, which randomizing $T$ does not guarantee: if $T$ is $0$ or $1$ with probability one half, independent of $Z$, and $\hat g = g + c$, then $\hat\theta_0$ tends to $\theta - c$.
+which is first order in the error of $\hat g$. It vanishes only when $\mathbb E[m(X)(g - \hat g)(X)] = 0$, which randomizing $T$ does not guarantee: if $T$ is $0$ or $1$ with probability one half, independent of $X$, and $\hat g = g + c$, then $\hat\theta_0$ tends to $\theta - c$.
 
 Learners' errors shrink more slowly than $n^{-1/2}$, so this error can be larger than the standard error. And for a continuous $T$ there is no direct way to fit $g$: it equals $\ell - \theta m$, which involves $\theta$ itself.
 :::
@@ -209,11 +217,11 @@ Residualizing $T$ as well changes how the learners' errors enter. Write the erro
 $$
 \hat\theta - \theta \approx \frac{\mathbb E[ab] - \theta\,\mathbb E[b^2]}{\mathbb E[\varepsilon_T^2]} + \big(\text{noise with mean zero, of order } n^{-1/2}\big).
 $$
-The learners' errors enter only as products, $ab$ and $b^2$, which are much smaller than the errors when both are small. It is enough that both learners' root mean squared errors, over a new $Z$, shrink faster than $n^{-1/4}$ as $n$ grows: their products then shrink faster than $n^{-1/2}$, the size of the noise.
+The learners' errors enter only as products, $ab$ and $b^2$, which are much smaller than the errors when both are small. It is enough that both learners' root mean squared errors, over a new $X$, shrink faster than $n^{-1/4}$ as $n$ grows: their products then shrink faster than $n^{-1/2}$, the size of the noise.
 
 ```{r}
 #| label: fig-shrink
-#| fig-cap: "How a learner's error enters each estimate, computed on $10^6$ new rows from the model of the lecture's simulation, with no learner fitted. Each nuisance function is replaced by a shrunken version, its mean plus $(1 - s)$ times its deviation from the mean, as a learner that shrinks toward the mean might return. The first try's error grows in proportion to $s$. The error of residual on residual is here $s^2/(1 + s^2\\,\\mathrm{Var}(m(Z)))$, close to $s^2$ for small $s$. The gray band is plus or minus the average standard error of $\\hat\\theta$ in the simulation, with $n = 500$."
+#| fig-cap: "How a learner's error enters each estimate, computed on $10^6$ new rows from the model of the lecture's simulation, with no learner fitted. Each nuisance function is replaced by a shrunken version, its mean plus $(1 - s)$ times its deviation from the mean, as a learner that shrinks toward the mean might return. The first try's error grows in proportion to $s$. The error of residual on residual is here $s^2/(1 + s^2\\,\\mathrm{Var}(m(X)))$, close to $s^2$ for small $s$. The gray band is plus or minus the average standard error of $\\hat\\theta$ in the simulation, with $n = 500$."
 #| fig-height: 3.3
 n_big <- 1e6
 Zb <- matrix(rnorm(n_big * q_z), n_big)
@@ -242,39 +250,39 @@ bias_s |> pivot_longer(-s, names_to = "estimate", values_to = "error") |>
 @fig-shrink shows the difference, with learners that shrink each nuisance function toward its mean by a factor $1 - s$. With $s = 0.2$ the first try is off by `r f2(bias_at(0.2, "first"))`, about `r round(bias_at(0.2, "first") / se_500, 1)` standard errors, and residual on residual by `r f2(bias_at(0.2, "ror"))`.
 
 ::: {.callout-note collapse="false" icon="false" title="Derivation, a seminar exercise [optional]"}
-On the rows being scored, $\hat\ell$ and $\hat m$ are fixed functions of $Z$, because they were fitted on other rows. Then
+On the rows being scored, $\hat\ell$ and $\hat m$ are fixed functions of $X$, because they were fitted on other rows. Then
 $$
 \begin{aligned}
-T - \hat m(Z) &= \varepsilon_T - b, \\
-Y - \hat\ell(Z) &= \theta\,\varepsilon_T + \varepsilon_Y - a, \\
-Y - \hat\ell(Z) - \theta\,\big(T - \hat m(Z)\big) &= \varepsilon_Y - a + \theta\, b.
+T - \hat m(X) &= \varepsilon_T - b, \\
+Y - \hat\ell(X) &= \theta\,\varepsilon_T + \varepsilon_Y - a, \\
+Y - \hat\ell(X) - \theta\,\big(T - \hat m(X)\big) &= \varepsilon_Y - a + \theta\, b.
 \end{aligned}
 $$
 Multiplying out the definition of $\hat\theta$ gives the exact identity
 $$
-\hat\theta - \theta = \frac{\sum_i \psi_i}{\sum_i \big(T_i - \hat m(Z_i)\big)^2},
+\hat\theta - \theta = \frac{\sum_i \psi_i}{\sum_i \big(T_i - \hat m(X_i)\big)^2},
 $$
 where $\psi$, the **score**, is each row's contribution at the true $\theta$:
 $$
-\psi = \big(T - \hat m(Z)\big)\big(Y - \hat\ell(Z) - \theta\,(T - \hat m(Z))\big) = (\varepsilon_T - b)(\varepsilon_Y - a + \theta\, b).
+\psi = \big(T - \hat m(X)\big)\big(Y - \hat\ell(X) - \theta\,(T - \hat m(X))\big) = (\varepsilon_T - b)(\varepsilon_Y - a + \theta\, b).
 $$
 Averaged over a new row with the fits held fixed,
 $$
-\mathbb E_{T, Y, Z}[\psi] = \mathbb E[\varepsilon_T\varepsilon_Y] - \mathbb E[\varepsilon_T\, a] + \theta\,\mathbb E[\varepsilon_T\, b] - \mathbb E[b\,\varepsilon_Y] + \mathbb E[ab] - \theta\,\mathbb E[b^2] = \mathbb E[ab] - \theta\,\mathbb E[b^2].
+\mathbb E_{T, Y, X}[\psi] = \mathbb E[\varepsilon_T\varepsilon_Y] - \mathbb E[\varepsilon_T\, a] + \theta\,\mathbb E[\varepsilon_T\, b] - \mathbb E[b\,\varepsilon_Y] + \mathbb E[ab] - \theta\,\mathbb E[b^2] = \mathbb E[ab] - \theta\,\mathbb E[b^2].
 $$
-The four terms with a noise in them are zero: $\mathbb E[\varepsilon_Y \mid T, Z] = 0$ removes the first and fourth, and $\mathbb E[\varepsilon_T \mid Z] = 0$ removes the second and third, because $a$ and $b$ are functions of $Z$ alone. The denominator, divided by $n$, is close to $\mathbb E[\varepsilon_T^2] + \mathbb E[b^2]$, and $\mathbb E[b^2]$ is small beside $\mathbb E[\varepsilon_T^2]$ when $\hat m$ is accurate. That gives the claim.
+The four terms with a noise in them are zero: $\mathbb E[\varepsilon_Y \mid T, X] = 0$ removes the first and fourth, and $\mathbb E[\varepsilon_T \mid X] = 0$ removes the second and third, because $a$ and $b$ are functions of $X$ alone. The denominator, divided by $n$, is close to $\mathbb E[\varepsilon_T^2] + \mathbb E[b^2]$, and $\mathbb E[b^2]$ is small beside $\mathbb E[\varepsilon_T^2]$ when $\hat m$ is accurate. That gives the claim.
 
 The first try had one error to the first power; here the expected score has no first-order term in the learners' errors. Chernozhukov et al. call the property behind this **Neyman orthogonality**: the expected score does not change, to first order, when the nuisance functions move a little from their true values. CausalML (section 9.2, Remark 9.2.4) computes the corresponding derivative for the first try and finds that it is not zero in general.
 :::
 
 ### Cross-fitting
 
-The claims above assume that, on the rows being scored, $\hat\ell$ and $\hat m$ are fixed functions of $Z$. A learner fitted to the same rows would have absorbed part of each row's own noise, and the products above would no longer be the whole error. Cross-fitting (@fig-crossfit) gives every row residuals from fits that did not use it, and still uses every row for fitting.
+The claims above assume that, on the rows being scored, $\hat\ell$ and $\hat m$ are fixed functions of $X$. A learner fitted to the same rows would have absorbed part of each row's own noise, and the products above would no longer be the whole error. Cross-fitting (@fig-crossfit) gives every row residuals from fits that did not use it, and still uses every row for fitting.
 
 For the bagged trees of the lecture's simulation, which stop splitting a node once it holds 20 rows or fewer, removing cross-fitting changed little (see "Ablation"). A learner that overfits its own rows does break the in-sample version; CausalML's Figure 9.2 shows an example.
 
 ::: {.callout-note collapse="false" icon="false" title="Cross-fitting and the zero terms [optional]"}
-The derivation used that $\mathbb E[\varepsilon_T\, a]$, $\mathbb E[\varepsilon_T\, b]$, and $\mathbb E[b\,\varepsilon_Y]$ are zero, which holds when $a$ and $b$ are fixed functions of $Z$ on the rows being scored. If $\hat\ell$ were fitted to the same rows, $\hat\ell(Z_i)$ would have absorbed some of row $i$'s noise $\theta\varepsilon_{T,i} + \varepsilon_{Y,i}$, and $\frac1n\sum_i \varepsilon_{T,i}\, a(Z_i)$ would no longer average to zero. Learners that follow their own rows closely, such as fully grown trees or boosting run for many iterations, give biased in-sample estimates. At the extreme, a learner that fits its own rows exactly makes every residual $T_i - \hat m(Z_i)$ zero, and $\hat\theta$ is not defined.
+The derivation used that $\mathbb E[\varepsilon_T\, a]$, $\mathbb E[\varepsilon_T\, b]$, and $\mathbb E[b\,\varepsilon_Y]$ are zero, which holds when $a$ and $b$ are fixed functions of $X$ on the rows being scored. If $\hat\ell$ were fitted to the same rows, $\hat\ell(X_i)$ would have absorbed some of row $i$'s noise $\theta\varepsilon_{T,i} + \varepsilon_{Y,i}$, and $\frac1n\sum_i \varepsilon_{T,i}\, a(X_i)$ would no longer average to zero. Learners that follow their own rows closely, such as fully grown trees or boosting run for many iterations, give biased in-sample estimates. At the extreme, a learner that fits its own rows exactly makes every residual $T_i - \hat m(X_i)$ zero, and $\hat\theta$ is not defined.
 
 Step 4 runs one regression on all the residuals, as CausalML does; averaging one estimate per fold is the other common version.
 :::
@@ -290,16 +298,16 @@ In the lecture's simulation, with the same learner for both predictions (root me
 | linear regression | `r f2(lt("linear", "rmse_y"))` | `r f2(lt("linear", "rmse_t"))` | `r f2(lt("linear", "mean"))` |
 | bagged trees | `r f2(lt("dml", "rmse_y"))` | `r f2(lt("dml", "rmse_t"))` | `r f2(lt("dml", "mean"))` |
 
-No learner can do better than the noise: $\sqrt 2 \approx 1.41$ for $Y$, since $Y - \ell(Z) = \theta\varepsilon_T + \varepsilon_Y$, and 1 for $T$. Linear regression predicts barely better than the mean, because the confounding is curved.
+No learner can do better than the noise: $\sqrt 2 \approx 1.41$ for $Y$, since $Y - \ell(X) = \theta\varepsilon_T + \varepsilon_Y$, and 1 for $T$. Linear regression predicts barely better than the mean, because the confounding is curved.
 :::
 
 ### Double lasso
 
-With the lasso as the learner for both $Y$ and $T$, residual on residual is the **double lasso** (CausalML, section 4.2). It suits data where $Z$ has many inputs, perhaps nearly as many as there are rows, and each prediction needs only a few of them: least squares on all the inputs is then noisy or impossible, and the lasso keeps the ones that predict. The second lasso is what protects the estimate. A single lasso of $Y$ on $T$ and $Z$ keeps the inputs that predict $Y$, and can drop one that predicts $Y$ only weakly but $T$ strongly; leaving out such a confounder biases $\hat\theta$, and the lasso of $T$ on $Z$ keeps it. In CausalML's example, with 90 countries and about 60 controls, the least-squares interval for how fast poorer countries catch up includes zero, and the double lasso's excludes it.
+With the lasso as the learner for both $Y$ and $T$, residual on residual is the **double lasso** (CausalML, section 4.2). It suits data where $X$ has many inputs, perhaps nearly as many as there are rows, and each prediction needs only a few of them: least squares on all the inputs is then noisy or impossible, and the lasso keeps the ones that predict. The second lasso is what protects the estimate. A single lasso of $Y$ on $T$ and $X$ keeps the inputs that predict $Y$, and can drop one that predicts $Y$ only weakly but $T$ strongly; leaving out such a confounder biases $\hat\theta$, and the lasso of $T$ on $X$ keeps it. In CausalML's example, with 90 countries and about 60 controls, the least-squares interval for how fast poorer countries catch up includes zero, and the double lasso's excludes it.
 
 ### The interval
 
-The standard error comes from the residual regression and allows the variance of the noise to differ across rows. With $\tilde t_i = T_i - \hat m(Z_i)$ and $\hat e_i = Y_i - \hat\ell(Z_i) - \hat\theta\,\tilde t_i$,
+The standard error comes from the residual regression and allows the variance of the noise to differ across rows. With $\tilde t_i = T_i - \hat m(X_i)$ and $\hat e_i = Y_i - \hat\ell(X_i) - \hat\theta\,\tilde t_i$,
 $$
 \widehat{\mathrm{se}}(\hat\theta) = \frac{\sqrt{\sum_i \tilde t_i^{\,2}\,\hat e_i^{\,2}}}{\sum_i \tilde t_i^{\,2}}.
 $$
@@ -328,21 +336,21 @@ ggplot(d_est, aes(est, version)) +
 
 ### Limits
 
-- **No causal claim unless $Z$ is a valid adjustment set**, for example by meeting the adjustment condition: $Z$ holds every common cause of $T$ and $Y$ (or variables through which all of its effect on $T$, or on $Y$, passes) and no consequence of $T$, and every value of $T$ is possible at every value of $Z$. A common cause of $T$ and $Y$ that acts on both of them other than through $Z$ (the right graph of @fig-dags) biases $\hat\theta$ however good the learners are, and nothing in the data reveals it.
-- **Weak overlap.** If $Z$ nearly determines $T$, then $T - \hat m(Z)$ is close to zero for most rows, and $\hat\theta$ divides by almost nothing.
-- **An effect that varies.** If the effect of $T$ differs between units, $\hat\theta$ estimates a weighted average of the effects, weighted toward units whose treatment varies most given $Z$. It generally differs from the average effect, and one number cannot say who a treatment helps most: that needs an estimate of the effect as a function of $Z$.
-- [optional] The weighted average: if $Y = \theta(Z)\,T + g(Z) + \varepsilon_Y$, then $Y - \ell(Z) = \theta(Z)\,\varepsilon_T + \varepsilon_Y$, and residual on residual estimates
+- **No causal claim unless $X$ is a valid adjustment set**, for example by meeting the adjustment condition: $X$ holds every common cause of $T$ and $Y$ (or variables through which all of its effect on $T$, or on $Y$, passes) and no consequence of $T$, and every value of $T$ is possible at every value of $X$. A common cause of $T$ and $Y$ that acts on both of them other than through $X$ (the right graph of @fig-dags) biases $\hat\theta$ however good the learners are, and nothing in the data reveals it.
+- **Weak overlap.** If $X$ nearly determines $T$, then $T - \hat m(X)$ is close to zero for most rows, and $\hat\theta$ divides by almost nothing.
+- **An effect that varies.** If the effect of $T$ differs between units, $\hat\theta$ estimates a weighted average of the effects, weighted toward units whose treatment varies most given $X$. It generally differs from the average effect, and one number cannot say who a treatment helps most: that needs an estimate of the effect as a function of $X$.
+- [optional] The weighted average: if $Y = \theta(X)\,T + g(X) + \varepsilon_Y$, then $Y - \ell(X) = \theta(X)\,\varepsilon_T + \varepsilon_Y$, and residual on residual estimates
 $$
-\frac{\mathbb E\big[\theta(Z)\,\mathrm{Var}(T \mid Z)\big]}{\mathbb E\big[\mathrm{Var}(T \mid Z)\big]}.
+\frac{\mathbb E\big[\theta(X)\,\mathrm{Var}(T \mid X)\big]}{\mathbb E\big[\mathrm{Var}(T \mid X)\big]}.
 $$
-This equals the average effect $\mathbb E[\theta(Z)]$ when $\mathrm{Var}(T \mid Z)$ does not depend on $Z$. For a binary $T$, $\mathrm{Var}(T \mid Z) = m(Z)\big(1 - m(Z)\big)$, and these are called overlap weights (CausalML, Remark 9.3.3).
+This equals the average effect $\mathbb E[\theta(X)]$ when $\mathrm{Var}(T \mid X)$ does not depend on $X$. For a binary $T$, $\mathrm{Var}(T \mid X) = m(X)\big(1 - m(X)\big)$, and these are called overlap weights (CausalML, Remark 9.3.3).
 
 ### Takeaways
 
 - With the two means $m$ and $\ell$ known, the slope of the outcome's residual on the treatment's residual is $\theta$. Double machine learning estimates both means with learners.
 - Fit each learner on other rows than the ones it predicts (cross-fitting).
 - Residualizing both makes the learners' errors enter only as products, so learners whose root mean squared errors shrink faster than $n^{-1/4}$, which can be far slower than $n^{-1/2}$, still give a valid interval for $\theta$.
-- The slope answers a question about prediction under any graph. It is a causal effect only when $Z$ is a valid adjustment set, which neither a learner nor a prediction score can check.
+- The slope answers a question about prediction under any graph. It is a causal effect only when $X$ is a valid adjustment set, which neither a learner nor a prediction score can check.
 
 ## Kernels and feature transformations
 
@@ -392,7 +400,7 @@ The first form solves a $p \times p$ system, the second an $n \times n$ one (@fi
 $$
 \bar y + x^T\hat\beta_\lambda = \bar y + (\mathbf X x)^T(\mathbf X\mathbf X^T + \lambda\mathbf I_n)^{-1}\mathbf y,
 $$
-and the second form uses the inputs only through inner products: $x_i^T x_j$ in $\mathbf X\mathbf X^T$, and $x_i^T x$ in $\mathbf X x$.
+and the second form uses the inputs only through inner products: $x_i^T x_{i'}$ in $\mathbf X\mathbf X^T$, and $x_i^T x$ in $\mathbf X x$. Here $x_i \in \mathbb R^p$ is the vector of inputs of observation $i$ (the $i$th row of $\mathbf X$), and $i'$ indexes a second observation; $j$ is kept for the inputs, as in $x_{ij}$.
 
 ```{r}
 #| label: fig-shapes
@@ -410,15 +418,15 @@ ggplot(shapes) +
 
 ### Kernels
 
-A **kernel** is a function $K(x, x')$ of two inputs that is symmetric, $K(x, x') = K(x', x)$, and positive semi-definite: for every $n$ and every $x_1, \ldots, x_n$, the $n \times n$ matrix $\mathbf K$ with entries $K(x_i, x_j)$ satisfies
+A **kernel** is a function $K(x, x')$ of two inputs that is symmetric, $K(x, x') = K(x', x)$, and positive semi-definite: for every $n$ and every $x_1, \ldots, x_n$, the $n \times n$ matrix $\mathbf K$ with entries $K(x_i, x_{i'})$ satisfies
 $$
-c^T\mathbf K c = \sum_{i,j} c_i c_j K(x_i, x_j) \ge 0 \quad\text{for every } c \in \mathbb R^n.
+c^T\mathbf K c = \sum_{i, i'} c_i c_{i'} K(x_i, x_{i'}) \ge 0 \quad\text{for every } c \in \mathbb R^n.
 $$
 
 **Claim**: for any feature map $\varphi$, the inner product of the features, $K(x, x') = \langle \varphi(x), \varphi(x') \rangle$, is a kernel.
 
 ::: {.callout-note collapse="false" icon="false" title="Proof [optional]"}
-It is symmetric because inner products are. And $c^T\mathbf K c = \sum_{i,j} c_i c_j \langle \varphi(x_i), \varphi(x_j)\rangle = \big\|\sum_i c_i\varphi(x_i)\big\|^2 \ge 0$.
+It is symmetric because inner products are. And $c^T\mathbf K c = \sum_{i, i'} c_i c_{i'} \langle \varphi(x_i), \varphi(x_{i'})\rangle = \big\|\sum_i c_i\varphi(x_i)\big\|^2 \ge 0$.
 
 The feature maps of the converse, stated after this box, live in what is called a reproducing kernel Hilbert space, the space of functions that the kernel defines.
 :::
@@ -441,7 +449,7 @@ A kernel can be read as a similarity between two inputs (@fig-similarity). The G
 
 ```{r}
 #| label: fig-similarity
-#| fig-cap: "Top: $K(x, x_0)$ as a function of $x$, for $x_0 = 0.5$ (dashed line), for the Gaussian kernel with three bandwidths and the polynomial kernel of degree 2. Bottom: the matrix of $K(x_i, x_j)$ for 25 points from $-1$ to $1$, each divided by its largest entry."
+#| fig-cap: "Top: $K(x, x_0)$ as a function of $x$, for $x_0 = 0.5$ (dashed line), for the Gaussian kernel with three bandwidths and the polynomial kernel of degree 2. Bottom: the matrix of $K(x_i, x_{i'})$ for 25 points from $-1$ to $1$, each divided by its largest entry."
 #| fig-height: 5.2
 x8 <- seq(-2, 2, length.out = 401); x0 <- 0.5
 k8 <- map_dfr(c(0.25, 0.5, 1), function(h) tibble(x = x8, K = exp(-(x8 - x0)^2 / (2 * h^2)), h = paste("h =", h)))
@@ -456,16 +464,16 @@ p8b <- ggplot(tibble(x = x8, K = (1 + x8 * x0)^2), aes(x, K)) +
   labs(title = "polynomial, degree 2", x = "x", y = "K(x, 0.5)")
 xg <- seq(-1, 1, length.out = 25)
 kg <- bind_rows(
-  expand_grid(i = 1:25, j = 1:25) |> mutate(K = exp(-(xg[i] - xg[j])^2 / (2 * 0.25^2)), kind = "Gaussian, h = 0.25"),
-  expand_grid(i = 1:25, j = 1:25) |> mutate(K = (1 + xg[i] * xg[j])^2, kind = "polynomial, degree 2")) |>
+  expand_grid(i = 1:25, i2 = 1:25) |> mutate(K = exp(-(xg[i] - xg[i2])^2 / (2 * 0.25^2)), kind = "Gaussian, h = 0.25"),
+  expand_grid(i = 1:25, i2 = 1:25) |> mutate(K = (1 + xg[i] * xg[i2])^2, kind = "polynomial, degree 2")) |>
   group_by(kind) |> mutate(K = K / max(K)) |> ungroup()
-p8c <- ggplot(kg, aes(xg[j], xg[i], fill = K)) +
+p8c <- ggplot(kg, aes(xg[i2], xg[i], fill = K)) +
   geom_tile() +
   facet_wrap(~ kind) +
   scale_fill_viridis_c(name = "K / max") +
   scale_y_reverse() +
   coord_equal() +
-  labs(x = expression(x[j]), y = expression(x[i])) +
+  labs(x = expression(x[i*minute]), y = expression(x[i])) +
   theme(axis.text = element_blank())
 (p8a + p8b) / p8c
 ```
@@ -480,7 +488,7 @@ Not every function of $\langle x, x'\rangle$ is a kernel. The "neural network ke
 
 ### Kernel ridge
 
-Replace every inner product in the second form of ridge by the kernel: the $n \times n$ matrix $\mathbf K$ with entries $K(x_i, x_j)$, and $\mathbf k(x) = \big(K(x, x_1), \ldots, K(x, x_n)\big)$. With $\mathbf y$ centered,
+Replace every inner product in the second form of ridge by the kernel: the $n \times n$ matrix $\mathbf K$ with entries $K(x_i, x_{i'})$, and $\mathbf k(x) = \big(K(x, x_1), \ldots, K(x, x_n)\big)$. With $\mathbf y$ centered,
 $$
 \hat f(x) = \bar y + \mathbf k(x)^T(\mathbf K + \lambda\mathbf I)^{-1}\mathbf y = \bar y + \sum_{i=1}^n \hat\alpha_i\, K(x, x_i), \qquad \hat\alpha = (\mathbf K + \lambda\mathbf I)^{-1}\mathbf y.
 $$
@@ -549,7 +557,7 @@ p10a / p10b + plot_layout(heights = c(1.1, 1.6))
 ```
 
 ::: {.callout-note collapse="false" icon="false" title="Weights and rates [optional]"}
-$k$-nearest neighbors gives weight $1/k$ to each of the $k$ nearest training points. The kernel-weighted average gives row $i$ the weight $K(x, x_i)/\sum_j K(x, x_j)$, which for the Gaussian kernel is never negative.
+$k$-nearest neighbors gives weight $1/k$ to each of the $k$ nearest training points. The kernel-weighted average gives row $i$ the weight $K(x, x_i)/\sum_{i'} K(x, x_{i'})$, which for the Gaussian kernel is never negative.
 
 The kernel-weighted average fits a weighted constant around each $x$; the local regression of ISLR, section 7.6, fits a weighted line.
 
@@ -594,7 +602,7 @@ A network with one hidden layer of $M$ units has features
 $$
 h_k(x) = g^{-1}(w_{k0} + w_k^T x), \qquad k = 1, \ldots, M,
 $$
-with $g^{-1}$ the logistic function (the inverse link on the slide "A GLM of GLMs", not the $g(Z)$ of the first section), and output $f(x) = \beta_0 + \sum_{k=1}^M \beta_k h_k(x)$. Each unit is a smoothed step in one direction of the input space, and weighted sums of steps can make bumps and curves (@fig-units).
+with $g^{-1}$ the logistic function (the inverse link on the slide "A GLM of GLMs", not the $g(X)$ of the first section), and output $f(x) = \beta_0 + \sum_{k=1}^M \beta_k h_k(x)$. Each unit is a smoothed step in one direction of the input space, and weighted sums of steps can make bumps and curves (@fig-units).
 
 ```{r}
 #| label: fig-units
@@ -764,9 +772,9 @@ An **ablation** removes or replaces one part of a method, holds everything else 
 #| fig-cap: "Double machine learning as a pipeline, and the part that each row of the lecture's ablation removed (italic)."
 #| fig-height: 2.7
 bx <- tribble(~x, ~y, ~lab,
-  0, 1, "data\nY, T, Z",
-  2.4, 1.75, "learner for ℓ: Y on Z,\nfitted on other folds",
-  2.4, 0.25, "learner for m: T on Z,\nfitted on other folds",
+  0, 1, "data\nY, T, X",
+  2.4, 1.75, "learner for ℓ: Y on X,\nfitted on other folds",
+  2.4, 0.25, "learner for m: T on X,\nfitted on other folds",
   4.9, 1, "residuals\nof Y and of T",
   7.2, 1, "estimate of θ: residual\non residual, ± 1.96 se")
 arr <- tribble(~x, ~y, ~xend, ~yend,
@@ -804,14 +812,14 @@ The lecture ran each version on the same `r R_dml` data sets from the simulation
 | no cross-fitting | `r f2(dt("insample", "mean"))` | `r dt("insample", "cover")` |
 | all parts: double machine learning | `r f2(dt("dml", "mean"))` | `r dt("dml", "cover")` |
 
-The first two rows keep the confounding: as $n$ grows they tend to `r f2(lim_none)` and `r f2(lim_linear)`. The confounding comes through $Z_2^2$, which has no linear part, so linear partialling out removes none of it; it removes only some of $T$'s variation, which makes the bias slightly larger. Without residualizing $T$, the estimate falls toward `r f2(lim_yonly)`, even with a perfect learner, because it subtracts $\hat\ell(Z)$, not $\hat g(Z)$.
+The first two rows keep the confounding: as $n$ grows they tend to `r f2(lim_none)` and `r f2(lim_linear)`. The confounding comes through $X_2^2$, which has no linear part, so linear partialling out removes none of it; it removes only some of $T$'s variation, which makes the bias slightly larger. Without residualizing $T$, the estimate falls toward `r f2(lim_yonly)`, even with a perfect learner, because it subtracts $\hat\ell(X)$, not $\hat g(X)$.
 
 Removing cross-fitting changed little for these trees. Paired over the `r R_dml` data sets, the in-sample estimate was on average `r f3(abs(cf_diff_mean))` `r ifelse(cf_diff_mean < 0, "lower", "higher")` than the cross-fitted one (standard error `r f3(cf_diff_se)`), small beside the estimates' spread of `r f2(dt("dml", "sd"))`. Other learners do need it (see "Cross-fitting").
 
 ::: {.callout-note collapse="false" icon="false" title="Limits with the true functions [optional]"}
-The version without $T$ residualized subtracts $\hat\ell(Z)$, and $\ell$ still contains $\theta\, m(Z)$.
+The version without $T$ residualized subtracts $\hat\ell(X)$, and $\ell$ still contains $\theta\, m(X)$.
 
-With the true functions in place of the learners: regressing $Y$ on $T$ gives $\theta + \mathrm{Cov}(T, g)/\mathrm{Var}(T)$, and here $\mathrm{Cov}(T, g) = \mathrm{Cov}(m, g) = 1$ and $\mathrm{Var}(T) = 1 + \mathrm{Var}(m) \approx 2$. Linear partialling out gives $\theta$ plus the same ratio for the parts of $T$ and $g$ that a linear regression on $Z$ leaves, which is `r f2(lim_linear - theta)` here. Without residualizing $T$, the estimate is $\sum_i T_i\big(Y_i - \ell(Z_i)\big)/\sum_i T_i^2$, and since $Y - \ell(Z) = \theta\varepsilon_T + \varepsilon_Y$ and $\mathbb E[T\varepsilon_T] = \mathbb E[\varepsilon_T^2]$, it tends to $\theta\,\mathbb E[\varepsilon_T^2]/\mathbb E[T^2] = 1/(1 + \mathrm{Var}(m))$.
+With the true functions in place of the learners: regressing $Y$ on $T$ gives $\theta + \mathrm{Cov}(T, g)/\mathrm{Var}(T)$, and here $\mathrm{Cov}(T, g) = \mathrm{Cov}(m, g) = 1$ and $\mathrm{Var}(T) = 1 + \mathrm{Var}(m) \approx 2$. Linear partialling out gives $\theta$ plus the same ratio for the parts of $T$ and $g$ that a linear regression on $X$ leaves, which is `r f2(lim_linear - theta)` here. Without residualizing $T$, the estimate is $\sum_i T_i\big(Y_i - \ell(X_i)\big)/\sum_i T_i^2$, and since $Y - \ell(X) = \theta\varepsilon_T + \varepsilon_Y$ and $\mathbb E[T\varepsilon_T] = \mathbb E[\varepsilon_T^2]$, it tends to $\theta\,\mathbb E[\varepsilon_T^2]/\mathbb E[T^2] = 1/(1 + \mathrm{Var}(m))$.
 :::
 
 ### Rules for an ablation

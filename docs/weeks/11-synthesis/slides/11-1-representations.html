@@ -139,45 +139,45 @@
 <section id="where-we-left-off" class="slide level2" data-minutes="2">
 <h2>Where we left off</h2>
 <p>A winning score shows that one model beats another, on one target and one distribution</p>
-<p>Deciding whether to offer extra care needs something a score does not give: how much the care changes the outcome, an <strong>effect</strong></p>
-<p>Today:</p>
-<ul>
-<li>An effect estimated with flexible fits: double machine learning</li>
-<li>Features fixed in advance (kernels) and fitted to the outcome (networks)</li>
-<li>How to tell which parts of a method are needed</li>
-</ul>
+<p>Deciding whether to offer extra care needs something a score does not give: how much the care changes the outcome, a <strong>causal effect</strong></p>
 </section>
 <section id="section" class="slide level2 inverse">
 <h2></h2>
-<h3 id="double-machine-learning-kernels-and-networks">Double machine learning, kernels, and networks</h3>
-<p>Part 1: an effect from flexible fits</p>
-<p>Part 2: kernels, features fixed in advance</p>
-<p>Part 3: networks, features fitted to the outcome</p>
+<h3 id="causality-kernels-and-deep-networks">Causality, kernels, and deep networks</h3>
+<ol type="1">
+<li>ML for causality: Double Machine Learning (DML)</li>
+<li>Kernels and feature transformations</li>
+<li>Deep networks and feature learning</li>
+<li>Ablation</li>
+</ol>
 </section>
-<section id="section-1" class="slide level2 inverse center">
+<section id="section-1" class="slide level2 inverse center" data-background-image="img/part1-dml.png" data-background-size="cover" data-background-opacity="0.65" data-background-color="#440154">
 <h2></h2>
-<h3 id="part-1-an-effect-from-flexible-fits">Part 1: an effect from flexible fits</h3>
-</section>
-<section id="the-target-is-an-effect" class="slide level2">
-<h2>The target is an effect</h2>
-<div class="columns">
-<div class="column" style="width:62%;">
-<p>Treatment <span class="math inline">\(T\)</span>, outcome <span class="math inline">\(Y\)</span>, and, in the model of the DAG beside this, inputs <span class="math inline">\(Z\)</span> that hold every common cause of <span class="math inline">\(T\)</span> and <span class="math inline">\(Y\)</span> and no consequence of <span class="math inline">\(T\)</span></p>
-<div class="retrieval">
-<p>Adjustment theorem: <span class="math inline">\(\mathbb E[Y \mid do(T = t)] = \mathbb E_Z\big[\mathbb E[Y \mid T = t, Z]\big]\)</span>, if <span class="math inline">\(P(T = t \mid Z) &gt; 0\)</span> (for a continuous <span class="math inline">\(T\)</span>, a positive density)</p>
+<h3 id="ml-for-causality-double-machine-learning-dml">ML for causality: Double Machine Learning (DML)</h3>
+<div style="max-width: 640px; font-size: 0.6em;">
+<blockquote>
+<p>The aim of science is to seek the simplest explanations of complex facts. We are apt to fall into the error of thinking that the facts are simple because simplicity is the goal of our quest. The guiding motto in the life of every natural philosopher should be, Seek simplicity and distrust it.</p>
+<p>– Alfred North Whitehead, <em>The Concept of Nature</em> (1920)</p>
+</blockquote>
 </div>
-<p>If the effect of <span class="math inline">\(T\)</span> is the same for every unit and linear in <span class="math inline">\(t\)</span>, the whole curve is one number <span class="math inline">\(\theta\)</span>: <span class="math display">\[\mathbb E[Y \mid do(T = t)] = \theta\, t + \text{constant}\]</span></p>
-</div><div class="column" style="width:38%;">
-<div class="cell">
+</section>
+<section id="prediction-and-intervention" class="slide level2" data-minutes="2">
+<h2>Prediction and intervention</h2>
+<div class="cell" data-layout-align="center">
 <div class="cell-output-display">
-<div>
+<div class="quarto-figure quarto-figure-center">
 <figure>
-<p><img data-src="11-1-representations_files/figure-revealjs/dag-plm-1.png" style="width:100.0%"></p>
+<p><img data-src="11-1-representations_files/figure-revealjs/dags-two-1.png" class="quarto-figure quarto-figure-center" width="1650"></p>
 </figure>
 </div>
 </div>
 </div>
-</div></div>
+<p>Treatment <span class="math inline">\(T\)</span>, outcome <span class="math inline">\(Y\)</span>, inputs <span class="math inline">\(X\)</span>:</p>
+<ol type="1">
+<li>How does the predicted <span class="math inline">\(Y\)</span> change when <span class="math inline">\(T\)</span> rises by one unit and <span class="math inline">\(X\)</span> is held fixed?</li>
+<li>How would <span class="math inline">\(Y\)</span> change if we intervened to raise <span class="math inline">\(T\)</span> by one unit?</li>
+</ol>
+<p>They agree under the <strong>adjustment condition</strong> (left graph): <span class="math inline">\(X\)</span> holds every common cause of <span class="math inline">\(T\)</span> and <span class="math inline">\(Y\)</span>, no consequence of <span class="math inline">\(T\)</span>, and every <span class="math inline">\(T\)</span> is possible at every <span class="math inline">\(X\)</span>; in general, when <span class="math inline">\(X\)</span> is a <strong>valid adjustment set</strong></p>
 </section>
 <section id="strategy-two-staged-regression" class="slide level2">
 <h2>Strategy: two staged regression</h2>
@@ -185,7 +185,7 @@
 <li>Parametric</li>
 </ul>
 <p><span class="math display">\[
-Y = T\theta + Z\beta + \varepsilon_Y, \qquad T = Z\alpha + \varepsilon_T
+Y = T\theta + X\beta + \varepsilon_Y, \qquad T = X\alpha + \varepsilon_T
 \]</span></p>
 <p>Estimate <span class="math inline">\(\hat\theta\)</span> from e.g.&nbsp;2SLS</p>
 <div class="fragment">
@@ -193,86 +193,40 @@ Y = T\theta + Z\beta + \varepsilon_Y, \qquad T = Z\alpha + \varepsilon_T
 <li>Non/semi-parametric <a href="https://en.wikipedia.org/wiki/Partially_linear_model">PLM</a> (“<em>double machine learning</em>”)</li>
 </ul>
 <p><span class="math display">\[
-Y = T\theta + g(Z) + \varepsilon_Y, \qquad T = m(Z) + \varepsilon_T
+Y = T\theta + g(X) + \varepsilon_Y, \qquad T = m(X) + \varepsilon_T
 \]</span></p>
 <p>Replace LS (least squares) with machine learning methods to estimate “<em>nuisance functions</em>” <span class="math inline">\(\hat g\)</span> and <span class="math inline">\(\hat m\)</span></p>
 </div>
 </section>
-<section id="the-partially-linear-model" class="slide level2">
-<h2>The partially linear model</h2>
-<p><span class="math display">\[
-\begin{aligned}
-Y &amp;= \theta\, T + g(Z) + \varepsilon_Y, &amp;\qquad \mathbb E[\varepsilon_Y \mid T, Z] &amp;= 0\\
-T &amp;= m(Z) + \varepsilon_T, &amp; \mathbb E[\varepsilon_T \mid Z] &amp;= 0
-\end{aligned}
-\]</span></p>
-<ul>
-<li><span class="math inline">\(m(Z) = \mathbb E[T \mid Z]\)</span> moves the treatment; <span class="math inline">\(g(Z)\)</span> moves the outcome directly</li>
-<li>Regressing <span class="math inline">\(Y\)</span> on <span class="math inline">\(Z\)</span> alone estimates neither <span class="math inline">\(g\)</span> nor <span class="math inline">\(\theta\)</span>, but <span class="math display">\[\ell(Z) = \mathbb E[Y \mid Z] = \theta\, m(Z) + g(Z)\]</span></li>
-<li><span class="math inline">\(m\)</span>, <span class="math inline">\(g\)</span>, <span class="math inline">\(\ell\)</span> are <strong>nuisance functions</strong>: needed to get <span class="math inline">\(\theta\)</span>, not wanted for themselves. Learners can fit <span class="math inline">\(m\)</span> and <span class="math inline">\(\ell\)</span></li>
-</ul>
-<div class="leave">
-<p>Under the adjustment condition, <span class="math inline">\(\theta\)</span> is the effect of <span class="math inline">\(T\)</span> on <span class="math inline">\(Y\)</span></p>
-</div>
-</section>
-<section id="a-first-try" class="slide level2" data-minutes="3">
-<h2>A first try</h2>
-<p>Suppose a learner, fitted on other rows, gave us <span class="math inline">\(\hat g\)</span>. Subtract it and regress on <span class="math inline">\(T\)</span>: <span class="math display">\[
-\hat\theta_0 = \frac{\sum_i T_i\big(Y_i - \hat g(Z_i)\big)}{\sum_i T_i^2},
-\qquad
-\hat\theta_0 - \theta = \frac{\sum_i T_i\,\big(g - \hat g\big)(Z_i)}{\sum_i T_i^2} + \frac{\sum_i T_i\,\varepsilon_{Y,i}}{\sum_i T_i^2}
-\]</span></p>
-<ul>
-<li>The second term averages to zero</li>
-<li>The first is close to <span class="math inline">\(\mathbb E\big[m(Z)\,(g - \hat g)(Z)\big] / \mathbb E[T^2]\)</span>: first order in the error of <span class="math inline">\(\hat g\)</span></li>
-<li>A learner’s error shrinks more slowly than <span class="math inline">\(n^{-1/2}\)</span>, so this term can dominate the standard error</li>
-</ul>
-<p>And <span class="math inline">\(Y\)</span> on <span class="math inline">\(Z\)</span> estimates <span class="math inline">\(\ell\)</span>, not <span class="math inline">\(g\)</span>: for a continuous <span class="math inline">\(T\)</span>, fitting <span class="math inline">\(g = \ell - \theta m\)</span> needs <span class="math inline">\(\theta\)</span> itself</p>
-</section>
 <section id="residual-on-residual" class="slide level2">
 <h2>Residual on residual</h2>
-<p>Partial <span class="math inline">\(Z\)</span> out of both, with any learner, then one regression through the origin: <span class="math display">\[
-\hat\theta = \frac{\sum_i \big(T_i - \hat m(Z_i)\big)\big(Y_i - \hat\ell(Z_i)\big)}{\sum_i \big(T_i - \hat m(Z_i)\big)^2}
+<p>Learners can fit <span class="math inline">\(m(X) = \mathbb E[T \mid X]\)</span> and <span class="math inline">\(\ell(X) = \mathbb E[Y \mid X] = \theta\, m(X) + g(X)\)</span>. Subtract <span class="math inline">\(\ell(X)\)</span> from <span class="math inline">\(Y\)</span>: <span class="math display">\[
+Y - \ell(X) = \theta\,\big(T - m(X)\big) + \varepsilon_Y
 \]</span></p>
+<p><strong>Claim</strong>: if <span class="math inline">\(m\)</span> and <span class="math inline">\(\ell\)</span> were known, the slope of <span class="math inline">\(Y - \ell(X)\)</span> on <span class="math inline">\(T - m(X)\)</span>, through the origin, would be <span class="math inline">\(\theta\)</span>, provided <span class="math inline">\(T\)</span> still varies given <span class="math inline">\(X\)</span></p>
 <ul>
-<li>With <span class="math inline">\(\hat m\)</span>, <span class="math inline">\(\hat\ell\)</span> from least squares on the columns of <span class="math inline">\(Z\)</span> (and an intercept): exactly the coefficient on <span class="math inline">\(T\)</span> in the regression of <span class="math inline">\(Y\)</span> on <span class="math inline">\(T\)</span> and <span class="math inline">\(Z\)</span></li>
-<li>With learners in place of the projections: the same mechanism, and so far no guarantee</li>
+<li>The slope uses only the variation in <span class="math inline">\(T\)</span> that <span class="math inline">\(X\)</span> does not explain</li>
 </ul>
 <div class="retrieval">
 <p>Partialling-out theorem: the coefficient on <span class="math inline">\(x_2\)</span> is the slope of <span class="math inline">\(y\)</span> on what is left of <span class="math inline">\(x_2\)</span> after <span class="math inline">\(\mathbf X_1\)</span> has explained what it can</p>
 </div>
 </section>
-<section id="the-learners-errors-1-of-2" class="slide level2" data-minutes="3">
-<h2>The learners’ errors (1 of 2)</h2>
-<p><span class="math inline">\(\hat\ell\)</span>, <span class="math inline">\(\hat m\)</span> fitted on other rows, so on these rows they are fixed functions of <span class="math inline">\(Z\)</span>, with errors <span class="math inline">\(a = \hat\ell - \ell\)</span> and <span class="math inline">\(b = \hat m - m\)</span></p>
-<p><span class="math display">\[
-\begin{alignedat}{2}
-&amp;T - \hat m(Z) = \varepsilon_T - b &amp;\qquad&amp; \color{gray}\small T = m(Z) + \varepsilon_T \\[2pt]
-&amp;\class{fragment}{Y - \hat\ell(Z) = \theta\,\varepsilon_T + \varepsilon_Y - a}
-&amp;&amp; \class{fragment}{\color{gray}\small Y - \ell(Z) = \theta\,(T - m(Z)) + \varepsilon_Y} \\[2pt]
-&amp;\class{fragment}{Y - \hat\ell(Z) - \theta\,\big(T - \hat m(Z)\big) = \varepsilon_Y - a + \theta\, b}
-&amp;&amp; \class{fragment}{\color{gray}\small \text{subtract } \theta \text{ times the first line}}
-\end{alignedat}
-\]</span></p>
-<div class="fragment">
-<p><span class="math inline">\(\hat\theta\)</span> makes <span class="math inline">\(\sum_i \big(T_i - \hat m(Z_i)\big)\big(Y_i - \hat\ell(Z_i) - \hat\theta\,(T_i - \hat m(Z_i))\big) = 0\)</span>. At the true <span class="math inline">\(\theta\)</span>, each row contributes the <strong>score</strong> <span class="math display">\[
-\psi = \big(T - \hat m(Z)\big)\big(Y - \hat\ell(Z) - \theta\,(T - \hat m(Z))\big) = (\varepsilon_T - b)(\varepsilon_Y - a + \theta\, b)
-\]</span></p>
+<section id="fitted-on-the-same-rows" class="slide level2" data-minutes="2">
+<h2>Fitted on the same rows</h2>
+<p>Fitted to the same rows, a learner fits part of each row’s own noise</p>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="11-1-representations_files/figure-revealjs/same-rows-1.png" class="quarto-figure quarto-figure-center" width="1650"></p>
+</figure>
 </div>
-</section>
-<section id="the-learners-errors-2-of-2" class="slide level2" data-minutes="3">
-<h2>The learners’ errors (2 of 2)</h2>
-<p><span class="math display">\[
-\begin{aligned}
-\mathbb E_{T, Y, Z}[\psi] &amp;= \underbrace{\mathbb E[\varepsilon_T\varepsilon_Y] - \mathbb E[\varepsilon_T\, a] + \theta\,\mathbb E[\varepsilon_T\, b] - \mathbb E[b\,\varepsilon_Y]}_{0:\ \mathbb E[\varepsilon_Y \mid T, Z] = 0,\ \ \mathbb E[\varepsilon_T \mid Z] = 0} + \,\mathbb E[ab] - \theta\,\mathbb E[b^2]
-\end{aligned}
-\]</span></p>
-<p>So, for <span class="math inline">\(\mathbb E[b^2] \ll \mathbb E[\varepsilon_T^2]\)</span>, <span class="math inline">\(\hat\theta - \theta \approx \big(\mathbb E[ab] - \theta\,\mathbb E[b^2]\big)/\mathbb E[\varepsilon_T^2]\)</span>, plus noise of order <span class="math inline">\(n^{-1/2}\)</span>: the learners’ errors enter as products (the first try had one error, to the first power). Enough, with regularity conditions (Chernozhukov et al.&nbsp;2018): <span class="math display">\[
-\|b\|_2\,\big(\|a\|_2 + \|b\|_2\big) = o_p\big(n^{-1/2}\big), \quad \text{for example both errors } o_p\big(n^{-1/4}\big)
-\]</span></p>
-<div class="retrieval">
-<p>The cost of a non-free lunch, square-rooted: Lipschitz in <span class="math inline">\(p\)</span> inputs gives an error of order <span class="math inline">\(n^{-1/(p+2)}\)</span>, smaller than <span class="math inline">\(n^{-1/4}\)</span> only for <span class="math inline">\(p = 1\)</span>; a sum of one-input curves, <span class="math inline">\(n^{-1/3}\)</span>. Worst cases over a class; the condition is about our learners’ actual errors</p>
 </div>
+</div>
+<ul>
+<li>With <span class="math inline">\(\hat\ell\)</span> the 1-nearest neighbor fitted to all rows, every <span class="math inline">\(Y_i - \hat\ell(X_i) = 0\)</span>, so <span class="math inline">\(\hat\theta = 0\)</span> whatever <span class="math inline">\(\theta\)</span> is</li>
+<li>Milder overfitting biases <span class="math inline">\(\hat\theta\)</span> when the two learners absorb different shares of the noise</li>
+</ul>
 </section>
 <section id="cross-fitting" class="slide level2">
 <h2>Cross-fitting</h2>
@@ -284,94 +238,170 @@ T &amp;= m(Z) + \varepsilon_T, &amp; \mathbb E[\varepsilon_T \mid Z] &amp;= 0
 <div class="fragment">
 <p>Two ways to think of why this is a good idea</p>
 <ul>
-<li>Independence between <span class="math inline">\(\hat\ell\)</span> and <span class="math inline">\(\varepsilon_T\)</span> makes terms like <span class="math inline">\({\varepsilon_T}_i\,|\hat\ell(Z_i) - \ell(Z_i)|\)</span> small (on average)</li>
+<li>Independence between <span class="math inline">\(\hat\ell\)</span> and <span class="math inline">\(\varepsilon_T\)</span> makes terms like <span class="math inline">\({\varepsilon_T}_i\,|\hat\ell(X_i) - \ell(X_i)|\)</span> small (on average)</li>
 <li>If <span class="math inline">\(\hat\ell\)</span> is (a little) overfit, for example, this has less effect on <span class="math inline">\(\hat\theta\)</span> because <span class="math inline">\(\hat\ell\)</span> is overfit to a different subset of the data (than the one used to estimate <span class="math inline">\(\hat\theta\)</span>)</li>
 </ul>
-<p>Can be iterated: swap subsets and average <span class="math inline">\(\hat\theta\)</span> estimates</p>
 </div>
 </section>
-<section id="an-experiment-on-the-estimator" class="slide level2" data-minutes="2">
-<h2>An experiment on the estimator</h2>
-<div class="ask">
-<p>Beyond least squares the estimator has two parts: residualizing <span class="math inline">\(T\)</span> as well as <span class="math inline">\(Y\)</span>, and cross-fitting the learners. Design an experiment that shows whether each part is needed.</p>
-</div>
-<div class="fragment">
-<p>An <strong>ablation</strong>: remove one part, keep everything else fixed, run again on the same data, compare. On simulated data the true <span class="math inline">\(\theta\)</span> is known, so every version can be checked against it</p>
-<ul>
-<li>A partially linear model with <span class="math inline">\(\theta = 1\)</span>, <span class="math inline">\(n = 500\)</span>, five inputs in <span class="math inline">\(Z\)</span> (three of them used); <span class="math inline">\(m\)</span> and <span class="math inline">\(g\)</span> curved</li>
-<li>Learner for <span class="math inline">\(m\)</span> and <span class="math inline">\(\ell\)</span>: bagged trees; nodes of 20 rows or fewer not split</li>
-<li>100 simulated data sets; every version run on the same ones</li>
-</ul>
-</div>
-</section>
-<section id="one-simulation-each-part-removed" class="slide level2" data-minutes="3">
-<h2>One simulation, each part removed</h2>
-<div class="cell" data-layout-align="center">
+<section id="the-method" class="slide level2" data-minutes="3">
+<h2>The method</h2>
+<div class="columns">
+<div class="column" style="width:60%;">
+<ol type="1">
+<li>Split the rows at random into <span class="math inline">\(K\)</span> folds, e.g.&nbsp;five</li>
+<li>For each fold, fit a learner of <span class="math inline">\(Y\)</span> on <span class="math inline">\(X\)</span> and one of <span class="math inline">\(T\)</span> on <span class="math inline">\(X\)</span> to the other folds, and predict this fold: <span class="math inline">\(\hat\ell(X_i)\)</span>, <span class="math inline">\(\hat m(X_i)\)</span></li>
+<li>Every row’s residuals: <span class="math inline">\(\tilde y_i = Y_i - \hat\ell(X_i)\)</span> and <span class="math inline">\(\tilde t_i = T_i - \hat m(X_i)\)</span></li>
+<li>Regress the first on the second, through the origin: <span class="math inline">\(\hat\theta = \sum_i \tilde t_i\,\tilde y_i \big/ \sum_i \tilde t_i^{\,2}\)</span></li>
+<li>Report <span class="math inline">\(\hat\theta \pm 1.96\,\widehat{\mathrm{se}}\)</span>, with the standard error of step 4’s regression, allowing unequal variances</li>
+</ol>
+</div><div class="column" style="width:40%;">
+<div class="cell">
 <div class="cell-output-display">
-<div class="quarto-figure quarto-figure-center">
+<div>
 <figure>
-<p><img data-src="11-1-representations_files/figure-revealjs/dml-figure-1.png" class="quarto-figure quarto-figure-center" width="1650"></p>
+<p><img data-src="11-1-representations_files/figure-revealjs/crossfit-grid-1.png" style="width:100.0%"></p>
 </figure>
 </div>
 </div>
 </div>
-<p>Removing a part that matters shows as bias against the known <span class="math inline">\(\theta\)</span>. Removing cross-fitting changed little <em>for these trees on these data</em></p>
+</div></div>
 </section>
-<section id="the-interval" class="slide level2">
-<h2>The interval</h2>
-<p>Standard error from the residual regression, allowing unequal variances (<code>lm()</code>’s default does not), with <span class="math inline">\(\tilde t_i = T_i - \hat m(Z_i)\)</span> and <span class="math inline">\(\hat e_i = Y_i - \hat\ell(Z_i) - \hat\theta\,\tilde t_i\)</span>: <span class="math display">\[
-\widehat{\mathrm{se}}(\hat\theta) = \frac{\sqrt{\sum_i \tilde t_i^{\,2}\,\hat e_i^{\,2}}}{\sum_i \tilde t_i^{\,2}}
-\]</span> One <span class="math inline">\(\theta\)</span> says how much the care helps on average, not who it helps most: ranking patients needs an effect that varies with <span class="math inline">\(Z\)</span></p>
-<p>In the simulation, <span class="math inline">\(\hat\theta\)</span> averaged 1.010 with standard deviation 0.059; the standard error averaged 0.058; <span class="math inline">\(\hat\theta \pm 1.96\,\widehat{\mathrm{se}}\)</span> covered <span class="math inline">\(\theta\)</span> in 94 of 100 data sets</p>
-<div class="leave">
-<p>Nothing here makes <span class="math inline">\(\theta\)</span> causal. That is the adjustment condition, and no learner checks it</p>
-</div>
-</section>
-<section id="unobserved-confounding" class="slide level2">
-<h2>Unobserved confounding</h2>
-<p><em>Observed</em> predictors must capture <em>everything</em> about how treatment assignment and treatment effectiveness are related</p>
+<section id="one-simulated-data-set" class="slide level2" data-minutes="2">
+<h2>One simulated data set</h2>
+<p><span class="math inline">\(\theta = 1\)</span>, <span class="math inline">\(n = 500\)</span>, five inputs in <span class="math inline">\(X\)</span>; <span class="math inline">\(m\)</span> and <span class="math inline">\(g\)</span> curved</p>
 <div class="cell" data-layout-align="center">
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
-<p><img data-src="11-1-representations_files/figure-revealjs/dag-unobserved-1.png" class="quarto-figure quarto-figure-center" width="675"></p>
+<p><img data-src="11-1-representations_files/figure-revealjs/one-dataset-1.png" class="quarto-figure quarto-figure-center" width="1650"></p>
 </figure>
 </div>
 </div>
 </div>
-<p>Practically all methods assume this isn’t happening (some conduct sensitivity analysis)</p>
+<p>Right: residuals from bagged trees fitted on the other four folds. Dashed: the true slope. Across 100 such data sets the estimates have mean 1.01 and standard deviation 0.06</p>
 </section>
-<section id="honest-treesforests" class="slide level2 inverse">
-<h2>Honest trees/forests</h2>
-<p>Split training data, use one subset for deciding tree structure (which variables to use for splitting) and the other subset for predictions</p>
-<p>e.g.&nbsp;Suppose we fit a tree with depth 1, on one subset of data we find the best split is <span class="math inline">\(X_7 &lt; c\)</span>. Then for predictions we use the values of <span class="math inline">\(Y\)</span> <em>in a separate subset of data</em>, averaging/voting those <span class="math inline">\(Y\)</span> values with <span class="math inline">\(X_7 &lt; c\)</span> for one prediction and those with <span class="math inline">\(X_7 \geq c\)</span> for the other prediction. (No test/validation yet)</p>
-<p><strong>Exercise</strong>: explain how this is different from the out-of-bag validation approach in bagging. Draw diagrams (perhaps with inspiration from ISLR Figure 5.5) to represent the two cases</p>
+<section id="double-lasso" class="slide level2" data-minutes="2">
+<h2>Double lasso</h2>
+<p>With the lasso as both learners, residual on residual is the <strong>double lasso</strong> (CausalML, section 4.2), for <span class="math inline">\(X\)</span> with many inputs, perhaps nearly as many as rows</p>
+<p>A single lasso of <span class="math inline">\(Y\)</span> on <span class="math inline">\(T\)</span> and <span class="math inline">\(X\)</span> can drop a confounder that predicts <span class="math inline">\(Y\)</span> only weakly but <span class="math inline">\(T\)</span> strongly, which biases <span class="math inline">\(\hat\theta\)</span>; the lasso of <span class="math inline">\(T\)</span> on <span class="math inline">\(X\)</span> keeps it</p>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="11-1-representations_files/figure-revealjs/double-lasso-1.png" class="quarto-figure quarto-figure-center" width="1650"></p>
+</figure>
+</div>
+</div>
+</div>
 </section>
-<section id="limits" class="slide level2 inverse">
+<section id="limits" class="slide level2" data-minutes="2">
 <h2>Limits</h2>
-<p><strong>Weak overlap.</strong> If <span class="math inline">\(Z\)</span> nearly determines <span class="math inline">\(T\)</span>, then <span class="math inline">\(T - \hat m(Z)\)</span> is nearly zero for most rows, and <span class="math inline">\(\hat\theta\)</span> divides by almost nothing</p>
-<p><strong>An effect that varies with <span class="math inline">\(Z\)</span>.</strong> If <span class="math inline">\(Y = \theta(Z)\,T + g(Z) + \varepsilon_Y\)</span>, residual on residual estimates <span class="math display">\[
-\frac{\mathbb E\big[\theta(Z)\,\mathrm{Var}(T \mid Z)\big]}{\mathbb E\big[\mathrm{Var}(T \mid Z)\big]},
-\]</span> a weighted average of the effects, weighted toward the units whose treatment varies most, which generally differs from the average effect <span class="math inline">\(\mathbb E[\theta(Z)]\)</span></p>
+<p><em>Observed</em> predictors must capture <em>everything</em> about how treatment assignment and treatment effectiveness are related. Practically all methods assume there is no unobserved confounding (some conduct sensitivity analysis)</p>
+<ul>
+<li><strong>No causal claim unless <span class="math inline">\(X\)</span> is a valid adjustment set.</strong> No learner and no prediction score can check it</li>
+<li><strong>Weak overlap.</strong> If <span class="math inline">\(X\)</span> nearly determines <span class="math inline">\(T\)</span>, little variation in <span class="math inline">\(T\)</span> is left, and <span class="math inline">\(\hat\theta\)</span> is unstable</li>
+<li><strong>An effect that varies with <span class="math inline">\(X\)</span>.</strong> <span class="math inline">\(\hat\theta\)</span> estimates a weighted average of the effects, weighted toward units whose treatment varies most: generally not the average effect</li>
+</ul>
 </section>
-<section id="section-2" class="slide level2 inverse center">
+<section id="section-2" class="slide level2 inverse center" data-background-image="img/part2-kernels.png" data-background-size="cover" data-background-opacity="0.65" data-background-color="#440154">
 <h2></h2>
-<h3 id="part-2-kernels-features-fixed-in-advance">Part 2: kernels, features fixed in advance</h3>
+<h3 id="kernels-and-feature-transformations">Kernels and feature transformations</h3>
 </section>
-<section id="e.g.-polynomial-embedding" class="slide level2">
+<section id="e.g.-polynomial-embedding" class="slide level2" data-minutes="2">
 <h2>e.g.&nbsp;Polynomial embedding</h2>
-<p>Consider this polynomial transformation:</p>
-<p><span class="math display">\[
-\varphi(x_1, x_2) = (x_1, x_2, x_1^2, x_2^2, x_1x_2)
-\]</span></p>
+<p>Consider this polynomial transformation: <span class="math inline">\(\varphi(x_1, x_2) = (x_1, x_2, x_1^2, x_2^2, x_1x_2)\)</span></p>
 <p>This function <span class="math inline">\(f\)</span> is <strong>linear</strong> in the higher-dimensional features</p>
 <p><span class="math display">\[
 f(\mathbf x) = \color{#21918c}{\beta_0} + \color{#21918c}{\beta_1} x_1 + \color{#21918c}{\beta_2} x_2 + \color{#8c2981}{\beta_3} x_1^2 + \color{#8c2981}{\beta_4} x_2^2 + \color{#8c2981}{\beta_5} x_1x_2
 = \beta_0 + \beta^T \varphi(\mathbf x)
 \]</span></p>
-<div class="retrieval">
-<p>A spline is regression on basis functions chosen in advance: the same idea, with a different basis</p>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="11-1-representations_files/figure-revealjs/features-1.png" class="quarto-figure quarto-figure-center" width="1650"></p>
+</figure>
 </div>
+</div>
+</div>
+</section>
+<section id="kernels-similarity" class="slide level2">
+<h2>Kernels: similarity</h2>
+<div class="columns">
+<div class="column" style="width:42%;">
+<p>For any inner product <span class="math inline">\(\langle \cdot, \cdot \rangle\)</span></p>
+<ul>
+<li><span class="math inline">\(K(\mathbf x, \mathbf x') = \langle \mathbf x, \mathbf x' \rangle\)</span> is a kernel, and so are</li>
+<li><span class="math inline">\((1 + \langle \mathbf x, \mathbf x' \rangle)^d\)</span>: degree <span class="math inline">\(d\)</span> polynomial</li>
+<li><span class="math inline">\(\exp(-\| \mathbf x - \mathbf x' \|^2 / 2h^2)\)</span>: radial basis, Gaussian, bandwidth <span class="math inline">\(h\)</span></li>
+<li><span class="math inline">\(\tanh(\kappa_1 \langle \mathbf x, \mathbf x' \rangle + \kappa_2)\)</span>: neural network (not positive semi-definite in general)</li>
+</ul>
+</div><div class="column" style="width:58%;">
+<div class="cell">
+<div class="cell-output-display">
+<div>
+<figure>
+<p><img data-src="11-1-representations_files/figure-revealjs/kernel-similarity-1.png" style="width:100.0%"></p>
+</figure>
+</div>
+</div>
+</div>
+</div></div>
+</section>
+<section id="uses-of-kernels" class="slide level2" data-minutes="2">
+<h2>Uses of kernels</h2>
+<p>A kernel measures how similar two inputs are. A method that uses the inputs only through such similarities can use any kernel, and so fit curved functions with the tools of linear ones</p>
+<ul>
+<li><strong>Kernel ridge regression</strong>: ridge with a kernel (the next slides)</li>
+<li><strong>Support vector machines</strong> (ISLR 9.3): curved class boundaries from a linear classifier</li>
+<li><strong>Kernel-weighted averages</strong>: like <span class="math inline">\(k\)</span>-nearest neighbors, with weights that fall off smoothly</li>
+<li><strong>Deep networks</strong>: with its first layer frozen at random, a network is a kernel method (part 3); and as its width grows, training a network by gradient descent becomes a kernel method with a fixed kernel, the <em>neural tangent kernel</em> (Jacot et al.&nbsp;2018)</li>
+</ul>
+</section>
+<section id="kernels" class="slide level2" data-minutes="2">
+<h2>Kernels</h2>
+<p><span class="math inline">\(x_i \in \mathbb R^p\)</span> is the vector of inputs of observation <span class="math inline">\(i\)</span>, and <span class="math inline">\(x_i, x_{i'}\)</span> are two observations</p>
+<p>A <strong>kernel</strong> <span class="math inline">\(K(x, x')\)</span> is symmetric, <span class="math inline">\(K(x, x') = K(x', x)\)</span>, and positive semi-definite: for every <span class="math inline">\(n\)</span>, every <span class="math inline">\(x_1, \ldots, x_n\)</span> and every <span class="math inline">\(c \in \mathbb R^n\)</span>, the <span class="math inline">\(n \times n\)</span> matrix <span class="math inline">\(\mathbf K\)</span> with entries <span class="math inline">\(K(x_i, x_{i'})\)</span> has <span class="math display">\[
+c^T\mathbf K c = \sum_{i, i'} c_i c_{i'} K(x_i, x_{i'}) \ge 0
+\]</span></p>
+<p><strong>Claim</strong>: for any feature map <span class="math inline">\(\varphi\)</span>, <span class="math inline">\(K(x, x') = \langle \varphi(x), \varphi(x') \rangle\)</span> is a kernel. Conversely (proof beyond this course), every kernel is the inner product of some feature map, possibly with infinitely many features</p>
+</section>
+<section id="kernel-ridge" class="slide level2 inverse">
+<h2>Kernel ridge</h2>
+<p>Kernel ridge regression, <span class="math inline">\(\mathbf y\)</span> centered, with <span class="math inline">\(\mathbf K_{ii'} = K(x_i, x_{i'})\)</span> and <span class="math inline">\(\mathbf k(x)_i = K(x, x_i)\)</span>: <span class="math display">\[
+\hat f(x) = \bar y + \mathbf k(x)^T(\mathbf K + \lambda\mathbf I)^{-1}\mathbf y = \bar y + \textstyle\sum_i \hat\alpha_i\, K(x, x_i),
+\qquad \hat\alpha = (\mathbf K + \lambda\mathbf I)^{-1}\mathbf y
+\]</span></p>
+<div class="columns">
+<div class="column" style="width:56%;">
+<div class="cell">
+<div class="cell-output-display">
+<div>
+<figure>
+<p><img data-src="11-1-representations_files/figure-revealjs/bumps-1.png" style="width:100.0%"></p>
+</figure>
+</div>
+</div>
+</div>
+</div><div class="column" style="width:44%;">
+<p><span class="math inline">\(\bar y\)</span> plus one bump per training point: ridge on the kernel’s features, without computing them (later in this part)</p>
+<div class="leave">
+<p><strong>Representer theorem</strong>: in the space of functions that <span class="math inline">\(K\)</span> defines, the penalized least-squares fit is a combination of the <span class="math inline">\(K(\cdot, x_i)\)</span></p>
+</div>
+</div></div>
+</section>
+<section id="fits-as-weighted-sums-of-the-outcomes" class="slide level2" data-minutes="2">
+<h2>Fits as weighted sums of the outcomes</h2>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="11-1-representations_files/figure-revealjs/weights-figure-1.png" class="quarto-figure quarto-figure-center" width="1725"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Weighted sums of the outcomes, weights summing to one; kernel ridge’s can be negative (orange). The bandwidth plays the part of <span class="math inline">\(k\)</span></p>
 </section>
 <section id="millions-of-features" class="slide level2" data-minutes="2">
 <h2>Millions of features</h2>
@@ -381,23 +411,34 @@ f(\mathbf x) = \color{#21918c}{\beta_0} + \color{#21918c}{\beta_1} x_1 + \color{
 </section>
 <section id="ridge-computed-two-ways" class="slide level2" data-minutes="3">
 <h2>Ridge, computed two ways</h2>
-<p><span class="math inline">\(\mathbf y\)</span> and the columns of <span class="math inline">\(\mathbf X\)</span> (<span class="math inline">\(n \times p\)</span>) centered, so no intercept. For <span class="math inline">\(\lambda &gt; 0\)</span>: <span class="math display">\[
-\mathbf X^T(\mathbf X\mathbf X^T + \lambda \mathbf I_n) = \mathbf X^T\mathbf X\mathbf X^T + \lambda\mathbf X^T = (\mathbf X^T\mathbf X + \lambda\mathbf I_p)\,\mathbf X^T
-\]</span> Both brackets are invertible (<span class="math inline">\(\mathbf X^T\mathbf X + \lambda\mathbf I\)</span>, as for ridge; <span class="math inline">\(\mathbf X\mathbf X^T + \lambda\mathbf I\)</span>, the same way), so <span class="math display">\[
+<p><span class="math inline">\(\mathbf y\)</span> and the columns of <span class="math inline">\(\mathbf X\)</span> (<span class="math inline">\(n \times p\)</span>) centered. For <span class="math inline">\(\lambda &gt; 0\)</span>: <span class="math display">\[
 \hat\beta_\lambda = (\mathbf X^T\mathbf X + \lambda\mathbf I_p)^{-1}\mathbf X^T\mathbf y = \mathbf X^T(\mathbf X\mathbf X^T + \lambda\mathbf I_n)^{-1}\mathbf y
 \]</span></p>
+<div class="columns">
+<div class="column" style="width:50%;">
+<div class="cell">
+<div class="cell-output-display">
+<div>
+<figure>
+<p><img data-src="11-1-representations_files/figure-revealjs/shapes-1.png" style="width:100.0%"></p>
+</figure>
+</div>
+</div>
+</div>
+</div><div class="column" style="width:50%;">
 <ul>
-<li>A <span class="math inline">\(p \times p\)</span> system, or an <span class="math inline">\(n \times n\)</span> one</li>
-<li>A prediction, <span class="math inline">\(\bar y + x^T\hat\beta_\lambda = \bar y + (\mathbf X x)^T(\mathbf X\mathbf X^T + \lambda\mathbf I_n)^{-1}\mathbf y\)</span> (<span class="math inline">\(x\)</span> centered at the training means), uses the inputs only through inner products: <span class="math inline">\(x_i^Tx_j\)</span> in <span class="math inline">\(\mathbf X\mathbf X^T\)</span>, and <span class="math inline">\(x_i^Tx\)</span> in <span class="math inline">\(\mathbf Xx\)</span></li>
+<li>The first form solves a <span class="math inline">\(p \times p\)</span> system, the second an <span class="math inline">\(n \times n\)</span> one</li>
+<li>A prediction, <span class="math inline">\(\bar y + (\mathbf X x)^T(\mathbf X\mathbf X^T + \lambda\mathbf I_n)^{-1}\mathbf y\)</span>, uses the inputs only through inner products: <span class="math inline">\(x_i^Tx_{i'}\)</span> in <span class="math inline">\(\mathbf X\mathbf X^T\)</span>, and <span class="math inline">\(x_i^Tx\)</span> in <span class="math inline">\(\mathbf Xx\)</span></li>
 </ul>
+</div></div>
 </section>
-<section id="kernel-trick" class="slide level2">
+<section id="kernel-trick" class="slide level2 inverse">
 <h2>“Kernel trick”</h2>
 <p>Avoid computing <span class="math inline">\(\varphi(\mathbf x)\)</span>, which may be high (infinite) dimensional</p>
 <p>e.g.&nbsp;For degree <span class="math inline">\(d\)</span> polynomial, dimension <span class="math inline">\(p \mapsto \binom{p+d}{d}\)</span>, but</p>
 <p><span class="math display">\[
-\langle \varphi(\mathbf x_i), \varphi(\mathbf x_j) \rangle
-= K(\mathbf x_i, \mathbf x_j) = (1 + \mathbf x_i^T \mathbf x_j)^d
+\langle \varphi(\mathbf x_i), \varphi(\mathbf x_{i'}) \rangle
+= K(\mathbf x_i, \mathbf x_{i'}) = (1 + \mathbf x_i^T \mathbf x_{i'})^d
 \]</span></p>
 <p>For <span class="math inline">\(p = d = 2\)</span>: <span class="math inline">\(\varphi(\mathbf x) = (1, \sqrt2\, x_1, \sqrt2\, x_2, x_1^2, \sqrt2\, x_1x_2, x_2^2)\)</span>, the polynomial embedding with a constant and weights</p>
 <div class="columns">
@@ -409,71 +450,31 @@ f(\mathbf x) = \color{#21918c}{\beta_0} + \color{#21918c}{\beta_1} x_1 + \color{
 <p><strong>Pros</strong>: fast computation despite high-dimensional embedding</p>
 <p><strong>Cons</strong>: memory-based, like <span class="math inline">\(k\)</span>-NN, “memorize the training data”</p>
 </section>
-<section id="kernel-ridge" class="slide level2">
-<h2>Kernel ridge</h2>
-<p><span class="math inline">\(\mathbf y\)</span> centered. Replace every inner product by a kernel <span class="math inline">\(K(x, x') = \langle\varphi(x), \varphi(x')\rangle\)</span>: the <span class="math inline">\(n \times n\)</span> matrix <span class="math inline">\(\mathbf K\)</span> with entries <span class="math inline">\(K(x_i, x_j)\)</span>, and <span class="math inline">\(\mathbf k(x) = \big(K(x, x_1), \ldots, K(x, x_n)\big)\)</span> <span class="math display">\[
-\hat f(x) = \bar y + \mathbf k(x)^T(\mathbf K + \lambda\mathbf I)^{-1}\mathbf y = \bar y + \sum_{i=1}^n \hat\alpha_i\, K(x, x_i),
-\qquad \hat\alpha = (\mathbf K + \lambda\mathbf I)^{-1}\mathbf y
-\]</span></p>
-<ul>
-<li>Ridge regression on the features <span class="math inline">\(\varphi\)</span> (not centered), never written down</li>
-<li>To predict at <span class="math inline">\(x\)</span>: the similarities of <span class="math inline">\(x\)</span> to each training point, then a weighted sum</li>
-</ul>
-<div class="leave">
-<p><strong>Representer theorem</strong>: minimizing squared error plus <span class="math inline">\(\lambda\)</span> times the squared norm over the whole space of functions that <span class="math inline">\(K\)</span> defines gives a fit of this form, a combination of <span class="math inline">\(K(\cdot, x_i)\)</span> over the <span class="math inline">\(n\)</span> training points</p>
-</div>
-</section>
-<section id="kernels-similarity" class="slide level2">
-<h2>Kernels: similarity</h2>
+<section id="cost-and-the-curse" class="slide level2 inverse">
+<h2>Cost and the curse</h2>
 <div class="columns">
-<div class="column" style="width:44%;">
-<p>For any inner product <span class="math inline">\(\langle \cdot, \cdot \rangle\)</span></p>
+<div class="column" style="width:50%;">
 <ul>
-<li><span class="math inline">\(K(\mathbf x, \mathbf x') = \langle \mathbf x, \mathbf x' \rangle\)</span> is a kernel, and so are</li>
-<li><span class="math inline">\((1 + \langle \mathbf x, \mathbf x' \rangle)^d\)</span>: degree <span class="math inline">\(d\)</span> polynomial</li>
-<li><span class="math inline">\(\exp(-\| \mathbf x - \mathbf x' \|^2 / 2h^2)\)</span>: radial basis, Gaussian, bandwidth <span class="math inline">\(h\)</span></li>
-<li><span class="math inline">\(\tanh(\kappa_1 \langle \mathbf x, \mathbf x' \rangle + \kappa_2)\)</span>: neural network (not positive semi-definite in general)</li>
+<li><strong>Fitting</strong>: an <span class="math inline">\(n \times n\)</span> system, about <span class="math inline">\(n^3\)</span> operations</li>
+<li><strong>Predicting</strong>: every training row kept and used, as in <span class="math inline">\(k\)</span>-NN</li>
+<li><strong>Many inputs</strong>: nothing is near, so no kernel weight is local</li>
 </ul>
-</div><div class="column" style="width:56%;">
+</div><div class="column" style="width:50%;">
 <div class="cell">
 <div class="cell-output-display">
 <div>
 <figure>
-<p><img data-src="11-1-representations_files/figure-revealjs/kernel-grid-1.png" style="width:100.0%"></p>
+<p><img data-src="11-1-representations_files/figure-revealjs/curse-figure-1.png" style="width:100.0%"></p>
 </figure>
 </div>
 </div>
 </div>
 </div></div>
-</section>
-<section id="bandwidth-and-k" class="slide level2" data-minutes="3">
-<h2>Bandwidth and <span class="math inline">\(k\)</span></h2>
-<div class="cell" data-layout-align="center">
-<div class="cell-output-display">
-<div class="quarto-figure quarto-figure-center">
-<figure>
-<p><img data-src="11-1-representations_files/figure-revealjs/bandwidth-figure-1.png" class="quarto-figure quarto-figure-center" width="1650"></p>
-</figure>
-</div>
-</div>
-</div>
-<p>All three are weighted sums of the outcomes, with weights that sum to one; kernel ridge’s can be negative. For the kernel-weighted average the bandwidth plays the part of <span class="math inline">\(k\)</span>: <span class="math inline">\(h \asymp (k/n)^{1/p}\)</span>, and the <span class="math inline">\(k\)</span>-NN rate’s <span class="math inline">\((k/n)^{2/p} + 1/k\)</span> becomes <span class="math inline">\(h^2 + 1/(nh^p)\)</span></p>
-<div class="retrieval">
-<p><span class="math inline">\(k\)</span>-NN rate: <span class="math inline">\(C_pL^2(k/n)^{2/p} + \sigma^2/k\)</span>, balanced at <span class="math inline">\(k \asymp n^{2/(p+2)}\)</span></p>
-</div>
-</section>
-<section id="cost-and-the-curse" class="slide level2">
-<h2>Cost and the curse</h2>
-<ul>
-<li><strong>Fitting</strong>: an <span class="math inline">\(n \times n\)</span> system, about <span class="math inline">\(n^3\)</span> operations. With <span class="math inline">\(n = 10^5\)</span> rows, about <span class="math inline">\(10^{15}\)</span></li>
-<li><strong>Predicting</strong>: every training row kept and used, as in <span class="math inline">\(k\)</span>-NN</li>
-<li><strong>Many inputs</strong>: nothing is near. From a new point to 1,000 standard normal points, the nearest distance over the farthest (median over new points) is 0.0003 with <span class="math inline">\(p = 1\)</span>, 0.24 with <span class="math inline">\(p = 10\)</span>, and 0.67 with <span class="math inline">\(p = 100\)</span>. At <span class="math inline">\(p = 100\)</span> the nearest point is 0.67 times as far away as the farthest, so even the weight a narrow kernel puts on the nearest point is not local</li>
-</ul>
 <div class="retrieval">
 <p>Curse of dimensionality: in many dimensions, the nearest 1% of the data is far away</p>
 </div>
 </section>
-<section id="lasting-impacts-of-kernels" class="slide level2">
+<section id="lasting-impacts-of-kernels" class="slide level2 inverse">
 <h2>Lasting impacts of kernels</h2>
 <ul>
 <li><p>“Automatic” feature engineering</p></li>
@@ -482,18 +483,21 @@ f(\mathbf x) = \color{#21918c}{\beta_0} + \color{#21918c}{\beta_1} x_1 + \color{
 <li><p>Influential idea <span class="math inline">\(\to\)</span> deep learning</p></li>
 </ul>
 </section>
-<section id="section-3" class="slide level2 inverse center">
+<section id="section-3" class="slide level2 inverse center" data-background-image="img/part3-networks.png" data-background-size="cover" data-background-opacity="0.65" data-background-color="#440154">
 <h2></h2>
-<h3 id="part-3-networks-features-fitted-to-the-outcome">Part 3: networks, features fitted to the outcome</h3>
+<h3 id="deep-networks-and-feature-learning">Deep networks and feature learning</h3>
+<div style="max-width: 580px; font-size: 0.6em;">
+<blockquote>
+<p>I am, somehow, less interested in the weight and convolutions of Einstein’s brain than in the near certainty that people of equal talent have lived and died in cotton fields and sweatshops.</p>
+<p>– Stephen Jay Gould, <em>The Panda’s Thumb</em> (1980)</p>
+</blockquote>
+</div>
 </section>
 <section id="function-approximation-of-mathbb-emathbf-y-mathbf-x" class="slide level2">
 <h2>Function approximation of <span class="math inline">\(\mathbb E[\mathbf y | \mathbf x]\)</span></h2>
 <ul>
 <li><p>Linear models</p></li>
-<li><p>Linear models with global transformations of predictors</p>
-<ul>
-<li><span class="math inline">\(\mathbf x_j' = \varphi_j(\mathbf x_j)\)</span></li>
-</ul></li>
+<li><p>Linear models with global transformations of predictors <span class="math inline">\(\mathbf x_j' = \varphi_j(\mathbf x_j)\)</span></p></li>
 <li><p>Additive non-linear models</p>
 <ul>
 <li>Kernel methods <span class="math inline">\(\hat f(\mathbf x) = \mathbf k(\mathbf x)^T \hat\alpha\)</span></li>
@@ -503,6 +507,22 @@ f(\mathbf x) = \color{#21918c}{\beta_0} + \color{#21918c}{\beta_1} x_1 + \color{
 <li><p><strong>Compositional non-linear models</strong></p></li>
 </ul>
 <p><span class="math display">\[\hat f(\mathbf x) = \hat f_L \circ \cdots \circ \hat f_2 \circ \hat f_1(\mathbf x) = \hat f_L ( \cdots ( \hat f_2 (\hat f_1(\mathbf x)) \cdots )\]</span></p>
+</section>
+<section id="one-hidden-layer" class="slide level2" data-minutes="2">
+<h2>One hidden layer</h2>
+<p>Features <span class="math inline">\(h_k(x) = g^{-1}(w_{k0} + w_k^T x)\)</span>, <span class="math inline">\(k = 1, \ldots, M\)</span>, with <span class="math inline">\(g^{-1}\)</span> the logistic function, and output <span class="math inline">\(f(x) = \beta_0 + \sum_{k=1}^M \beta_k h_k(x)\)</span></p>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="11-1-representations_files/figure-revealjs/net-one-1.png" class="quarto-figure quarto-figure-center" width="930"></p>
+</figure>
+</div>
+</div>
+</div>
+<div class="retrieval">
+<p>A GLM of GLMs: each <span class="math inline">\(h_k\)</span> a GLM’s fitted mean, <span class="math inline">\(f\)</span> a linear model on them</p>
+</div>
 </section>
 <section id="freeze-the-first-layer" class="slide level2" data-minutes="3">
 <h2>Freeze the first layer</h2>
@@ -523,15 +543,12 @@ f(\mathbf x) = \color{#21918c}{\beta_0} + \color{#21918c}{\beta_1} x_1 + \color{
 </div>
 </div></div>
 <div class="fragment">
-<p>Least squares on <span class="math inline">\(M\)</span> fixed features <span class="math inline">\(h_1(x), \ldots, h_M(x)\)</span>; with a penalty on the output weights, ridge. By part 2, kernel ridge with <span class="math inline">\(K(x, x') = 1 + \sum_{k=1}^M h_k(x)\,h_k(x')\)</span>, the 1 for the output’s bias: <strong>random features</strong>, the name from Rahimi and Recht (2007). Training the first layer fits the features to <span class="math inline">\(y\)</span></p>
-<div class="retrieval">
-<p>A GLM of GLMs: <span class="math inline">\(h_k(x) = g^{-1}(w_{k0} + w_k^T x)\)</span>, <span class="math inline">\(f(x) = \beta_0 + \sum_k \beta_k h_k(x)\)</span></p>
-</div>
+<p>Least squares on <span class="math inline">\(M\)</span> fixed features <span class="math inline">\(h_1(x), \ldots, h_M(x)\)</span>; with a penalty on the output weights, ridge, so by part 2 a kernel method: <strong>random features</strong> (Rahimi and Recht 2007). Training the first layer fits the features to <span class="math inline">\(y\)</span></p>
 </div>
 </section>
 <section id="frozen-or-trained-one-direction" class="slide level2">
 <h2>Frozen or trained: one direction</h2>
-<p><span class="math inline">\(p = 10\)</span> standard normal inputs, noise sd 0.5, <span class="math inline">\(f^\star(x) = \sin(2u) + u^2/2\)</span> with <span class="math inline">\(u = v^Tx\)</span>, one direction <span class="math inline">\(v\)</span>. Excess risk <span class="math inline">\(\mathbb E\big[(\hat f(X) - f^\star(X))^2\big]\)</span></p>
+<p>The truth <span class="math inline">\(f^\star\)</span> depends on <span class="math inline">\(p = 10\)</span> inputs only through one direction, <span class="math inline">\(v^Tx\)</span>. Test error on new rows; no method can go below the noise variance (dashed)</p>
 <div class="cell" data-layout-align="center">
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
@@ -541,9 +558,11 @@ f(\mathbf x) = \color{#21918c}{\beta_0} + \color{#21918c}{\beta_1} x_1 + \color{
 </div>
 </div>
 </div>
-<p>Same network, same start, <span class="math inline">\(M = 10\)</span>: training the first layer takes the excess risk at <span class="math inline">\(n = 2{,}000\)</span> from 0.99 to 0.054; frozen at 20 times the width, 0.55</p>
+<div class="leave">
+<p>Same network, same start: training the first layer’s 10 units gives far lower test error than freezing 200 random ones</p>
+</div>
 </section>
-<section id="the-trained-first-layer" class="slide level2" data-minutes="3">
+<section id="the-trained-first-layer" class="slide level2" data-minutes="2">
 <h2>The trained first layer</h2>
 <div class="cell" data-layout-align="center">
 <div class="cell-output-display">
@@ -554,36 +573,33 @@ f(\mathbf x) = \color{#21918c}{\beta_0} + \color{#21918c}{\beta_1} x_1 + \color{
 </div>
 </div>
 </div>
-<p>3 of 10 trained units point along <span class="math inline">\(v\)</span> (<span class="math inline">\(|\cos| &gt; 0.99\)</span>; at the start, at most 0.71; <span class="math inline">\(n = 1{,}000\)</span>). Radial truth: kernel ridge does best; every network does about as well as linear regression</p>
+<p>Left: the trained units turn toward <span class="math inline">\(v\)</span>. Right: with no direction to find, kernel ridge does best and training does not help</p>
 <div class="retrieval">
 <p>No free lunch theorem: choosing a method is an assumption about the world</p>
 </div>
 </section>
-<section id="specialized-optimization" class="slide level2" data-minutes="3">
-<h2>Specialized optimization</h2>
-<p>After network architecture is fixed, how do we train the network / estimate the weights and biases?</p>
-<p>To use gradient descent, need to compute gradient of <span class="math display">\[
-\sigma_L (\cdots \sigma_2(\beta^{(2)}_0 + \sigma_1(\beta^{(1)}_0 + \mathbf X \beta^{(1)}) \beta^{(2)}) \cdots )
-\]</span> with respect to all the <span class="math inline">\(\beta\)</span>’s (<span class="math inline">\(\sigma_l\)</span>: activation functions, the logistic <span class="math inline">\(g^{-1}\)</span> in our networks)</p>
-<div class="fragment">
-<p>Chain rule, automatic differentiation, <a href="https://en.wikipedia.org/wiki/Backpropagation">efficient implementations</a>, handling <a href="https://mlstory.org/deep.html#vanishing-gradients">numerical issues</a>, etc</p>
-<p><strong>Backpropagation</strong>: the chain rule, run from the output backward</p>
-<p><strong>Epoch</strong>: one gradient descent pass over entire training data</p>
-<p><em>Algorithm and software side of the DL revolution</em></p>
-</div>
-</section>
-<section id="deep-multiple-hidden-layers" class="slide level2">
+<section id="deep-multiple-hidden-layers" class="slide level2" data-minutes="1">
 <h2>Deep = multiple hidden layers</h2>
 <div class="cell" data-layout-align="center">
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
-<p><img data-src="11-1-representations_files/figure-revealjs/net-deep-1.png" class="quarto-figure quarto-figure-center" width="1200"></p>
+<p><img data-src="11-1-representations_files/figure-revealjs/net-deep-1.png" class="quarto-figure quarto-figure-center" width="1350"></p>
 </figure>
 </div>
 </div>
 </div>
-<p>Each layer’s units are features of the layer below: <span class="math inline">\(f = f_L \circ \cdots \circ f_1\)</span>, with <span class="math inline">\(M_1(p + 1) + M_2(M_1 + 1) + M_2 + 1\)</span> weights for two layers, all fitted to <span class="math inline">\(y\)</span></p>
+<p>Each layer’s units are features of the layer below: <span class="math inline">\(f = f_L \circ \cdots \circ f_1\)</span>, all fitted to <span class="math inline">\(y\)</span></p>
+</section>
+<section id="specialized-optimization" class="slide level2" data-minutes="2">
+<h2>Specialized optimization</h2>
+<p>After network architecture is fixed, how do we train the network / estimate the weights?</p>
+<p>To use gradient descent, need the gradient of the training loss with respect to all the weights, in every layer</p>
+<div class="fragment">
+<p><strong>Chain rule</strong>, automatic differentiation, <a href="https://en.wikipedia.org/wiki/Backpropagation">efficient implementations</a>, handling <a href="https://mlstory.org/deep.html#vanishing-gradients">numerical issues</a>, etc</p>
+<p><strong>Backpropagation</strong>: the chain rule, run from the output backward</p>
+<p><em>Algorithm and software side of the DL revolution</em></p>
+</div>
 </section>
 <section id="specialized-modeling-choices" class="slide level2">
 <h2>Specialized modeling choices</h2>
@@ -600,59 +616,10 @@ f(\mathbf x) = \color{#21918c}{\beta_0} + \color{#21918c}{\beta_1} x_1 + \color{
 <p><em>Modeling side of the DL revolution</em></p>
 </div>
 </section>
-<section id="the-same-data-twenty-starting-points" class="slide level2">
-<h2>The same data, twenty starting points</h2>
-<div class="cell" data-layout-align="center">
-<div class="cell-output-display">
-<div class="quarto-figure quarto-figure-center">
-<figure>
-<p><img data-src="11-1-representations_files/figure-revealjs/seeds-figure-1.png" class="quarto-figure quarto-figure-center" width="1650"></p>
-</figure>
-</div>
-</div>
-</div>
-<ul>
-<li>Only the starting weights differ. Trained, <span class="math inline">\(M = 10\)</span>: median 0.058, from 0.050 to 0.129; <span class="math inline">\(M = 20\)</span>: median 0.105, from 0.096 to 0.113</li>
-<li>1 of 20 starts at <span class="math inline">\(M = 10\)</span> scored worse than every run at <span class="math inline">\(M = 20\)</span>: with one run each, <span class="math inline">\(M = 20\)</span> would have looked better in 5% of pairings. Frozen against trained is not close</li>
-</ul>
-</section>
-<section id="an-ablation-is-an-experiment" class="slide level2">
-<h2>An ablation is an experiment</h2>
-<p>Remove or replace one part, hold everything else fixed, score again on the same rows</p>
-<ul>
-<li>Compare paired, with a standard error, over several random starts</li>
-<li>Choose the ablations before the test rows are opened</li>
-<li>Say whether the reduced version was tuned again</li>
-<li>The answer is about this pipeline on this distribution: removing cross-fitting changed little above, for those trees on those data</li>
-<li>Parts can interact: whether cross-fitting is needed depends on the learner, so removing one part at a time can mislead</li>
-</ul>
-<div class="retrieval">
-<p>Comparing two models on the same rows: pair the losses, <span class="math inline">\(\Delta_j = \ell_{A,j} - \ell_{B,j}\)</span>; the standard error <span class="math inline">\(\mathrm{sd}(\Delta)/\sqrt m\)</span> is small when the models err on the same rows</p>
-</div>
-</section>
-<section id="ablations-already-run" class="slide level2">
-<h2>Ablations already run</h2>
-<ul>
-<li><strong>Permutation importance</strong>: one input scrambled, no refit. Does the fitted model use it?</li>
-<li><strong>Leave one covariate out</strong>: one input removed, the model refitted. Does the pipeline need it? An input that another stands in for can score near zero on both and still matter in the world</li>
-<li><strong>Every leaderboard’s baseline</strong>: everything removed</li>
-<li><strong>Bagging beside a random forest</strong>: one change, the inputs sampled at each split</li>
-<li><strong>Today</strong>: double ML with each part removed; a network with its first layer frozen</li>
-</ul>
-</section>
 <section id="benefits-of-deepness" class="slide level2 inverse">
 <h2>Benefits of deepness</h2>
 <p><a href="https://arxiv.org/abs/1509.08101">Some functions</a> require exponentially many parameters to represent with a 2-layer network, but grow polynomially if depth of network increases</p>
 <p><a href="https://arxiv.org/abs/1606.05336">Expressivity</a> depends more strongly on depth</p>
-</section>
-<section id="specialized-regularization" class="slide level2 inverse">
-<h2>Specialized regularization</h2>
-<ul>
-<li><p><strong>Dropout</strong> is like bagging</p></li>
-<li><p>During training: randomly drop units, iteration of gradient descent uses subnetwork</p></li>
-<li><p>During testing: use full network</p></li>
-</ul>
-<p>Averaging over many models represented by all possible subnetworks</p>
 </section>
 <section id="questionsmathematical-lessons" class="slide level2 inverse">
 <h2>Questions/mathematical lessons</h2>
@@ -672,96 +639,109 @@ f(\mathbf x) = \color{#21918c}{\beta_0} + \color{#21918c}{\beta_1} x_1 + \color{
 <p>Early work (<a href="https://en.wikipedia.org/wiki/Walter_Pitts">1943</a>) motivated by analogy to neurons, “activation” of a neuron cell’s action potential which sends an electric signal to connected neurons</p>
 <p>Equivalence between a mathematical model of brain activity and boolean logic</p>
 <p>Useful analogy, can inspire research ideas (remember it’s just an analogy, it doesn’t mean actual brain biology works this way or that neural networks are like thinking brains…)</p>
-<div class="leave">
-<p><strong>Universal approximation</strong> (Cybenko 1989). For any continuous <span class="math inline">\(f\)</span> on <span class="math inline">\([0, 1]^p\)</span>, any continuous sigmoidal <span class="math inline">\(\sigma\)</span> (such as <span class="math inline">\(g^{-1}\)</span>) and any <span class="math inline">\(\epsilon &gt; 0\)</span>, there are <span class="math inline">\(M\)</span> and weights with <span class="math inline">\(\big|f(x) - \sum_{k=1}^M \beta_k\, \sigma(w_{k0} + w_k^Tx)\big| &lt; \epsilon\)</span> for every <span class="math inline">\(x\)</span> in <span class="math inline">\([0, 1]^p\)</span>. Existence only: nothing about <span class="math inline">\(n\)</span> or the fit</p>
+</section>
+<section id="section-4" class="slide level2 inverse center" data-background-image="img/part4-ablation.png" data-background-size="cover" data-background-opacity="0.65" data-background-color="#440154">
+<h2></h2>
+<h3 id="ablation">Ablation</h3>
+<div style="max-width: 470px; font-size: 0.55em;">
+<blockquote>
+<p>As long as he owns your tools he owns your job, and if he owns your job he is the master of your fate. You are in no sense a free man. You are subject to his interest and to his will. He decides whether you shall work or not. Therefore, he decides whether you shall live or die.</p>
+<p>– Eugene V. Debs, speech in Pittsburg, Kansas (1908)</p>
+</blockquote>
 </div>
 </section>
-<section id="without-the-tool" class="slide level2" data-minutes="3">
+<section id="an-experiment-on-the-estimator" class="slide level2" data-minutes="2">
+<h2>An experiment on the estimator</h2>
+<div class="ask">
+<p>Beyond least squares, double machine learning has two parts: residualizing <span class="math inline">\(T\)</span> as well as <span class="math inline">\(Y\)</span>, and cross-fitting the learners. Design an experiment that shows whether each part is needed.</p>
+</div>
+<div class="fragment">
+<p>An <strong>ablation</strong>: remove one part, keep everything else fixed, run again on the same data, compare. On simulated data the true <span class="math inline">\(\theta\)</span> is known, so every version can be checked against it</p>
+<ul>
+<li>The simulation of part 1: <span class="math inline">\(\theta = 1\)</span>, <span class="math inline">\(n = 500\)</span>, <span class="math inline">\(m\)</span> and <span class="math inline">\(g\)</span> curved; bagged trees as the learners</li>
+<li>100 simulated data sets; every version run on the same ones</li>
+</ul>
+</div>
+</section>
+<section id="the-parts-removed" class="slide level2" data-minutes="1">
+<h2>The parts removed</h2>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="11-1-representations_files/figure-revealjs/pipeline-1.png" class="quarto-figure quarto-figure-center" width="1725"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Double machine learning as a pipeline, and the part that each version of the ablation removes (italic)</p>
+</section>
+<section id="one-simulation-each-part-removed" class="slide level2" data-minutes="3">
+<h2>One simulation, each part removed</h2>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="11-1-representations_files/figure-revealjs/dml-figure-1.png" class="quarto-figure quarto-figure-center" width="1650"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Removing a needed part shows as bias against the known <span class="math inline">\(\theta\)</span>. Removing cross-fitting changed little <em>for these trees on these data</em></p>
+</section>
+<section id="limitations" class="slide level2" data-minutes="1">
+<h2>Limitations</h2>
+<ul>
+<li>An ablation measures how much the pipeline breaks if one piece is removed</li>
+<li>Compare against the variation, e.g.&nbsp;across random starts</li>
+<li>The answer is about this pipeline, on these data, not the tool in general</li>
+<li>Interactions: pieces of the pipeline can support each other, so removing one at a time can mislead</li>
+</ul>
+</section>
+<section id="without-the-tool" class="slide level2" data-minutes="2">
 <h2>Without the tool</h2>
 <div class="ask">
 <p>Think of the method you would reach for first in your project. How would you do the job without it?</p>
 </div>
 <div class="fragment">
-<p>Terence Tao, to mathematicians: once a favorite tool has proved something, rewrite the argument without it; if you understand the tool you can, at the cost of a longer, messier argument. My generalization: ask how you could do the job without the tools you usually rely on</p>
-<div style="font-size: 1.05em">
-<table class="caption-top">
-<colgroup>
-<col style="width: 33%">
-<col style="width: 33%">
-<col style="width: 33%">
-</colgroup>
-<thead>
-<tr class="header">
-<th>Tool</th>
-<th>Without it</th>
-<th>What that showed</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td>learners in double ML</td>
-<td>linear partialling out</td>
-<td>biased: the confounding is curved</td>
-</tr>
-<tr class="even">
-<td>the polynomial kernel</td>
-<td>explicit features, then ridge</td>
-<td>the same predictions</td>
-</tr>
-<tr class="odd">
-<td>a trained first layer</td>
-<td>frozen random features</td>
-<td>far worse on one truth only</td>
-</tr>
-<tr class="even">
-<td>cross-fitting</td>
-<td>in-sample residuals</td>
-<td>little change, for these trees</td>
-</tr>
-</tbody>
-</table>
+<p>Terence Tao, a mathematician: once a favorite tool has proved something, rewrite the argument without it; if you understand the tool, you can</p>
+<p>My generalization: ask how you could do the job without the tools you usually rely on. Simpler tools have been tested more, their failures are understood, and you can more easily explain your work. So what’s the opportunity cost?</p>
 </div>
-</div>
-</section>
-<section id="recap-of-the-course" class="slide level2" data-minutes="3">
-<h2>Recap of the course</h2>
-<ol type="1">
-<li><strong>The loss and the target define the problem</strong>: the optimal model theorem, the optimal threshold, quantiles</li>
-<li><strong>Training error underestimates the risk</strong>: the optimism theorem; hold rows out, and open the test set once</li>
-<li><strong>Faster rates need assumptions</strong>: no free lunch, and the cost of a non-free lunch</li>
-<li><strong>Shrinkage trades bias for variance</strong>: the bias–variance decompositions, ridge and the lasso, averaging</li>
-<li><strong>Prediction is not intervention</strong>: the adjustment theorem; double ML needs it too</li>
-<li><strong>A score is evidence about one target on one distribution</strong>: not a license to deploy</li>
-</ol>
-</section>
-<section id="before-the-seminar" class="slide level2" data-minutes="1">
-<h2>Before the seminar</h2>
-<ul>
-<li><p>This week: exercises 1 and 2 at the top of the notebook. Ridge computed two ways, proved with every step; and the expected score of residual on residual, with the slides closed</p></li>
-<li><p>In the seminar: kernel ridge in a few lines of R against ridge on the explicit features; then double ML’s ablation by simulation, with a learner for which cross-fitting does matter</p></li>
-</ul>
 </section>
 <section id="conclusion" class="slide level2 inverse">
 <h2>Conclusion</h2>
-<h4 id="an-effect-from-flexible-fits">An effect from flexible fits</h4>
-<p>Residual on residual, with learners fitted on other rows: their errors enter as products. Causal only under the adjustment condition</p>
-<h4 id="features">Features</h4>
-<p>Kernels fix them in advance and compute without writing them down; networks fit them to <span class="math inline">\(y\)</span>, which helps when <span class="math inline">\(f^\star\)</span> has structure such as one direction</p>
-<h4 id="which-parts-are-needed">Which parts are needed</h4>
-<p>Remove it, hold the rest fixed, and compare against the noise</p>
+<h4 id="ml-for-causality">ML for causality</h4>
+<p>Residual on residual, with learners fitted on other rows. Causal only when <span class="math inline">\(X\)</span> is a valid adjustment set</p>
+<h4 id="kernels-and-deep-networks">Kernels and deep networks</h4>
+<p>Kernels fix the features in advance and use them only through the kernel, without computing them; networks fit them to <span class="math inline">\(y\)</span>, which can help depending on the structure of <span class="math inline">\(f^\star\)</span></p>
+<h4 id="ablation-1">Ablation</h4>
+<p>Remove a part, hold the rest fixed, and compare against the noise</p>
 </section>
 <section id="course-survey" class="slide level2" data-minutes="5">
 <h2>Course survey</h2>
 <p>Please fill in the course survey now: five minutes</p>
 </section>
+<section id="section-5" class="slide level2 inverse center" data-background-image="img/wish-booth.jpg" data-background-size="cover" data-background-opacity="0.4" data-background-color="#440154">
+<h2></h2>
+<h3 style="margin-left: 56%;" id="my-wish">My wish</h3>
+<div style="margin-left: 56%;">
+<p>Go use ML tools wisely</p>
+<p>to do good in the world</p>
+</div>
+</section>
 <section id="references" class="slide level2 inverse" data-minutes="0">
 <h2>References</h2>
-<div style="font-size: 0.68em">
+<div style="font-size: 0.62em">
 <ul>
+<li>CausalML: Chernozhukov, V., Hansen, C., Kallus, N., Spindler, M. and Syrgkanis, V. (2024). <em>Applied Causal Inference Powered by ML and AI</em>. <a href="https://causalml-book.org/">causalml-book.org</a>; <a href="https://doi.org/10.48550/arXiv.2403.02467">arXiv:2403.02467</a>. Chapter 4, section 4.2, and chapter 9, version 0.1.2 (3 May 2026) of the chapters</li>
+<li>Booth, C. (1898–1899). Hand-coloured poverty map of central London (Holborn, the Strand, and the City), Charles Booth Archive, LSE Library; photograph from LSE Library on Flickr. The maps are out of copyright, and LSE marks its digitised images with the Public Domain Mark (<a href="https://booth.lse.ac.uk/about">booth.lse.ac.uk/about</a>). Background of “My wish”</li>
 <li>Chernozhukov, V., Chetverikov, D., Demirer, M., Duflo, E., Hansen, C., Newey, W. and Robins, J. (2018). Double/debiased machine learning for treatment and structural parameters. <em>The Econometrics Journal</em> 21(1), C1–C68. <a href="https://doi.org/10.1111/ectj.12097">doi:10.1111/ectj.12097</a></li>
-<li>Cybenko, G. (1989). Approximation by superpositions of a sigmoidal function. <em>Mathematics of Control, Signals and Systems</em> 2(4), 303–314. <a href="https://doi.org/10.1007/BF02551274">doi:10.1007/BF02551274</a></li>
+<li>Debs, E. V. (1908). Unity and victory: speech before the State Convention of the American Federation of Labor, Pittsburg, Kansas, 12 August 1908. In <em>Labor and Freedom</em> (St.&nbsp;Louis, 1916), pp.&nbsp;107–132. <a href="https://www.marxists.org/archive/debs/works/1908/1908-unity.htm">marxists.org/archive/debs/works/1908/1908-unity.htm</a></li>
+<li>Gould, S. J. (1980). Wide hats and narrow minds. In <em>The Panda’s Thumb: More Reflections in Natural History</em>. New York: W. W. Norton</li>
+<li>Jacot, A., Gabriel, F. and Hongler, C. (2018). Neural tangent kernel: convergence and generalization in neural networks. <em>Advances in Neural Information Processing Systems</em> 31, 8571–8580. <a href="https://proceedings.neurips.cc/paper/2018/hash/5a4be1fa34e62bb8a6ec6b91d2462f5a-Abstract.html">proceedings.neurips.cc</a></li>
 <li>Rahimi, A. and Recht, B. (2007). Random features for large-scale kernel machines. <em>Advances in Neural Information Processing Systems</em> 20, 1177–1184. <a href="https://papers.nips.cc/paper/3182-random-features-for-large-scale-kernel-machines">papers.nips.cc/paper/3182</a></li>
 <li>Tao, T. (2007). Learn the limitations of your tools. <em>What’s new</em> (blog), career advice. <a href="https://terrytao.wordpress.com/career-advice/learn-the-limitations-of-your-tools/">terrytao.wordpress.com/career-advice/learn-the-limitations-of-your-tools</a></li>
+<li>Whitehead, A. N. (1920). <em>The Concept of Nature</em> (Tarner Lectures, Trinity College, November 1919). Cambridge University Press, chapter VII. <a href="https://www.gutenberg.org/ebooks/18835">gutenberg.org/ebooks/18835</a></li>
 </ul>
 </div>
 
