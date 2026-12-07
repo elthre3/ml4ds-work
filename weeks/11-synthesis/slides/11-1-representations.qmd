@@ -214,13 +214,13 @@ Deciding whether to offer extra care needs something a score does not give: how 
 ::: {.notes}
 Compress: the four parts, then the close. The parts follow the reading note's sections, with its figures; the derivations, rates and formal statements are in the note.
 
-84 minutes on the scale: 70 of content, 9 on dark slides (the four dividers and the overview included), 5 for the survey. Budget about 76 with the survey.
+80 minutes on the scale: 61 of content, 14 on dark slides (the four dividers, the overview, four kernel slides, and "My wish" included), 5 for the survey. Budget about 76 with the survey.
 
 Questions: which parts of double ML are needed (ablation); another way to compute ridge on millions of features; what a network is with its first layer frozen; how to do your project's job without your usual tool.
 
 Exercises (stage 3 settles them; announced in the notebook): 1, ridge computed two ways; 2, the expected score of residual on residual.
 
-Cut order: dark slides; then 2 minutes each: "Fits as weighted sums", "Double lasso", "Function approximation", "Lasting impacts", "Specialized modeling choices". Keep: residual on residual, fitted on the same rows, the method, ridge two ways, kernel ridge, the frozen layer, the ablation figure, without the tool.
+Cut order: dark slides; then 2 minutes each: "Fits as weighted sums", "Double lasso", "Function approximation", "Specialized modeling choices". Keep: residual on residual, fitted on the same rows, the method, ridge two ways, the frozen layer, the ablation figure, without the tool.
 :::
 
 ### Causality, kernels, and deep networks
@@ -309,26 +309,6 @@ $$
 Partialling-out theorem: the coefficient on $x_2$ is the slope of $y$ on what is left of $x_2$ after $\mathbf X_1$ has explained what it can
 :::
 
-## Cross-fitting
-
-::: {.notes}
-Legacy slide, moved before the method. Today's version: K folds, each row's residuals from fits to the other folds (the grid on "The method"), then one regression on all rows (the legacy last line averages the folds' estimates instead; both are used).
-:::
-
-Sample splitting, using separate subsets of data to compute
-
-1. estimates of nuisance functions, like $\hat\ell$ or $\hat m$
-2. the desired causal estimates, like $\hat\theta$
-
-. . .
-
-Two ways to think of why this is a good idea
-
-- Independence between $\hat\ell$ and $\varepsilon_T$ makes terms like ${\varepsilon_T}_i\,|\hat\ell(X_i) - \ell(X_i)|$ small (on average)
-- If $\hat\ell$ is (a little) overfit, for example, this has less effect on $\hat\theta$ because $\hat\ell$ is overfit to a different subset of the data (than the one used to estimate $\hat\theta$)
-
-Can be iterated: swap subsets and average $\hat\theta$ estimates
-
 ## Fitted on the same rows {minutes="2"}
 
 ::: {.notes}
@@ -361,6 +341,26 @@ p_same + p_other & theme(plot.title = element_text(size = 17, colour = v_dark))
 
 - With $\hat\ell$ the 1-nearest neighbor fitted to all rows, every $Y_i - \hat\ell(X_i) = 0$, so $\hat\theta = 0$ whatever $\theta$ is
 - Milder overfitting biases $\hat\theta$ when the two learners absorb different shares of the noise
+
+## Cross-fitting
+
+::: {.notes}
+Legacy slide, after "Fitted on the same rows", which shows why. Today's version: K folds, each row's residuals from fits to the other folds (the grid on "The method"), then one regression on all rows (the legacy last line averages the folds' estimates instead; both are used).
+:::
+
+Sample splitting, using separate subsets of data to compute
+
+1. estimates of nuisance functions, like $\hat\ell$ or $\hat m$
+2. the desired causal estimates, like $\hat\theta$
+
+. . .
+
+Two ways to think of why this is a good idea
+
+- Independence between $\hat\ell$ and $\varepsilon_T$ makes terms like ${\varepsilon_T}_i\,|\hat\ell(X_i) - \ell(X_i)|$ small (on average)
+- If $\hat\ell$ is (a little) overfit, for example, this has less effect on $\hat\theta$ because $\hat\ell$ is overfit to a different subset of the data (than the one used to estimate $\hat\theta$)
+
+Can be iterated: swap subsets and average $\hat\theta$ estimates
 
 ## The method {minutes="3"}
 
@@ -613,9 +613,10 @@ $$
 
 **Claim**: for any feature map $\varphi$, $K(x, x') = \langle \varphi(x), \varphi(x') \rangle$ is a kernel. Conversely (proof beyond this course), every kernel is the inner product of some feature map, possibly with infinitely many features
 
-## Kernel ridge {minutes="3"}
+## Kernel ridge {.inverse}
 
 ::: {.notes}
+Compress: the fit is y-bar plus one bump per training point; why it is ridge, two slides on.
 Why it is ridge: "Ridge, computed two ways", later in this part. The picture (teal: alpha_i > 0; orange: alpha_i < 0): Gaussian kernel, h = 0.5, lambda = 0.1, eight points; each thin curve one term alpha_i K(x, x_i) about y-bar (dashed). The fit is y-bar plus their sum.
 Representer theorem: by name only; the penalty is the squared norm in the function space the kernel defines.
 :::
@@ -745,9 +746,10 @@ ggplot(shapes) +
 :::
 :::
 
-## "Kernel trick"
+## "Kernel trick" {.inverse}
 
 ::: {.notes}
+Compress: the kernel gives the inner product of the features without computing them.
 Legacy slide, feature map renamed phi, observations i and i'; the p = d = 2 line added. The weights in phi (square roots of multinomial coefficients) make the inner product come out as the power; the embedding on "e.g. Polynomial embedding" has none, so ridge on it is not this kernel.
 :::
 
@@ -775,9 +777,10 @@ $p$-dimensional inner product followed by power of scalar
 
 **Cons**: memory-based, like $k$-NN, "memorize the training data"
 
-## Cost and the curse
+## Cost and the curse {.inverse}
 
 ::: {.notes}
+Compress: an n by n system to solve, every row kept, and nothing is near in many inputs.
 n cubed: 10^5 rows is about 10^15 operations. At p = 100 the nearest point is `r f2(near_far[3])` times as far as the farthest. The figure: from a new point to 1,000 standard normal points, nearest distance over farthest; median over 100 new points, band 10th to 90th percentiles. Medians `r sprintf("%.4f", near_far[1])`, `r f2(near_far[2])`, `r f2(near_far[3])` at p = 1, 10, 100.
 :::
 
@@ -808,9 +811,10 @@ ggplot(curse, aes(p, median)) +
 Curse of dimensionality: in many dimensions, the nearest 1% of the data is far away
 :::
 
-## Lasting impacts of kernels
+## Lasting impacts of kernels {.inverse}
 
 ::: {.notes}
+Skip if behind.
 Legacy slide, kept. The last line is part 3.
 :::
 
@@ -853,27 +857,19 @@ $$\hat f(\mathbf x) = \hat f_L \circ \cdots \circ \hat f_2 \circ \hat f_1(\mathb
 
 ::: {.notes}
 g^{-1}: the logistic function, a GLM's inverse link; not the g(X) of part 1. Each unit is a smoothed step in one direction of the input space.
-The picture: three units with one input (gray), and 0.2 + h1 - 1.6 h2 + 1.2 h3 (dark).
+The same picture as the next slide, with the first layer's weights trained (solid).
 :::
 
 Features $h_k(x) = g^{-1}(w_{k0} + w_k^T x)$, $k = 1, \ldots, M$, with $g^{-1}$ the logistic function, and output $f(x) = \beta_0 + \sum_{k=1}^M \beta_k h_k(x)$
 
 ```{r}
-#| label: units
-#| fig-width: 11
-#| fig-height: 2.2
+#| label: net-one
+#| fig-width: 6.2
+#| fig-height: 2.35
 #| fig-align: center
-sg <- function(z) 1 / (1 + exp(-z)); x13 <- seq(-3, 3, length.out = 400)
-units13 <- tibble(x = x13, h1 = sg(4 * (x13 + 1.5)), h2 = sg(4 * x13), h3 = sg(4 * (x13 - 1.5)))
-ggplot(pivot_longer(units13, -x), aes(x, value)) +
-  geom_line(aes(group = name), colour = "grey55", linewidth = 1) +
-  geom_line(data = tibble(x = x13, value = with(units13, 0.2 + h1 - 1.6 * h2 + 1.2 * h3)), colour = v_dark, linewidth = 1.8) +
-  annotate("text", x = c(-1.5, 0, 1.5) - 0.3, y = 0.72, label = c("h[1]", "h[2]", "h[3]"), parse = TRUE, colour = "grey40", size = 6, hjust = 1) +
-  annotate("text", x = 2.9, y = 0.2 + 1 - 1.6 + 1.2 + 0.15, label = "f", colour = v_dark, size = 7, fontface = "italic") +
-  labs(x = "x", y = NULL)
+net_picture(list(c("x[1]", "x[2]", "...", "x[p]"), c("h[1]", "h[2]", "h[M]"), "f(x)"),
+            heads = c("inputs", "M hidden units", "output"), node_size = 14, lab_size = 4.8)
 ```
-
-One input $x$: units $h_1, h_2, h_3$ (gray), smoothed steps at $-1.5$, $0$, and $1.5$; their weighted sum $f = 0.2 + h_1 - 1.6\,h_2 + 1.2\,h_3$ (dark)
 
 ::: {.retrieval}
 A GLM of GLMs: each $h_k$ a GLM's fitted mean, $f$ a linear model on them
@@ -974,26 +970,6 @@ Left: the trained units turn toward $v$. Right: with no direction to find, kerne
 No free lunch theorem: choosing a method is an assumption about the world
 :::
 
-## Specialized optimization {minutes="2"}
-
-::: {.notes}
-Legacy slide, in this part's notation (it had activations sigma_l and weights beta^(l)). Backpropagation: one line added; each layer reuses the derivatives of the layer above, so all of them cost a small multiple of one evaluation. Retrieval, said: stochastic gradient descent, a minibatch gradient unbiased for the training loss's gradient. nnet uses a quasi-Newton method on all the weights; large networks use SGD.
-:::
-
-After network architecture is fixed, how do we train the network / estimate the weights and biases?
-
-To use gradient descent, need to compute gradient of the training loss $\sum_i (y_i - f(x_i))^2$, with $f(x) = \beta_0 + \sum_{k=1}^M \beta_k\, g^{-1}(w_{k0} + w_k^T x)$, with respect to all the weights, $\beta_k$, $w_{k0}$ and $w_k$ (in a deeper network, every layer's)
-
-. . .
-
-Chain rule, automatic differentiation, [efficient implementations](https://en.wikipedia.org/wiki/Backpropagation), handling [numerical issues](https://mlstory.org/deep.html#vanishing-gradients), etc
-
-**Backpropagation**: the chain rule, run from the output backward
-
-**Epoch**: one gradient descent pass over entire training data
-
-*Algorithm and software side of the DL revolution*
-
 ## Deep = multiple hidden layers {minutes="1"}
 
 ::: {.notes}
@@ -1011,6 +987,26 @@ net_picture(list(c("x[1]", "x[2]", "...", "x[p]"), c("h[1]^{(1)}", "h[2]^{(1)}",
 ```
 
 Each layer's units are features of the layer below: $f = f_L \circ \cdots \circ f_1$, all fitted to $y$
+
+## Specialized optimization {minutes="2"}
+
+::: {.notes}
+Legacy slide, after the deep network, without its notation. Backpropagation: each layer reuses the derivatives of the layer above, so all of them cost a small multiple of one evaluation. Retrieval, said: stochastic gradient descent, a minibatch gradient unbiased for the training loss's gradient. nnet uses a quasi-Newton method on all the weights; large networks use SGD.
+:::
+
+After network architecture is fixed, how do we train the network / estimate the weights?
+
+To use gradient descent, need the gradient of the training loss with respect to all the weights, in every layer
+
+. . .
+
+**Chain rule**, automatic differentiation, [efficient implementations](https://en.wikipedia.org/wiki/Backpropagation), handling [numerical issues](https://mlstory.org/deep.html#vanishing-gradients), etc
+
+**Backpropagation**: the chain rule, run from the output backward
+
+**Epoch**: one gradient descent pass over entire training data
+
+*Algorithm and software side of the DL revolution*
 
 ## Specialized modeling choices
 
@@ -1203,6 +1199,21 @@ Terence Tao, a mathematician: once a favorite tool has proved something, rewrite
 
 My generalization: ask how you could do the job without the tools you usually rely on. Simpler tools have been tested more, their failures are understood, and you can more easily explain your work. So what's the opportunity cost?
 
+## {.inverse .center background-image="img/wish-booth.jpg" background-size="cover" background-opacity="0.4" background-color="#440154"}
+
+::: {.notes}
+Compress: go use ML tools wisely, and use them to do good in the world.
+The background: Charles Booth's poverty map of central London, 1898--99 (LSE Library; References).
+:::
+
+### My wish {style="margin-left: 56%;"}
+
+::: {style="margin-left: 56%;"}
+Go use ML tools wisely
+
+Use them to do good in the world
+:::
+
 ## Conclusion {.inverse}
 
 ::: {.notes}
@@ -1237,6 +1248,7 @@ Skip if behind: the works named on the slides, in full.
 
 ::: {style="font-size: 0.62em"}
 - CausalML: Chernozhukov, V., Hansen, C., Kallus, N., Spindler, M. and Syrgkanis, V. (2024). *Applied Causal Inference Powered by ML and AI*. [causalml-book.org](https://causalml-book.org/); [arXiv:2403.02467](https://doi.org/10.48550/arXiv.2403.02467). Chapter 4, section 4.2, and chapter 9, version 0.1.2 (3 May 2026) of the chapters
+- Booth, C. (1898--1899). Hand-coloured poverty map of central London (Holborn, the Strand, and the City), Charles Booth Archive, LSE Library; photograph from LSE Library on Flickr. The maps are out of copyright, and LSE marks its digitised images with the Public Domain Mark ([booth.lse.ac.uk/about](https://booth.lse.ac.uk/about)). Background of "My wish"
 - Chernozhukov, V., Chetverikov, D., Demirer, M., Duflo, E., Hansen, C., Newey, W. and Robins, J. (2018). Double/debiased machine learning for treatment and structural parameters. *The Econometrics Journal* 21(1), C1--C68. [doi:10.1111/ectj.12097](https://doi.org/10.1111/ectj.12097)
 - Jacot, A., Gabriel, F. and Hongler, C. (2018). Neural tangent kernel: convergence and generalization in neural networks. *Advances in Neural Information Processing Systems* 31, 8571--8580. [proceedings.neurips.cc](https://proceedings.neurips.cc/paper/2018/hash/5a4be1fa34e62bb8a6ec6b91d2462f5a-Abstract.html)
 - Rahimi, A. and Recht, B. (2007). Random features for large-scale kernel machines. *Advances in Neural Information Processing Systems* 20, 1177--1184. [papers.nips.cc/paper/3182](https://papers.nips.cc/paper/3182-random-features-for-large-scale-kernel-machines)
