@@ -21,7 +21,7 @@ This is the student version of the notebook. The code you write goes where a lin
 library(tidyverse)      # should've already install.packages("tidyverse")
 library(gapminder)      # might need to install.packages("gapminder")
 library(randomForest)   # might need to install.packages("randomForest")
-library(patchwork)      # two plots side by side
+library(ggdag)          # might need to install.packages("ggdag")
 theme_set(theme_minimal())
 rmse <- function(r) sqrt(mean(r^2))
 f2 <- function(v) sprintf("%.2f", v)
@@ -106,9 +106,9 @@ and $\hat\theta$ sets the sum of these over the rows to zero.
 
 ## Problems
 
-<!-- In the room, about 18 minutes. Minutes for each problem are in its own comment. Hints are revealed in order after a few minutes, the answer last. Each answer is written to stand alone. -->
+<!-- In the room, about 50 minutes. Minutes for each problem are in its own comment. Hints are revealed in order after a few minutes, the answer last. Each answer is written to stand alone. -->
 
-**Problem 1 (fitted on the same rows).** <!-- About 10 min. --> Take the partially linear model with its two assumptions,
+**Problem 1 (fitted on the same rows).** <!-- About 9 min. --> Take the partially linear model with its two assumptions,
 $$
 Y = \theta T + g(X) + \varepsilon_Y, \quad \mathbb E[\varepsilon_Y \mid T, X] = 0, \qquad T = m(X) + \varepsilon_T, \quad \mathbb E[\varepsilon_T \mid X] = 0,
 $$
@@ -116,105 +116,131 @@ with rows drawn independently. Write $\ell(X) = \mathbb E[Y \mid X]$, $u = Y - \
 
 (a) Take $k = 1$. What is every residual $Y_i - \hat\ell(X_i)$, and what is $\hat\theta$, the slope through the origin of the outcome's residual on the treatment's? What if the treatment's learner were also the 1-nearest neighbor fitted to all the rows?
 
-(b) For a general $k$, write $Y_i - \hat\ell(X_i)$ in terms of $u_i$ and the $u_j$ of row $i$'s other neighbors. What does $\hat\theta$ tend to as the number of rows grows?
+(b) For a general $k$, write $Y_i - \hat\ell(X_i)$ in terms of $u_i$ and the $u_{i'}$ of row $i$'s other neighbors. What does $\hat\theta$ tend to as the number of rows grows?
 
 (c) Now the treatment's learner is also the average of $T$ over the same $k$ nearest rows, fitted to all the rows. What does $\hat\theta$ tend to?
 
 (d) A student removes cross-fitting from a pipeline, sees the estimate barely move, and concludes that fitting the learners on the same rows is harmless. What do (b) and (c) say about that conclusion?
 
-**Problem 2 (kernel ridge at its limits).** <!-- About 8 min. --> Kernel ridge with $\mathbf y$ centered predicts
+### Problems across the course
+
+Problems 2 to 6 use ideas from the whole course. Most parts ask which idea applies, and why; a few ask for a short proof or a short calculation. A good answer names the idea and gives the reason in a sentence or two.
+
+**Problem 2 (predictions under different losses).** <!-- About 8 min. --> A courier firm predicts how many minutes a parcel takes from the depot to the door. For parcels with one particular input $x$ (the same route, hour, and van), the delivery time $Y$ has this distribution:
+
+| minutes | 10 | 20 | 30 | 80 |
+|---|---:|---:|---:|---:|
+| probability | 0.4 | 0.3 | 0.2 | 0.1 |
+
+The firm gives one number $a$ as its prediction at this $x$.
+
+(a) Find the best $a$, and its expected loss, under each of three losses: squared error, $(Y - a)^2$; absolute error, $|Y - a|$; and a loss of 4 for each minute that the parcel arrives after $a$ and 1 for each minute that it arrives before $a$. Which feature of the distribution is each answer?
+
+(b) Prove that for every number $a$,
 $$
-\hat f(x) = \bar y + \mathbf k(x)^T(\mathbf K + \lambda\mathbf I)^{-1}\mathbf y, \qquad \mathbf K_{ii'} = K(x_i, x_{i'}), \quad \mathbf k(x)_i = K(x, x_i),
+\mathbb E\big[(Y - a)^2 \mid X = x\big] = \mathrm{Var}(Y \mid X = x) + \big(\mathbb E[Y \mid X = x] - a\big)^2 .
 $$
-with the Gaussian kernel $K(x, x') = \exp(-\|x - x'\|^2/2h^2)$ and distinct training inputs.
+Under squared error, how much worse than the best prediction is your answer for absolute error?
 
-(a) What does $\hat f$ tend to as $\lambda \to \infty$?
+(c) Model A was fitted by least squares and model B by minimizing absolute error, from the same inputs. On test data B has the lower mean absolute error, and a colleague concludes that B's fitting method is the better one. Give another explanation, using this $x$.
 
-(b) As $h \to 0$, what do $\mathbf K$ and $\mathbf k(x)$ tend to? What is the fit at a training input $x_i$, and between training inputs?
+(d) Which prediction would you use at this $x$: (i) to plan the total driving time for 10,000 such parcels; (ii) to tell a customer a time by which the parcel arrives with probability at least 0.8?
 
-(c) As $h \to \infty$, what does $\mathbf K$ tend to? What is the fit? (Use $\mathbf 1^T\mathbf y = 0$.)
+**Problem 3 (weighted averages of outcomes).** <!-- About 8 min. --> The training data are $y_i = f^\star(x_i) + \varepsilon_i$, $i = 1, \ldots, n$, with the inputs fixed and the $\varepsilon_i$ independent, each with mean 0 and variance $\sigma^2$. A new outcome at $x_0$ is $Y_0 = f^\star(x_0) + \varepsilon_0$, where $\varepsilon_0$ has mean 0 and variance $\sigma^2$ and is independent of the training data. A method predicts $\hat f(x_0) = \sum_i w_i y_i$, with weights that sum to 1 and depend only on the inputs.
 
-(d) Which of the limits in (b) and (c) resembles $k$-nearest neighbors with $k = 1$, and which with $k = n$? How does each differ from them?
+(a) Prove that
+$$
+\mathbb E\big[(Y_0 - \hat f(x_0))^2\big] = \sigma^2 + \Big(f^\star(x_0) - \sum_i w_i f^\star(x_i)\Big)^2 + \sigma^2\sum_i w_i^2 .
+$$
 
-(e) Which system would you solve: the $n \times n$ system of the kernel, or the system of the explicit features? (i) $n = 1{,}000$ rows, $p = 100$ inputs, the polynomial kernel of degree 4, with $\binom{104}{4} = 4{,}598{,}126$ features. (ii) $n = 10^6$ rows, $p = 20$ inputs, the polynomial kernel of degree 2. (iii) $n = 10^6$ rows, the Gaussian kernel.
+(b) What are the weights of $k$-nearest neighbors, and what does (a) become?
+
+(c) One input, $x_0 = 0$, $\sigma^2 = 1$, and near $x_0$ the truth is $f^\star(x) = 2x$. The three training inputs nearest to $x_0$ are 0.1, 0.2, and 0.6. Compute the three terms of (a) for: the nearest neighbor alone; the average of the three; and the weights 0.6, 0.3, and 0.1, the nearest first. Which has the smallest expected squared error? Which would have the smallest if $\sigma^2$ were 0.04?
+
+(d) A regression tree predicts at $x_0$ by the average of the training outcomes in the leaf that holds $x_0$, which is also of the form $\sum_i w_i y_i$. Why does your proof in (a) not apply to it?
+
+**Problem 4 (calibrated scores and decisions).** <!-- About 8 min. --> A clinic screens 1,000 people, of whom 200 have a condition. Sending a person without the condition for a follow-up test (a false positive) costs 1. Missing a person who has it (a false negative) costs 3. Correct decisions cost nothing. Two scores are available.
+
+- Score A is 0.2 for everyone.
+- Score B is 0.7 for 200 people, of whom 140 have the condition, and 0.075 for the other 800, of whom 60 have it.
+
+(a) Is each score calibrated?
+
+(b) Derive, from the costs, the probability above which a person should be sent for follow-up. Apply that threshold to each score and find the total cost for the 1,000 people. Compare with sending everyone, and with sending no one.
+
+(c) Score C puts the people in the same order as B: it is 0.24 where B is 0.7, and 0.02 where B is 0.075. What happens if the threshold of (b) is applied to C? What would you do to C before using it?
+
+(d) The clinic's records can split the 800 people with B = 0.075 into 100 people of whom 40 have the condition and 700 of whom 20 have it. Is B still calibrated? Find a rule that costs less than B's rule in (b). What does this say about cutting a calibrated score at the threshold of (b)?
+
+**Problem 5 (training hours and productivity).** <!-- About 9 min. --> A firm wants to know what an extra hour of training does to an employee's productivity. For each employee it records experience $Z$ (before the training), hours of training $T$, the score $S$ on a skills test taken after the training, productivity $Y$ in the following year, and the pay rise $W$ decided at the end of that year. Suppose the data come from this structural model, in which the noises are independent and normal, with mean 0 and variance 1, except $\varepsilon_W$, which has variance 3:
+$$
+\begin{gathered}
+Z = \varepsilon_Z, \qquad T = -Z + \varepsilon_T, \qquad S = T + \varepsilon_S, \\
+Y = T + S + 3Z + \varepsilon_Y, \qquad W = Y + \varepsilon_W .
+\end{gathered}
+$$
+
+```{r}
+#| label: dag-training
+#| echo: false
+#| fig-width: 6
+#| fig-height: 2.8
+dag_training <- dagify(T ~ Z, S ~ T, Y ~ T + S + Z, W ~ Y,
+  coords = list(x = c(Z = 1, T = 0, S = 1, Y = 2, W = 3), y = c(Z = 0.9, T = 0, S = -0.9, Y = 0, W = 0)))
+ggdag(dag_training, node_size = 14, text_size = 5) + theme_dag() +
+  scale_x_continuous(expand = expansion(mult = 0.15)) + scale_y_continuous(expand = expansion(mult = 0.25))
+```
+
+In a very large sample, four least-squares regressions of $Y$ give:
+
+| inputs | coefficient on $T$ | mean squared error |
+|---|---:|---:|
+| $T$ | 0.5 | 6.5 |
+| $T$, $Z$ | 2 | 2 |
+| $T$, $Z$, $S$ | 1 | 1 |
+| $T$, $Z$, $S$, $W$ | 0.75 | 0.75 |
+
+(a) From the equations: by how much does $\mathbb E[Y \mid do(T = t)]$ rise when $t$ rises by one hour?
+
+(b) Which regression's coefficient on $T$ is that effect, and which result from the course justifies reading it that way? For each of the other three, say what in the graph makes its coefficient differ.
+
+(c) Derive the 0.5 in the first row from the equations.
+
+(d) An analyst proposes to choose the inputs by held-out prediction error and then read the coefficient on $T$. What does the table say about that?
+
+(e) The firm switches to residual on residual with flexible learners fitted on other rows. Which of the variables belong in the learners' inputs $X$? If experience had not been recorded, would better learners or more rows recover the effect?
+
+**Problem 6 (true or false).** <!-- About 9 min. --> Say whether each statement is true or false, and give the reason in a sentence or two. A statement with two parts may be right in one and wrong in the other.
+
+(a) Gradient descent is started from two different sets of weights and run, with a small enough step size, until the gradient is zero. Both runs end at the same fitted model. This holds for logistic regression (when the classes are not perfectly separated), and it holds for a network with one hidden layer.
+
+(b) On the same training data, ridge regression with $\lambda > 0$ has a training error at least as large as that of least squares. So its risk is at least as large too.
+
+(c) Each tree of a random forest is fitted to a bootstrap sample of the $n$ training rows, which leaves out about 37% of them. So a forest can estimate its error on new rows without a separate set of tuning rows.
+
+(d) With more inputs than rows ($p > n$), least squares has no solution, and that is why a penalty is needed.
+
+(e) Under squared error, model A has risk $\mathbb E[\mathrm{Var}(Y \mid X)]$. So no model that uses the same inputs has a lower risk than A, however flexible it is.
+
+(f) A 90% split conformal interval was computed from held-out patients. So among new patients aged over 80, about 90% of the outcomes will fall inside their intervals.
+
+(g) The no free lunch theorem says that no method is better than any other, so comparing methods on held-out data is pointless.
+
+(h) A network with one hidden layer and enough hidden units can approximate any continuous function on a bounded region as closely as we like. So, with enough hidden units, a network's risk is at least as low as any other method's.
 
 ## Coding
 
-<!-- In the room, about 37 minutes: parts 1 to 3. Skeleton lines in comments are scaffolds: the statistical operation is what you write. -->
+<!-- In the room, about 10 minutes. Skeleton lines in comments are scaffolds: the statistical operation is what you write. -->
 
-### 1. Kernel ridge
+### The same rows
 
-<!-- About 12 minutes. -->
-
-Life expectancy against log GDP per capita for the countries in 2007, with the input centered.
-
-```{r}
-#| label: gapminder
-gm <- gapminder |> filter(year == 2007) |> mutate(lgdp = log10(gdpPercap))
-x <- gm$lgdp - mean(gm$lgdp)   # log10 GDP per capita, centered
-y <- gm$lifeExp
-yc <- y - mean(y)              # y centered
-n <- length(y)
-grid <- seq(min(x) - 0.1, max(x) + 0.1, length.out = 200)   # inputs at which to predict
-lambda <- 1
-```
-
-**Question 1.** Compute ridge regression with the polynomial kernel of degree 2, $K(x, x') = (1 + xx')^2$, in two ways: on the explicit features $\varphi(x)$ whose inner products give this kernel, solving the features' system; and with the kernel, solving the $n \times n$ system. Compare the two sets of predictions on `grid`. How large is each system here, and when would the other one be the cheaper?
-
-```{r}
-#| eval: false
-# phi <- function(x) cbind(____)                # the features of each input, as columns
-# beta <- solve(____, crossprod(phi(x), yc))    # ridge on the features
-# poly_kernel <- function(a, b) ____            # the matrix of K(a_i, b_j)
-# alpha <- solve(____, yc)                      # the n x n system
-# pred_features <- mean(y) + drop(phi(grid) %*% beta)
-# pred_kernel <- mean(y) + drop(poly_kernel(grid, x) %*% alpha)
-```
-
-Checkpoint: the two ways give the same predictions, up to rounding.
-
-```{r}
-#| eval: !expr exists("pred_features") && exists("pred_kernel")
-max(abs(pred_features - pred_kernel))
-stopifnot(max(abs(pred_features - pred_kernel)) < 1e-8)
-```
-
-**Question 2.** Now the Gaussian kernel, $K(x, x') = \exp(-(x - x')^2/2h^2)$. Write `kr_fit(h, lambda, xnew)`, which fits kernel ridge to all the countries with bandwidth `h` and penalty `lambda`, and returns the predictions at the inputs `xnew`. The chunk after it draws the fits for three bandwidths and gives their training errors. Describe the three fits. Which resembles $k$-nearest neighbors with a small $k$? What does each predict for a country far beyond the data, at log GDP per capita 6? Could the training error choose $h$?
-
-```{r}
-#| eval: false
-# gauss_kernel <- function(a, b, h) ____        # the matrix of K(a_i, b_j)
-# kr_fit <- function(h, lambda, xnew) {
-#   alpha <- ____
-#   ____                                         # the predictions at xnew
-# }
-```
-
-```{r}
-#| label: kr-plot
-#| eval: !expr exists("kr_fit")
-#| fig-width: 8
-#| fig-height: 4
-hs <- c(0.02, 0.15, 0.5)
-fits <- map_dfr(hs, function(h) tibble(x = grid, fit = kr_fit(h, lambda, grid), h = paste("h =", h)))
-ggplot() +
-  geom_point(aes(x, y), colour = "grey60") +
-  geom_line(data = fits, aes(x, fit, colour = h), linewidth = 1) +
-  labs(x = "log10 GDP per capita, centered", y = "life expectancy", colour = NULL)
-far <- 6 - mean(gm$lgdp)   # log10 GDP per capita 6, centered
-tibble(h = hs, training_rmse = sapply(hs, function(h) rmse(y - kr_fit(h, lambda, x))),
-       prediction_at_6 = sapply(hs, function(h) kr_fit(h, lambda, far)))
-```
-
-### 2. An effect from two predictions
-
-<!-- About 13 minutes. -->
+<!-- About 10 minutes: question 1 about 5, question 2 about 5. The complication the lecture deferred, in a simulation; not optional. -->
 
 A simulation, so that the effect is known: $\theta = 1$. There are five inputs; the treatment depends on some of them, and the outcome on the treatment and on some of the inputs.
 $$
 T = m(X) + \varepsilon_T, \qquad Y = \theta T + g(X) + \varepsilon_Y,
 $$
-with $\varepsilon_T$ and $\varepsilon_Y$ standard normal. Three learners predict a variable `v` from the inputs: the mean, linear regression, and a random forest. Each takes the training inputs `X` and outcomes `v`, and the inputs `Xnew` at which to predict.
+with $\varepsilon_T$ and $\varepsilon_Y$ standard normal. Two learners predict a variable `v` from the inputs: linear regression and a random forest. Each takes the training inputs `X` and outcomes `v`, and the inputs `Xnew` at which to predict. `crossfit()` predicts each of the five folds from a learner fitted to the other four. `slope_ci()` returns the slope through the origin of one residual on another, with a 95% interval whose standard error allows unequal variances.
 
 ```{r}
 #| label: simulation
@@ -225,9 +251,18 @@ sim <- function(n) {
   Y <- theta * T + 2 * sin(X[, 1]) + X[, 2]^2 + X[, 1] * X[, 3] + rnorm(n)
   list(X = X, T = T, Y = Y)
 }
-pred_mean <- function(X, v, Xnew) rep(mean(v), nrow(Xnew))
 pred_linear <- function(X, v, Xnew) drop(cbind(1, Xnew) %*% coef(lm(v ~ X)))
 pred_forest <- function(X, v, Xnew) predict(randomForest(X, v, ntree = 100), Xnew)
+crossfit <- function(learner, X, v, fold) {   # each fold predicted from the other four
+  out <- numeric(length(v))
+  for (k in 1:5) out[fold == k] <- learner(X[fold != k, ], v[fold != k], X[fold == k, ])
+  out
+}
+slope_ci <- function(ry, rt) {   # residual on residual, with a 95% interval
+  est <- sum(rt * ry) / sum(rt^2)
+  se <- sqrt(sum(rt^2 * (ry - est * rt)^2)) / sum(rt^2)
+  c(est = est, lo = est - 1.96 * se, hi = est + 1.96 * se)
+}
 
 set.seed(310)   # change this number: a different data set, and different numbers below
 d <- sim(500)
@@ -235,94 +270,29 @@ fold <- sample(rep(1:5, length.out = 500))   # five folds
 coef(lm(Y ~ T, data = d))   # the slope of Y on T, no adjustment
 ```
 
-The slope of $Y$ on $T$ is `r f2(coef(lm(Y ~ T, data = d))[2])`, not 1: the inputs move both.
+The slope of $Y$ on $T$ is `r f2(coef(lm(Y ~ T, data = d))[2])`, not 1: the inputs move both. By cross-fitted prediction error, the forest is the better of the two learners for $Y$, and linear regression for $T$ (an optional item at the end checks this).
 
-**Question 3.** Write `crossfit()`: for each fold, fit the learner to the other four folds and predict this fold. The chunk after it computes, for each learner, the root mean squared error of its cross-fitted residuals, for $Y$ and for $T$. Choose a learner for $Y$ and one for $T$, before computing any estimate of $\theta$. What is the smallest root mean squared error any learner could reach, for each?
-
-```{r}
-#| eval: false
-# crossfit <- function(learner, X, v, fold) {
-#   out <- numeric(length(v))
-#   for (k in 1:5) out[fold == k] <- ____
-#   out
-# }
-```
-
-Checkpoint: with the mean as the learner, each fold is predicted by the mean of the other folds.
-
-```{r}
-#| eval: !expr exists("crossfit")
-stopifnot(isTRUE(all.equal(crossfit(pred_mean, d$X, d$Y, fold)[fold == 1],
-                           rep(mean(d$Y[fold != 1]), sum(fold == 1)))))
-```
-
-```{r}
-#| label: learner-errors
-#| eval: !expr exists("crossfit")
-learners <- list(mean = pred_mean, linear = pred_linear, forest = pred_forest)
-res_y <- sapply(learners, function(L) d$Y - crossfit(L, d$X, d$Y, fold))   # one column per learner
-res_t <- sapply(learners, function(L) d$T - crossfit(L, d$X, d$T, fold))
-round(rbind(Y = apply(res_y, 2, rmse), T = apply(res_t, 2, rmse)), 2)
-```
-
-**Question 4.** With your two learners, compute $\hat\theta$, the slope through the origin of the outcome's residual on the treatment's, and its standard error allowing unequal variances, $\sqrt{\sum_i \tilde t_i^{\,2}\hat e_i^{\,2}}\big/\sum_i \tilde t_i^{\,2}$, where $\tilde t_i$ is the treatment's residual and $\hat e_i = \tilde y_i - \hat\theta\,\tilde t_i$. Give the 95% interval. What would have to be true for this number to be the effect of intervening on $T$ in real data? Could any prediction score check it?
+**Question 1.** Compute the residuals of $Y$ from the forest and of $T$ from linear regression in two ways: cross-fitted, and with each learner fitted to all 500 rows and predicting those same rows. Give $\hat\theta$ and its interval each way. The chunk after it compares the size of the forest's residuals in the two cases. Explain the second estimate.
 
 ```{r}
 #| eval: false
-# ry <- res_y[, "____"]     # the outcome's residuals, from your learner for Y
-# rt <- res_t[, "____"]     # the treatment's residuals, from your learner for T
-# theta_hat <- ____
-# se <- ____
-# c(estimate = theta_hat, lower = theta_hat - 1.96 * se, upper = theta_hat + 1.96 * se)
-```
-
-```{r}
-#| label: dml-plot
-#| eval: !expr exists("theta_hat")
-#| fig-width: 8
-#| fig-height: 3.5
-p1 <- ggplot(tibble(T = d$T, Y = d$Y), aes(T, Y)) +
-  geom_point(colour = "grey60", size = 0.8) +
-  geom_smooth(method = "lm", formula = y ~ x, se = FALSE, colour = "#b73779") +
-  labs(title = "Y on T")
-p2 <- ggplot(tibble(rt, ry), aes(rt, ry)) +
-  geom_point(colour = "grey60", size = 0.8) +
-  geom_abline(slope = theta_hat, intercept = 0, colour = "#b73779", linewidth = 1) +
-  geom_abline(slope = theta, intercept = 0, linetype = "dashed") +
-  labs(title = "residual on residual", x = "treatment's residual", y = "outcome's residual")
-p1 + p2
-```
-
-### 3. The same rows
-
-<!-- About 12 minutes. Not optional: this is the complication the lecture deferred. -->
-
-Cross-fitting costs five fits of each learner instead of one. What happens without it?
-
-**Question 5.** Fit your two learners to all 500 rows, predict the same rows, and compute $\hat\theta$ from these residuals. The chunk after it compares the root mean squared error of the forest's outcome residuals on its own rows with the cross-fitted one. Use the ratio to explain your estimate.
-
-```{r}
-#| eval: false
-# ry_in <- d$Y - ____       # the learner for Y, fitted to all rows, predicting the same rows
+# ry <- d$Y - ____       # the forest's residuals for Y, cross-fitted
+# rt <- d$T - ____       # linear regression's residuals for T, cross-fitted
+# ry_in <- d$Y - ____    # the same learner, fitted to all rows, predicting the same rows
 # rt_in <- d$T - ____
-# theta_in <- ____
+# est <- rbind(`cross-fitted` = ____, `same rows` = ____)
+# est
 ```
+
+Checkpoint, then the size of the forest's residuals on its own rows and cross-fitted:
 
 ```{r}
 #| eval: !expr exists("ry_in") && exists("ry")
+stopifnot(length(ry) == 500, length(ry_in) == 500, rmse(ry_in) < rmse(ry))
 round(c(same_rows = rmse(ry_in), cross_fitted = rmse(ry), ratio = rmse(ry_in) / rmse(ry)), 2)
 ```
 
-**Question 6.** One data set could be unlucky. The function `one_run()` draws a new data set and returns three estimates: cross-fitted, with your two learners; the same rows, with your two learners; and the same rows, with the forest for both. Fill in its same-rows residuals, then run it on 100 data sets (about half a minute). The table gives the mean and standard deviation of each version, and how often its 95% interval covers $\theta$. Why is the third version nearly unbiased? Would you rely on it?
-
-```{r}
-#| label: slope-ci
-slope_ci <- function(ry, rt) {   # residual on residual, with a 95% interval
-  est <- sum(rt * ry) / sum(rt^2)
-  se <- sqrt(sum(rt^2 * (ry - est * rt)^2)) / sum(rt^2)
-  c(est = est, lo = est - 1.96 * se, hi = est + 1.96 * se)
-}
-```
+**Question 2.** One data set could be unlucky. `one_run()` draws a new data set and returns three estimates: cross-fitted; the same rows; and the same rows with the forest as the learner for both $Y$ and $T$. Fill in its same-rows lines, then run it on 100 data sets (about 40 seconds). The table gives each version's mean and standard deviation, and how often its interval covers $\theta$. Describe the first two rows. Why is the third version nearly unbiased? Would you use it?
 
 ```{r}
 #| eval: false
@@ -354,13 +324,102 @@ ggplot(runs, aes(est, version)) +
   labs(x = "estimate of theta, one per simulated data set", y = NULL)
 ```
 
-**Question 7.** Another ablation of the same method, on other simulated data and with one tree learner used for both predictions, found that removing cross-fitting changed the estimate very little. What does an ablation's conclusion apply to? And why were all three versions above run on the same 100 data sets?
-
 ### Optional, can be done at home
 
-**Every pair of learners.** Using `res_y` and `res_t` from question 3, compute $\hat\theta$ for each of the nine pairs (learner for $Y$, learner for $T$) on the one data set. Which learner decides the bias, and which mainly the width of the interval?
+**Kernel ridge at its limits.** Kernel ridge with $\mathbf y$ centered predicts
+$$
+\hat f(x) = \bar y + \mathbf k(x)^T(\mathbf K + \lambda\mathbf I)^{-1}\mathbf y, \qquad \mathbf K_{ii'} = K(x_i, x_{i'}), \quad \mathbf k(x)_i = K(x, x_i),
+$$
+with the Gaussian kernel $K(x, x') = \exp(-\|x - x'\|^2/2h^2)$ and distinct training inputs.
 
-**A frozen first layer, by hand.** On the countries of part 1, draw $M = 50$ hidden logistic units with random weights, $h_k(x) = 1/(1 + e^{-(w_{k0} + w_kx)})$, and fit ridge regression of life expectancy on $(1, h_1(x), \ldots, h_M(x))$, $y$ not centered, $\lambda = 0.1$. Compute it both ways, on the features and with the kernel of exercise 3(d), and draw the fit beside the Gaussian kernel ridge of question 2 with $h = 0.15$.
+(a) What does $\hat f$ tend to as $\lambda \to \infty$?
+
+(b) As $h \to 0$, what do $\mathbf K$ and $\mathbf k(x)$ tend to? What is the fit at a training input $x_i$, and between training inputs?
+
+(c) As $h \to \infty$, what does $\mathbf K$ tend to? What is the fit? (Use $\mathbf 1^T\mathbf y = 0$.)
+
+(d) Which of the limits in (b) and (c) resembles $k$-nearest neighbors with $k = 1$, and which with $k = n$? How does each differ from them?
+
+(e) Which system would you solve: the $n \times n$ system of the kernel, or the system of the explicit features? (i) $n = 1{,}000$ rows, $p = 100$ inputs, the polynomial kernel of degree 4, with $\binom{104}{4} = 4{,}598{,}126$ features. (ii) $n = 10^6$ rows, $p = 20$ inputs, the polynomial kernel of degree 2. (iii) $n = 10^6$ rows, the Gaussian kernel.
+
+::: {.callout-note collapse="true" title="Hint 1"}
+(b) $K(x_i, x_{i'}) = \exp(-\|x_i - x_{i'}\|^2/2h^2)$: what happens to it as $h \to 0$ when $i = i'$, and when $i \ne i'$?
+:::
+
+::: {.callout-note collapse="true" title="Hint 2"}
+(c) $\mathbf y$ is centered, so $\mathbf 1\mathbf 1^T\mathbf y = 0$: what is $(\mathbf 1\mathbf 1^T + \lambda\mathbf I)\,\mathbf y$?
+:::
+
+**Kernel ridge on the countries.** Life expectancy against log GDP per capita for the countries in 2007, with the input centered.
+
+```{r}
+#| label: gapminder
+gm <- gapminder |> filter(year == 2007) |> mutate(lgdp = log10(gdpPercap))
+x <- gm$lgdp - mean(gm$lgdp)   # log10 GDP per capita, centered
+y <- gm$lifeExp
+yc <- y - mean(y)              # y centered
+n <- length(y)
+grid <- seq(min(x) - 0.1, max(x) + 0.1, length.out = 200)   # inputs at which to predict
+lambda <- 1
+```
+
+(a) Compute ridge regression with the polynomial kernel of degree 2, $K(x, x') = (1 + xx')^2$, in two ways: on the explicit features $\varphi(x)$ whose inner products give this kernel, solving the features' system; and with the kernel, solving the $n \times n$ system. Compare the two sets of predictions on `grid`. How large is each system here, and when would the other one be the cheaper?
+
+```{r}
+#| eval: false
+# phi <- function(x) cbind(____)                # the features of each input, as columns
+# beta <- solve(____, crossprod(phi(x), yc))    # ridge on the features
+# poly_kernel <- function(a, b) ____            # the matrix of K(a_i, b_j)
+# alpha <- solve(____, yc)                      # the n x n system
+# pred_features <- mean(y) + drop(phi(grid) %*% beta)
+# pred_kernel <- mean(y) + drop(poly_kernel(grid, x) %*% alpha)
+```
+
+Checkpoint: the two ways give the same predictions, up to rounding.
+
+```{r}
+#| eval: !expr exists("pred_features") && exists("pred_kernel")
+max(abs(pred_features - pred_kernel))
+stopifnot(max(abs(pred_features - pred_kernel)) < 1e-8)
+```
+
+(b) Now the Gaussian kernel, $K(x, x') = \exp(-(x - x')^2/2h^2)$. Write `kr_fit(h, lambda, xnew)`, which fits kernel ridge to all the countries with bandwidth `h` and penalty `lambda`, and returns the predictions at the inputs `xnew`. The chunk after it draws the fits for three bandwidths and gives their training errors. Describe the three fits. Which resembles $k$-nearest neighbors with a small $k$? What does each predict for a country far beyond the data, at log GDP per capita 6? Could the training error choose $h$?
+
+```{r}
+#| eval: false
+# gauss_kernel <- function(a, b, h) ____        # the matrix of K(a_i, b_j)
+# kr_fit <- function(h, lambda, xnew) {
+#   alpha <- ____
+#   ____                                         # the predictions at xnew
+# }
+```
+
+```{r}
+#| label: kr-plot
+#| eval: !expr exists("kr_fit")
+#| fig-width: 8
+#| fig-height: 4
+hs <- c(0.02, 0.15, 0.5)
+fits <- map_dfr(hs, function(h) tibble(x = grid, fit = kr_fit(h, lambda, grid), h = paste("h =", h)))
+ggplot() +
+  geom_point(aes(x, y), colour = "grey60") +
+  geom_line(data = fits, aes(x, fit, colour = h), linewidth = 1) +
+  labs(x = "log10 GDP per capita, centered", y = "life expectancy", colour = NULL)
+far <- 6 - mean(gm$lgdp)   # log10 GDP per capita 6, centered
+tibble(h = hs, training_rmse = sapply(hs, function(h) rmse(y - kr_fit(h, lambda, x))),
+       prediction_at_6 = sapply(hs, function(h) kr_fit(h, lambda, far)))
+```
+
+**Choosing the learners.** The chunk below adds a third learner, the mean, and computes each learner's cross-fitted root mean squared error for $Y$ and for $T$ on the data set of question 1. Which learner would you choose for each, before computing any estimate of $\theta$? What is the smallest root mean squared error any learner could reach for each? Then compute $\hat\theta$ for each of the nine pairs (learner for $Y$, learner for $T$). Which learner decides whether the estimate is biased, and which mainly the width of the interval?
+
+```{r}
+#| label: learner-errors
+pred_mean <- function(X, v, Xnew) rep(mean(v), nrow(Xnew))
+learners <- list(mean = pred_mean, linear = pred_linear, forest = pred_forest)
+res_y <- sapply(learners, function(L) d$Y - crossfit(L, d$X, d$Y, fold))   # one column per learner
+res_t <- sapply(learners, function(L) d$T - crossfit(L, d$X, d$T, fold))
+round(rbind(Y = apply(res_y, 2, rmse), T = apply(res_t, 2, rmse)), 2)
+```
 
 ## References
 

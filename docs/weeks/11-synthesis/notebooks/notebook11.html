@@ -258,7 +258,7 @@ Note
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidyverse)      <span class="co"># should've already install.packages("tidyverse")</span></span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(gapminder)      <span class="co"># might need to install.packages("gapminder")</span></span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(randomForest)   <span class="co"># might need to install.packages("randomForest")</span></span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(patchwork)      <span class="co"># two plots side by side</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(ggdag)          <span class="co"># might need to install.packages("ggdag")</span></span>
 <span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="fu">theme_set</span>(<span class="fu">theme_minimal</span>())</span>
 <span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>rmse <span class="ot">&lt;-</span> <span class="cf">function</span>(r) <span class="fu">sqrt</span>(<span class="fu">mean</span>(r<span class="sc">^</span><span class="dv">2</span>))</span>
 <span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>f2 <span class="ot">&lt;-</span> <span class="cf">function</span>(v) <span class="fu">sprintf</span>(<span class="st">"%.2f"</span>, v)</span>
@@ -417,17 +417,218 @@ Y = \theta T + g(X) + \varepsilon_Y, \quad \mathbb E[\varepsilon_Y \mid T, X] = 
 </section>
 <section id="problems" class="level2">
 <h2 class="anchored" data-anchor-id="problems">Problems</h2>
-<!-- In the room, about 18 minutes. Minutes for each problem are in its own comment. Hints are revealed in order after a few minutes, the answer last. Each answer is written to stand alone. -->
-<p><strong>Problem 1 (fitted on the same rows).</strong> <!-- About 10 min. --> Take the partially linear model with its two assumptions, <span class="math display">\[
+<!-- In the room, about 50 minutes. Minutes for each problem are in its own comment. Hints are revealed in order after a few minutes, the answer last. Each answer is written to stand alone. -->
+<p><strong>Problem 1 (fitted on the same rows).</strong> <!-- About 9 min. --> Take the partially linear model with its two assumptions, <span class="math display">\[
 Y = \theta T + g(X) + \varepsilon_Y, \quad \mathbb E[\varepsilon_Y \mid T, X] = 0, \qquad T = m(X) + \varepsilon_T, \quad \mathbb E[\varepsilon_T \mid X] = 0,
 \]</span> with rows drawn independently. Write <span class="math inline">\(\ell(X) = \mathbb E[Y \mid X]\)</span>, <span class="math inline">\(u = Y - \ell(X) = \theta\varepsilon_T + \varepsilon_Y\)</span>, and <span class="math inline">\(\sigma^2 = \mathbb E[\varepsilon_T^2]\)</span>. Suppose <span class="math inline">\(m\)</span> is known, so the treatment’s residual is <span class="math inline">\(\varepsilon_T\)</span> itself. The outcome’s learner, fitted to all the rows, predicts row <span class="math inline">\(i\)</span> by the average of <span class="math inline">\(Y\)</span> over the <span class="math inline">\(k\)</span> rows nearest to row <span class="math inline">\(i\)</span> in <span class="math inline">\(X\)</span>, row <span class="math inline">\(i\)</span> itself included. Assume there are enough rows that these <span class="math inline">\(k\)</span> neighbors have essentially the same <span class="math inline">\(\ell(X)\)</span> as row <span class="math inline">\(i\)</span>.</p>
 <ol type="a">
 <li><p>Take <span class="math inline">\(k = 1\)</span>. What is every residual <span class="math inline">\(Y_i - \hat\ell(X_i)\)</span>, and what is <span class="math inline">\(\hat\theta\)</span>, the slope through the origin of the outcome’s residual on the treatment’s? What if the treatment’s learner were also the 1-nearest neighbor fitted to all the rows?</p></li>
-<li><p>For a general <span class="math inline">\(k\)</span>, write <span class="math inline">\(Y_i - \hat\ell(X_i)\)</span> in terms of <span class="math inline">\(u_i\)</span> and the <span class="math inline">\(u_j\)</span> of row <span class="math inline">\(i\)</span>’s other neighbors. What does <span class="math inline">\(\hat\theta\)</span> tend to as the number of rows grows?</p></li>
+<li><p>For a general <span class="math inline">\(k\)</span>, write <span class="math inline">\(Y_i - \hat\ell(X_i)\)</span> in terms of <span class="math inline">\(u_i\)</span> and the <span class="math inline">\(u_{i'}\)</span> of row <span class="math inline">\(i\)</span>’s other neighbors. What does <span class="math inline">\(\hat\theta\)</span> tend to as the number of rows grows?</p></li>
 <li><p>Now the treatment’s learner is also the average of <span class="math inline">\(T\)</span> over the same <span class="math inline">\(k\)</span> nearest rows, fitted to all the rows. What does <span class="math inline">\(\hat\theta\)</span> tend to?</p></li>
 <li><p>A student removes cross-fitting from a pipeline, sees the estimate barely move, and concludes that fitting the learners on the same rows is harmless. What do (b) and (c) say about that conclusion?</p></li>
 </ol>
-<p><strong>Problem 2 (kernel ridge at its limits).</strong> <!-- About 8 min. --> Kernel ridge with <span class="math inline">\(\mathbf y\)</span> centered predicts <span class="math display">\[
+<section id="problems-across-the-course" class="level3">
+<h3 class="anchored" data-anchor-id="problems-across-the-course">Problems across the course</h3>
+<p>Problems 2 to 6 use ideas from the whole course. Most parts ask which idea applies, and why; a few ask for a short proof or a short calculation. A good answer names the idea and gives the reason in a sentence or two.</p>
+<p><strong>Problem 2 (predictions under different losses).</strong> <!-- About 8 min. --> A courier firm predicts how many minutes a parcel takes from the depot to the door. For parcels with one particular input <span class="math inline">\(x\)</span> (the same route, hour, and van), the delivery time <span class="math inline">\(Y\)</span> has this distribution:</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>minutes</th>
+<th style="text-align: right;">10</th>
+<th style="text-align: right;">20</th>
+<th style="text-align: right;">30</th>
+<th style="text-align: right;">80</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>probability</td>
+<td style="text-align: right;">0.4</td>
+<td style="text-align: right;">0.3</td>
+<td style="text-align: right;">0.2</td>
+<td style="text-align: right;">0.1</td>
+</tr>
+</tbody>
+</table>
+<p>The firm gives one number <span class="math inline">\(a\)</span> as its prediction at this <span class="math inline">\(x\)</span>.</p>
+<ol type="a">
+<li><p>Find the best <span class="math inline">\(a\)</span>, and its expected loss, under each of three losses: squared error, <span class="math inline">\((Y - a)^2\)</span>; absolute error, <span class="math inline">\(|Y - a|\)</span>; and a loss of 4 for each minute that the parcel arrives after <span class="math inline">\(a\)</span> and 1 for each minute that it arrives before <span class="math inline">\(a\)</span>. Which feature of the distribution is each answer?</p></li>
+<li><p>Prove that for every number <span class="math inline">\(a\)</span>, <span class="math display">\[
+\mathbb E\big[(Y - a)^2 \mid X = x\big] = \mathrm{Var}(Y \mid X = x) + \big(\mathbb E[Y \mid X = x] - a\big)^2 .
+\]</span> Under squared error, how much worse than the best prediction is your answer for absolute error?</p></li>
+<li><p>Model A was fitted by least squares and model B by minimizing absolute error, from the same inputs. On test data B has the lower mean absolute error, and a colleague concludes that B’s fitting method is the better one. Give another explanation, using this <span class="math inline">\(x\)</span>.</p></li>
+<li><p>Which prediction would you use at this <span class="math inline">\(x\)</span>: (i) to plan the total driving time for 10,000 such parcels; (ii) to tell a customer a time by which the parcel arrives with probability at least 0.8?</p></li>
+</ol>
+<p><strong>Problem 3 (weighted averages of outcomes).</strong> <!-- About 8 min. --> The training data are <span class="math inline">\(y_i = f^\star(x_i) + \varepsilon_i\)</span>, <span class="math inline">\(i = 1, \ldots, n\)</span>, with the inputs fixed and the <span class="math inline">\(\varepsilon_i\)</span> independent, each with mean 0 and variance <span class="math inline">\(\sigma^2\)</span>. A new outcome at <span class="math inline">\(x_0\)</span> is <span class="math inline">\(Y_0 = f^\star(x_0) + \varepsilon_0\)</span>, where <span class="math inline">\(\varepsilon_0\)</span> has mean 0 and variance <span class="math inline">\(\sigma^2\)</span> and is independent of the training data. A method predicts <span class="math inline">\(\hat f(x_0) = \sum_i w_i y_i\)</span>, with weights that sum to 1 and depend only on the inputs.</p>
+<ol type="a">
+<li><p>Prove that <span class="math display">\[
+\mathbb E\big[(Y_0 - \hat f(x_0))^2\big] = \sigma^2 + \Big(f^\star(x_0) - \sum_i w_i f^\star(x_i)\Big)^2 + \sigma^2\sum_i w_i^2 .
+\]</span></p></li>
+<li><p>What are the weights of <span class="math inline">\(k\)</span>-nearest neighbors, and what does (a) become?</p></li>
+<li><p>One input, <span class="math inline">\(x_0 = 0\)</span>, <span class="math inline">\(\sigma^2 = 1\)</span>, and near <span class="math inline">\(x_0\)</span> the truth is <span class="math inline">\(f^\star(x) = 2x\)</span>. The three training inputs nearest to <span class="math inline">\(x_0\)</span> are 0.1, 0.2, and 0.6. Compute the three terms of (a) for: the nearest neighbor alone; the average of the three; and the weights 0.6, 0.3, and 0.1, the nearest first. Which has the smallest expected squared error? Which would have the smallest if <span class="math inline">\(\sigma^2\)</span> were 0.04?</p></li>
+<li><p>A regression tree predicts at <span class="math inline">\(x_0\)</span> by the average of the training outcomes in the leaf that holds <span class="math inline">\(x_0\)</span>, which is also of the form <span class="math inline">\(\sum_i w_i y_i\)</span>. Why does your proof in (a) not apply to it?</p></li>
+</ol>
+<p><strong>Problem 4 (calibrated scores and decisions).</strong> <!-- About 8 min. --> A clinic screens 1,000 people, of whom 200 have a condition. Sending a person without the condition for a follow-up test (a false positive) costs 1. Missing a person who has it (a false negative) costs 3. Correct decisions cost nothing. Two scores are available.</p>
+<ul>
+<li>Score A is 0.2 for everyone.</li>
+<li>Score B is 0.7 for 200 people, of whom 140 have the condition, and 0.075 for the other 800, of whom 60 have it.</li>
+</ul>
+<ol type="a">
+<li><p>Is each score calibrated?</p></li>
+<li><p>Derive, from the costs, the probability above which a person should be sent for follow-up. Apply that threshold to each score and find the total cost for the 1,000 people. Compare with sending everyone, and with sending no one.</p></li>
+<li><p>Score C puts the people in the same order as B: it is 0.24 where B is 0.7, and 0.02 where B is 0.075. What happens if the threshold of (b) is applied to C? What would you do to C before using it?</p></li>
+<li><p>The clinic’s records can split the 800 people with B = 0.075 into 100 people of whom 40 have the condition and 700 of whom 20 have it. Is B still calibrated? Find a rule that costs less than B’s rule in (b). What does this say about cutting a calibrated score at the threshold of (b)?</p></li>
+</ol>
+<p><strong>Problem 5 (training hours and productivity).</strong> <!-- About 9 min. --> A firm wants to know what an extra hour of training does to an employee’s productivity. For each employee it records experience <span class="math inline">\(Z\)</span> (before the training), hours of training <span class="math inline">\(T\)</span>, the score <span class="math inline">\(S\)</span> on a skills test taken after the training, productivity <span class="math inline">\(Y\)</span> in the following year, and the pay rise <span class="math inline">\(W\)</span> decided at the end of that year. Suppose the data come from this structural model, in which the noises are independent and normal, with mean 0 and variance 1, except <span class="math inline">\(\varepsilon_W\)</span>, which has variance 3: <span class="math display">\[
+\begin{gathered}
+Z = \varepsilon_Z, \qquad T = -Z + \varepsilon_T, \qquad S = T + \varepsilon_S, \\
+Y = T + S + 3Z + \varepsilon_Y, \qquad W = Y + \varepsilon_W .
+\end{gathered}
+\]</span></p>
+<div class="cell">
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="notebook11_files/figure-html/dag-training-1.png" class="img-fluid figure-img" width="900"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>In a very large sample, four least-squares regressions of <span class="math inline">\(Y\)</span> give:</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>inputs</th>
+<th style="text-align: right;">coefficient on <span class="math inline">\(T\)</span></th>
+<th style="text-align: right;">mean squared error</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><span class="math inline">\(T\)</span></td>
+<td style="text-align: right;">0.5</td>
+<td style="text-align: right;">6.5</td>
+</tr>
+<tr class="even">
+<td><span class="math inline">\(T\)</span>, <span class="math inline">\(Z\)</span></td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2</td>
+</tr>
+<tr class="odd">
+<td><span class="math inline">\(T\)</span>, <span class="math inline">\(Z\)</span>, <span class="math inline">\(S\)</span></td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr class="even">
+<td><span class="math inline">\(T\)</span>, <span class="math inline">\(Z\)</span>, <span class="math inline">\(S\)</span>, <span class="math inline">\(W\)</span></td>
+<td style="text-align: right;">0.75</td>
+<td style="text-align: right;">0.75</td>
+</tr>
+</tbody>
+</table>
+<ol type="a">
+<li><p>From the equations: by how much does <span class="math inline">\(\mathbb E[Y \mid do(T = t)]\)</span> rise when <span class="math inline">\(t\)</span> rises by one hour?</p></li>
+<li><p>Which regression’s coefficient on <span class="math inline">\(T\)</span> is that effect, and which result from the course justifies reading it that way? For each of the other three, say what in the graph makes its coefficient differ.</p></li>
+<li><p>Derive the 0.5 in the first row from the equations.</p></li>
+<li><p>An analyst proposes to choose the inputs by held-out prediction error and then read the coefficient on <span class="math inline">\(T\)</span>. What does the table say about that?</p></li>
+<li><p>The firm switches to residual on residual with flexible learners fitted on other rows. Which of the variables belong in the learners’ inputs <span class="math inline">\(X\)</span>? If experience had not been recorded, would better learners or more rows recover the effect?</p></li>
+</ol>
+<p><strong>Problem 6 (true or false).</strong> <!-- About 9 min. --> Say whether each statement is true or false, and give the reason in a sentence or two. A statement with two parts may be right in one and wrong in the other.</p>
+<ol type="a">
+<li><p>Gradient descent is started from two different sets of weights and run, with a small enough step size, until the gradient is zero. Both runs end at the same fitted model. This holds for logistic regression (when the classes are not perfectly separated), and it holds for a network with one hidden layer.</p></li>
+<li><p>On the same training data, ridge regression with <span class="math inline">\(\lambda &gt; 0\)</span> has a training error at least as large as that of least squares. So its risk is at least as large too.</p></li>
+<li><p>Each tree of a random forest is fitted to a bootstrap sample of the <span class="math inline">\(n\)</span> training rows, which leaves out about 37% of them. So a forest can estimate its error on new rows without a separate set of tuning rows.</p></li>
+<li><p>With more inputs than rows (<span class="math inline">\(p &gt; n\)</span>), least squares has no solution, and that is why a penalty is needed.</p></li>
+<li><p>Under squared error, model A has risk <span class="math inline">\(\mathbb E[\mathrm{Var}(Y \mid X)]\)</span>. So no model that uses the same inputs has a lower risk than A, however flexible it is.</p></li>
+<li><p>A 90% split conformal interval was computed from held-out patients. So among new patients aged over 80, about 90% of the outcomes will fall inside their intervals.</p></li>
+<li><p>The no free lunch theorem says that no method is better than any other, so comparing methods on held-out data is pointless.</p></li>
+<li><p>A network with one hidden layer and enough hidden units can approximate any continuous function on a bounded region as closely as we like. So, with enough hidden units, a network’s risk is at least as low as any other method’s.</p></li>
+</ol>
+</section>
+</section>
+<section id="coding" class="level2">
+<h2 class="anchored" data-anchor-id="coding">Coding</h2>
+<!-- In the room, about 10 minutes. Skeleton lines in comments are scaffolds: the statistical operation is what you write. -->
+<section id="the-same-rows" class="level3">
+<h3 class="anchored" data-anchor-id="the-same-rows">The same rows</h3>
+<!-- About 10 minutes: question 1 about 5, question 2 about 5. The complication the lecture deferred, in a simulation; not optional. -->
+<p>A simulation, so that the effect is known: <span class="math inline">\(\theta = 1\)</span>. There are five inputs; the treatment depends on some of them, and the outcome on the treatment and on some of the inputs. <span class="math display">\[
+T = m(X) + \varepsilon_T, \qquad Y = \theta T + g(X) + \varepsilon_Y,
+\]</span> with <span class="math inline">\(\varepsilon_T\)</span> and <span class="math inline">\(\varepsilon_Y\)</span> standard normal. Two learners predict a variable <code>v</code> from the inputs: linear regression and a random forest. Each takes the training inputs <code>X</code> and outcomes <code>v</code>, and the inputs <code>Xnew</code> at which to predict. <code>crossfit()</code> predicts each of the five folds from a learner fitted to the other four. <code>slope_ci()</code> returns the slope through the origin of one residual on another, with a 95% interval whose standard error allows unequal variances.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>theta <span class="ot">&lt;-</span> <span class="dv">1</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>sim <span class="ot">&lt;-</span> <span class="cf">function</span>(n) {</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>  X <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="fu">rnorm</span>(n <span class="sc">*</span> <span class="dv">5</span>), n, <span class="at">dimnames =</span> <span class="fu">list</span>(<span class="cn">NULL</span>, <span class="fu">paste0</span>(<span class="st">"x"</span>, <span class="dv">1</span><span class="sc">:</span><span class="dv">5</span>)))</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>  T <span class="ot">&lt;-</span> X[, <span class="dv">1</span>] <span class="sc">+</span> X[, <span class="dv">2</span>] <span class="sc">/</span> <span class="dv">2</span> <span class="sc">+</span> <span class="fu">rnorm</span>(n)</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>  Y <span class="ot">&lt;-</span> theta <span class="sc">*</span> T <span class="sc">+</span> <span class="dv">2</span> <span class="sc">*</span> <span class="fu">sin</span>(X[, <span class="dv">1</span>]) <span class="sc">+</span> X[, <span class="dv">2</span>]<span class="sc">^</span><span class="dv">2</span> <span class="sc">+</span> X[, <span class="dv">1</span>] <span class="sc">*</span> X[, <span class="dv">3</span>] <span class="sc">+</span> <span class="fu">rnorm</span>(n)</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">list</span>(<span class="at">X =</span> X, <span class="at">T =</span> T, <span class="at">Y =</span> Y)</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>pred_linear <span class="ot">&lt;-</span> <span class="cf">function</span>(X, v, Xnew) <span class="fu">drop</span>(<span class="fu">cbind</span>(<span class="dv">1</span>, Xnew) <span class="sc">%*%</span> <span class="fu">coef</span>(<span class="fu">lm</span>(v <span class="sc">~</span> X)))</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>pred_forest <span class="ot">&lt;-</span> <span class="cf">function</span>(X, v, Xnew) <span class="fu">predict</span>(<span class="fu">randomForest</span>(X, v, <span class="at">ntree =</span> <span class="dv">100</span>), Xnew)</span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>crossfit <span class="ot">&lt;-</span> <span class="cf">function</span>(learner, X, v, fold) {   <span class="co"># each fold predicted from the other four</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>  out <span class="ot">&lt;-</span> <span class="fu">numeric</span>(<span class="fu">length</span>(v))</span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> (k <span class="cf">in</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">5</span>) out[fold <span class="sc">==</span> k] <span class="ot">&lt;-</span> <span class="fu">learner</span>(X[fold <span class="sc">!=</span> k, ], v[fold <span class="sc">!=</span> k], X[fold <span class="sc">==</span> k, ])</span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>  out</span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>slope_ci <span class="ot">&lt;-</span> <span class="cf">function</span>(ry, rt) {   <span class="co"># residual on residual, with a 95% interval</span></span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>  est <span class="ot">&lt;-</span> <span class="fu">sum</span>(rt <span class="sc">*</span> ry) <span class="sc">/</span> <span class="fu">sum</span>(rt<span class="sc">^</span><span class="dv">2</span>)</span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>  se <span class="ot">&lt;-</span> <span class="fu">sqrt</span>(<span class="fu">sum</span>(rt<span class="sc">^</span><span class="dv">2</span> <span class="sc">*</span> (ry <span class="sc">-</span> est <span class="sc">*</span> rt)<span class="sc">^</span><span class="dv">2</span>)) <span class="sc">/</span> <span class="fu">sum</span>(rt<span class="sc">^</span><span class="dv">2</span>)</span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">c</span>(<span class="at">est =</span> est, <span class="at">lo =</span> est <span class="sc">-</span> <span class="fl">1.96</span> <span class="sc">*</span> se, <span class="at">hi =</span> est <span class="sc">+</span> <span class="fl">1.96</span> <span class="sc">*</span> se)</span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">310</span>)   <span class="co"># change this number: a different data set, and different numbers below</span></span>
+<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a>d <span class="ot">&lt;-</span> <span class="fu">sim</span>(<span class="dv">500</span>)</span>
+<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a>fold <span class="ot">&lt;-</span> <span class="fu">sample</span>(<span class="fu">rep</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">5</span>, <span class="at">length.out =</span> <span class="dv">500</span>))   <span class="co"># five folds</span></span>
+<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a><span class="fu">coef</span>(<span class="fu">lm</span>(Y <span class="sc">~</span> T, <span class="at">data =</span> d))   <span class="co"># the slope of Y on T, no adjustment</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>(Intercept)           T 
+   1.052076    1.503299 </code></pre>
+</div>
+</div>
+<p>The slope of <span class="math inline">\(Y\)</span> on <span class="math inline">\(T\)</span> is 1.50, not 1: the inputs move both. By cross-fitted prediction error, the forest is the better of the two learners for <span class="math inline">\(Y\)</span>, and linear regression for <span class="math inline">\(T\)</span> (an optional item at the end checks this).</p>
+<p><strong>Question 1.</strong> Compute the residuals of <span class="math inline">\(Y\)</span> from the forest and of <span class="math inline">\(T\)</span> from linear regression in two ways: cross-fitted, and with each learner fitted to all 500 rows and predicting those same rows. Give <span class="math inline">\(\hat\theta\)</span> and its interval each way. The chunk after it compares the size of the forest’s residuals in the two cases. Explain the second estimate.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co"># ry &lt;- d$Y - ____       # the forest's residuals for Y, cross-fitted</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="co"># rt &lt;- d$T - ____       # linear regression's residuals for T, cross-fitted</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="co"># ry_in &lt;- d$Y - ____    # the same learner, fitted to all rows, predicting the same rows</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="co"># rt_in &lt;- d$T - ____</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="co"># est &lt;- rbind(`cross-fitted` = ____, `same rows` = ____)</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a><span class="co"># est</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Checkpoint, then the size of the forest’s residuals on its own rows and cross-fitted:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">stopifnot</span>(<span class="fu">length</span>(ry) <span class="sc">==</span> <span class="dv">500</span>, <span class="fu">length</span>(ry_in) <span class="sc">==</span> <span class="dv">500</span>, <span class="fu">rmse</span>(ry_in) <span class="sc">&lt;</span> <span class="fu">rmse</span>(ry))</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">c</span>(<span class="at">same_rows =</span> <span class="fu">rmse</span>(ry_in), <span class="at">cross_fitted =</span> <span class="fu">rmse</span>(ry), <span class="at">ratio =</span> <span class="fu">rmse</span>(ry_in) <span class="sc">/</span> <span class="fu">rmse</span>(ry)), <span class="dv">2</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p><strong>Question 2.</strong> One data set could be unlucky. <code>one_run()</code> draws a new data set and returns three estimates: cross-fitted; the same rows; and the same rows with the forest as the learner for both <span class="math inline">\(Y\)</span> and <span class="math inline">\(T\)</span>. Fill in its same-rows lines, then run it on 100 data sets (about 40 seconds). The table gives each version’s mean and standard deviation, and how often its interval covers <span class="math inline">\(\theta\)</span>. Describe the first two rows. Why is the third version nearly unbiased? Would you use it?</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="co"># one_run &lt;- function() {</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="co">#   d &lt;- sim(500)</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="co">#   fold &lt;- sample(rep(1:5, length.out = 500))</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="co">#   ry &lt;- d$Y - crossfit(pred_forest, d$X, d$Y, fold)</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="co">#   rt &lt;- d$T - crossfit(pred_linear, d$X, d$T, fold)</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a><span class="co">#   ry_in &lt;- ____</span></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a><span class="co">#   rt_in &lt;- ____</span></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a><span class="co">#   rt_in_forest &lt;- ____              # the forest for T, on the same rows</span></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a><span class="co">#   bind_rows(`cross-fitted` = slope_ci(ry, rt), `same rows` = slope_ci(ry_in, rt_in),</span></span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a><span class="co">#             `same rows, forest for both` = slope_ci(ry_in, rt_in_forest), .id = "version")</span></span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a><span class="co"># }</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>runs <span class="ot">&lt;-</span> <span class="fu">map_dfr</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">100</span>, <span class="cf">function</span>(r) <span class="fu">one_run</span>(), <span class="at">.id =</span> <span class="st">"data_set"</span>)</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>ablation <span class="ot">&lt;-</span> runs <span class="sc">|&gt;</span> <span class="fu">group_by</span>(version) <span class="sc">|&gt;</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarize</span>(<span class="at">mean =</span> <span class="fu">mean</span>(est), <span class="at">sd =</span> <span class="fu">sd</span>(est), <span class="at">covers =</span> <span class="fu">sum</span>(lo <span class="sc">&lt;</span> theta <span class="sc">&amp;</span> theta <span class="sc">&lt;</span> hi))</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>ablation</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(runs, <span class="fu">aes</span>(est, version)) <span class="sc">+</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_vline</span>(<span class="at">xintercept =</span> theta, <span class="at">linetype =</span> <span class="st">"dashed"</span>) <span class="sc">+</span></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_jitter</span>(<span class="at">width =</span> <span class="dv">0</span>, <span class="at">height =</span> <span class="fl">0.15</span>, <span class="at">alpha =</span> <span class="fl">0.5</span>, <span class="at">colour =</span> <span class="st">"#31688e"</span>) <span class="sc">+</span></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"estimate of theta, one per simulated data set"</span>, <span class="at">y =</span> <span class="cn">NULL</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="optional-can-be-done-at-home" class="level3">
+<h3 class="anchored" data-anchor-id="optional-can-be-done-at-home">Optional, can be done at home</h3>
+<p><strong>Kernel ridge at its limits.</strong> Kernel ridge with <span class="math inline">\(\mathbf y\)</span> centered predicts <span class="math display">\[
 \hat f(x) = \bar y + \mathbf k(x)^T(\mathbf K + \lambda\mathbf I)^{-1}\mathbf y, \qquad \mathbf K_{ii'} = K(x_i, x_{i'}), \quad \mathbf k(x)_i = K(x, x_i),
 \]</span> with the Gaussian kernel <span class="math inline">\(K(x, x') = \exp(-\|x - x'\|^2/2h^2)\)</span> and distinct training inputs.</p>
 <ol type="a">
@@ -437,175 +638,102 @@ Y = \theta T + g(X) + \varepsilon_Y, \quad \mathbb E[\varepsilon_Y \mid T, X] = 
 <li><p>Which of the limits in (b) and (c) resembles <span class="math inline">\(k\)</span>-nearest neighbors with <span class="math inline">\(k = 1\)</span>, and which with <span class="math inline">\(k = n\)</span>? How does each differ from them?</p></li>
 <li><p>Which system would you solve: the <span class="math inline">\(n \times n\)</span> system of the kernel, or the system of the explicit features? (i) <span class="math inline">\(n = 1{,}000\)</span> rows, <span class="math inline">\(p = 100\)</span> inputs, the polynomial kernel of degree 4, with <span class="math inline">\(\binom{104}{4} = 4{,}598{,}126\)</span> features. (ii) <span class="math inline">\(n = 10^6\)</span> rows, <span class="math inline">\(p = 20\)</span> inputs, the polynomial kernel of degree 2. (iii) <span class="math inline">\(n = 10^6\)</span> rows, the Gaussian kernel.</p></li>
 </ol>
-</section>
-<section id="coding" class="level2">
-<h2 class="anchored" data-anchor-id="coding">Coding</h2>
-<!-- In the room, about 37 minutes: parts 1 to 3. Skeleton lines in comments are scaffolds: the statistical operation is what you write. -->
-<section id="kernel-ridge" class="level3">
-<h3 class="anchored" data-anchor-id="kernel-ridge">1. Kernel ridge</h3>
-<!-- About 12 minutes. -->
-<p>Life expectancy against log GDP per capita for the countries in 2007, with the input centered.</p>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>gm <span class="ot">&lt;-</span> gapminder <span class="sc">|&gt;</span> <span class="fu">filter</span>(year <span class="sc">==</span> <span class="dv">2007</span>) <span class="sc">|&gt;</span> <span class="fu">mutate</span>(<span class="at">lgdp =</span> <span class="fu">log10</span>(gdpPercap))</span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> gm<span class="sc">$</span>lgdp <span class="sc">-</span> <span class="fu">mean</span>(gm<span class="sc">$</span>lgdp)   <span class="co"># log10 GDP per capita, centered</span></span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>y <span class="ot">&lt;-</span> gm<span class="sc">$</span>lifeExp</span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>yc <span class="ot">&lt;-</span> y <span class="sc">-</span> <span class="fu">mean</span>(y)              <span class="co"># y centered</span></span>
-<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>n <span class="ot">&lt;-</span> <span class="fu">length</span>(y)</span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>grid <span class="ot">&lt;-</span> <span class="fu">seq</span>(<span class="fu">min</span>(x) <span class="sc">-</span> <span class="fl">0.1</span>, <span class="fu">max</span>(x) <span class="sc">+</span> <span class="fl">0.1</span>, <span class="at">length.out =</span> <span class="dv">200</span>)   <span class="co"># inputs at which to predict</span></span>
-<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>lambda <span class="ot">&lt;-</span> <span class="dv">1</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="callout callout-style-default callout-note callout-titled" title="Hint 1">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-9-contents" aria-controls="callout-9" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
 </div>
-<p><strong>Question 1.</strong> Compute ridge regression with the polynomial kernel of degree 2, <span class="math inline">\(K(x, x') = (1 + xx')^2\)</span>, in two ways: on the explicit features <span class="math inline">\(\varphi(x)\)</span> whose inner products give this kernel, solving the features’ system; and with the kernel, solving the <span class="math inline">\(n \times n\)</span> system. Compare the two sets of predictions on <code>grid</code>. How large is each system here, and when would the other one be the cheaper?</p>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Hint 1
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-9" class="callout-9-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<ol start="2" type="a">
+<li><span class="math inline">\(K(x_i, x_{i'}) = \exp(-\|x_i - x_{i'}\|^2/2h^2)\)</span>: what happens to it as <span class="math inline">\(h \to 0\)</span> when <span class="math inline">\(i = i'\)</span>, and when <span class="math inline">\(i \ne i'\)</span>?</li>
+</ol>
+</div>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="Hint 2">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-10-contents" aria-controls="callout-10" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Hint 2
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-10" class="callout-10-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<ol start="3" type="a">
+<li><span class="math inline">\(\mathbf y\)</span> is centered, so <span class="math inline">\(\mathbf 1\mathbf 1^T\mathbf y = 0\)</span>: what is <span class="math inline">\((\mathbf 1\mathbf 1^T + \lambda\mathbf I)\,\mathbf y\)</span>?</li>
+</ol>
+</div>
+</div>
+</div>
+<p><strong>Kernel ridge on the countries.</strong> Life expectancy against log GDP per capita for the countries in 2007, with the input centered.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co"># phi &lt;- function(x) cbind(____)                # the features of each input, as columns</span></span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="co"># beta &lt;- solve(____, crossprod(phi(x), yc))    # ridge on the features</span></span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="co"># poly_kernel &lt;- function(a, b) ____            # the matrix of K(a_i, b_j)</span></span>
-<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="co"># alpha &lt;- solve(____, yc)                      # the n x n system</span></span>
-<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="co"># pred_features &lt;- mean(y) + drop(phi(grid) %*% beta)</span></span>
-<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="co"># pred_kernel &lt;- mean(y) + drop(poly_kernel(grid, x) %*% alpha)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>gm <span class="ot">&lt;-</span> gapminder <span class="sc">|&gt;</span> <span class="fu">filter</span>(year <span class="sc">==</span> <span class="dv">2007</span>) <span class="sc">|&gt;</span> <span class="fu">mutate</span>(<span class="at">lgdp =</span> <span class="fu">log10</span>(gdpPercap))</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> gm<span class="sc">$</span>lgdp <span class="sc">-</span> <span class="fu">mean</span>(gm<span class="sc">$</span>lgdp)   <span class="co"># log10 GDP per capita, centered</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>y <span class="ot">&lt;-</span> gm<span class="sc">$</span>lifeExp</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>yc <span class="ot">&lt;-</span> y <span class="sc">-</span> <span class="fu">mean</span>(y)              <span class="co"># y centered</span></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>n <span class="ot">&lt;-</span> <span class="fu">length</span>(y)</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>grid <span class="ot">&lt;-</span> <span class="fu">seq</span>(<span class="fu">min</span>(x) <span class="sc">-</span> <span class="fl">0.1</span>, <span class="fu">max</span>(x) <span class="sc">+</span> <span class="fl">0.1</span>, <span class="at">length.out =</span> <span class="dv">200</span>)   <span class="co"># inputs at which to predict</span></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>lambda <span class="ot">&lt;-</span> <span class="dv">1</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<ol type="a">
+<li>Compute ridge regression with the polynomial kernel of degree 2, <span class="math inline">\(K(x, x') = (1 + xx')^2\)</span>, in two ways: on the explicit features <span class="math inline">\(\varphi(x)\)</span> whose inner products give this kernel, solving the features’ system; and with the kernel, solving the <span class="math inline">\(n \times n\)</span> system. Compare the two sets of predictions on <code>grid</code>. How large is each system here, and when would the other one be the cheaper?</li>
+</ol>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="co"># phi &lt;- function(x) cbind(____)                # the features of each input, as columns</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="co"># beta &lt;- solve(____, crossprod(phi(x), yc))    # ridge on the features</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="co"># poly_kernel &lt;- function(a, b) ____            # the matrix of K(a_i, b_j)</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="co"># alpha &lt;- solve(____, yc)                      # the n x n system</span></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a><span class="co"># pred_features &lt;- mean(y) + drop(phi(grid) %*% beta)</span></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a><span class="co"># pred_kernel &lt;- mean(y) + drop(poly_kernel(grid, x) %*% alpha)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>Checkpoint: the two ways give the same predictions, up to rounding.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">max</span>(<span class="fu">abs</span>(pred_features <span class="sc">-</span> pred_kernel))</span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="fu">stopifnot</span>(<span class="fu">max</span>(<span class="fu">abs</span>(pred_features <span class="sc">-</span> pred_kernel)) <span class="sc">&lt;</span> <span class="fl">1e-8</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="fu">max</span>(<span class="fu">abs</span>(pred_features <span class="sc">-</span> pred_kernel))</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="fu">stopifnot</span>(<span class="fu">max</span>(<span class="fu">abs</span>(pred_features <span class="sc">-</span> pred_kernel)) <span class="sc">&lt;</span> <span class="fl">1e-8</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><strong>Question 2.</strong> Now the Gaussian kernel, <span class="math inline">\(K(x, x') = \exp(-(x - x')^2/2h^2)\)</span>. Write <code>kr_fit(h, lambda, xnew)</code>, which fits kernel ridge to all the countries with bandwidth <code>h</code> and penalty <code>lambda</code>, and returns the predictions at the inputs <code>xnew</code>. The chunk after it draws the fits for three bandwidths and gives their training errors. Describe the three fits. Which resembles <span class="math inline">\(k\)</span>-nearest neighbors with a small <span class="math inline">\(k\)</span>? What does each predict for a country far beyond the data, at log GDP per capita 6? Could the training error choose <span class="math inline">\(h\)</span>?</p>
+<ol start="2" type="a">
+<li>Now the Gaussian kernel, <span class="math inline">\(K(x, x') = \exp(-(x - x')^2/2h^2)\)</span>. Write <code>kr_fit(h, lambda, xnew)</code>, which fits kernel ridge to all the countries with bandwidth <code>h</code> and penalty <code>lambda</code>, and returns the predictions at the inputs <code>xnew</code>. The chunk after it draws the fits for three bandwidths and gives their training errors. Describe the three fits. Which resembles <span class="math inline">\(k\)</span>-nearest neighbors with a small <span class="math inline">\(k\)</span>? What does each predict for a country far beyond the data, at log GDP per capita 6? Could the training error choose <span class="math inline">\(h\)</span>?</li>
+</ol>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co"># gauss_kernel &lt;- function(a, b, h) ____        # the matrix of K(a_i, b_j)</span></span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="co"># kr_fit &lt;- function(h, lambda, xnew) {</span></span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="co">#   alpha &lt;- ____</span></span>
-<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="co">#   ____                                         # the predictions at xnew</span></span>
-<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="co"># }</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="co"># gauss_kernel &lt;- function(a, b, h) ____        # the matrix of K(a_i, b_j)</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="co"># kr_fit &lt;- function(h, lambda, xnew) {</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a><span class="co">#   alpha &lt;- ____</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a><span class="co">#   ____                                         # the predictions at xnew</span></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a><span class="co"># }</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>hs <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="fl">0.02</span>, <span class="fl">0.15</span>, <span class="fl">0.5</span>)</span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>fits <span class="ot">&lt;-</span> <span class="fu">map_dfr</span>(hs, <span class="cf">function</span>(h) <span class="fu">tibble</span>(<span class="at">x =</span> grid, <span class="at">fit =</span> <span class="fu">kr_fit</span>(h, lambda, grid), <span class="at">h =</span> <span class="fu">paste</span>(<span class="st">"h ="</span>, h)))</span>
-<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>() <span class="sc">+</span></span>
-<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="fu">aes</span>(x, y), <span class="at">colour =</span> <span class="st">"grey60"</span>) <span class="sc">+</span></span>
-<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="at">data =</span> fits, <span class="fu">aes</span>(x, fit, <span class="at">colour =</span> h), <span class="at">linewidth =</span> <span class="dv">1</span>) <span class="sc">+</span></span>
-<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"log10 GDP per capita, centered"</span>, <span class="at">y =</span> <span class="st">"life expectancy"</span>, <span class="at">colour =</span> <span class="cn">NULL</span>)</span>
-<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>far <span class="ot">&lt;-</span> <span class="dv">6</span> <span class="sc">-</span> <span class="fu">mean</span>(gm<span class="sc">$</span>lgdp)   <span class="co"># log10 GDP per capita 6, centered</span></span>
-<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a><span class="fu">tibble</span>(<span class="at">h =</span> hs, <span class="at">training_rmse =</span> <span class="fu">sapply</span>(hs, <span class="cf">function</span>(h) <span class="fu">rmse</span>(y <span class="sc">-</span> <span class="fu">kr_fit</span>(h, lambda, x))),</span>
-<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>       <span class="at">prediction_at_6 =</span> <span class="fu">sapply</span>(hs, <span class="cf">function</span>(h) <span class="fu">kr_fit</span>(h, lambda, far)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>hs <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="fl">0.02</span>, <span class="fl">0.15</span>, <span class="fl">0.5</span>)</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>fits <span class="ot">&lt;-</span> <span class="fu">map_dfr</span>(hs, <span class="cf">function</span>(h) <span class="fu">tibble</span>(<span class="at">x =</span> grid, <span class="at">fit =</span> <span class="fu">kr_fit</span>(h, lambda, grid), <span class="at">h =</span> <span class="fu">paste</span>(<span class="st">"h ="</span>, h)))</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>() <span class="sc">+</span></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="fu">aes</span>(x, y), <span class="at">colour =</span> <span class="st">"grey60"</span>) <span class="sc">+</span></span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="at">data =</span> fits, <span class="fu">aes</span>(x, fit, <span class="at">colour =</span> h), <span class="at">linewidth =</span> <span class="dv">1</span>) <span class="sc">+</span></span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"log10 GDP per capita, centered"</span>, <span class="at">y =</span> <span class="st">"life expectancy"</span>, <span class="at">colour =</span> <span class="cn">NULL</span>)</span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>far <span class="ot">&lt;-</span> <span class="dv">6</span> <span class="sc">-</span> <span class="fu">mean</span>(gm<span class="sc">$</span>lgdp)   <span class="co"># log10 GDP per capita 6, centered</span></span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a><span class="fu">tibble</span>(<span class="at">h =</span> hs, <span class="at">training_rmse =</span> <span class="fu">sapply</span>(hs, <span class="cf">function</span>(h) <span class="fu">rmse</span>(y <span class="sc">-</span> <span class="fu">kr_fit</span>(h, lambda, x))),</span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>       <span class="at">prediction_at_6 =</span> <span class="fu">sapply</span>(hs, <span class="cf">function</span>(h) <span class="fu">kr_fit</span>(h, lambda, far)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-</section>
-<section id="an-effect-from-two-predictions" class="level3">
-<h3 class="anchored" data-anchor-id="an-effect-from-two-predictions">2. An effect from two predictions</h3>
-<!-- About 13 minutes. -->
-<p>A simulation, so that the effect is known: <span class="math inline">\(\theta = 1\)</span>. There are five inputs; the treatment depends on some of them, and the outcome on the treatment and on some of the inputs. <span class="math display">\[
-T = m(X) + \varepsilon_T, \qquad Y = \theta T + g(X) + \varepsilon_Y,
-\]</span> with <span class="math inline">\(\varepsilon_T\)</span> and <span class="math inline">\(\varepsilon_Y\)</span> standard normal. Three learners predict a variable <code>v</code> from the inputs: the mean, linear regression, and a random forest. Each takes the training inputs <code>X</code> and outcomes <code>v</code>, and the inputs <code>Xnew</code> at which to predict.</p>
+<p><strong>Choosing the learners.</strong> The chunk below adds a third learner, the mean, and computes each learner’s cross-fitted root mean squared error for <span class="math inline">\(Y\)</span> and for <span class="math inline">\(T\)</span> on the data set of question 1. Which learner would you choose for each, before computing any estimate of <span class="math inline">\(\theta\)</span>? What is the smallest root mean squared error any learner could reach for each? Then compute <span class="math inline">\(\hat\theta\)</span> for each of the nine pairs (learner for <span class="math inline">\(Y\)</span>, learner for <span class="math inline">\(T\)</span>). Which learner decides whether the estimate is biased, and which mainly the width of the interval?</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>theta <span class="ot">&lt;-</span> <span class="dv">1</span></span>
-<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>sim <span class="ot">&lt;-</span> <span class="cf">function</span>(n) {</span>
-<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>  X <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="fu">rnorm</span>(n <span class="sc">*</span> <span class="dv">5</span>), n, <span class="at">dimnames =</span> <span class="fu">list</span>(<span class="cn">NULL</span>, <span class="fu">paste0</span>(<span class="st">"x"</span>, <span class="dv">1</span><span class="sc">:</span><span class="dv">5</span>)))</span>
-<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>  T <span class="ot">&lt;-</span> X[, <span class="dv">1</span>] <span class="sc">+</span> X[, <span class="dv">2</span>] <span class="sc">/</span> <span class="dv">2</span> <span class="sc">+</span> <span class="fu">rnorm</span>(n)</span>
-<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>  Y <span class="ot">&lt;-</span> theta <span class="sc">*</span> T <span class="sc">+</span> <span class="dv">2</span> <span class="sc">*</span> <span class="fu">sin</span>(X[, <span class="dv">1</span>]) <span class="sc">+</span> X[, <span class="dv">2</span>]<span class="sc">^</span><span class="dv">2</span> <span class="sc">+</span> X[, <span class="dv">1</span>] <span class="sc">*</span> X[, <span class="dv">3</span>] <span class="sc">+</span> <span class="fu">rnorm</span>(n)</span>
-<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">list</span>(<span class="at">X =</span> X, <span class="at">T =</span> T, <span class="at">Y =</span> Y)</span>
-<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>}</span>
-<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>pred_mean <span class="ot">&lt;-</span> <span class="cf">function</span>(X, v, Xnew) <span class="fu">rep</span>(<span class="fu">mean</span>(v), <span class="fu">nrow</span>(Xnew))</span>
-<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>pred_linear <span class="ot">&lt;-</span> <span class="cf">function</span>(X, v, Xnew) <span class="fu">drop</span>(<span class="fu">cbind</span>(<span class="dv">1</span>, Xnew) <span class="sc">%*%</span> <span class="fu">coef</span>(<span class="fu">lm</span>(v <span class="sc">~</span> X)))</span>
-<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>pred_forest <span class="ot">&lt;-</span> <span class="cf">function</span>(X, v, Xnew) <span class="fu">predict</span>(<span class="fu">randomForest</span>(X, v, <span class="at">ntree =</span> <span class="dv">100</span>), Xnew)</span>
-<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">310</span>)   <span class="co"># change this number: a different data set, and different numbers below</span></span>
-<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>d <span class="ot">&lt;-</span> <span class="fu">sim</span>(<span class="dv">500</span>)</span>
-<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a>fold <span class="ot">&lt;-</span> <span class="fu">sample</span>(<span class="fu">rep</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">5</span>, <span class="at">length.out =</span> <span class="dv">500</span>))   <span class="co"># five folds</span></span>
-<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a><span class="fu">coef</span>(<span class="fu">lm</span>(Y <span class="sc">~</span> T, <span class="at">data =</span> d))   <span class="co"># the slope of Y on T, no adjustment</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>pred_mean <span class="ot">&lt;-</span> <span class="cf">function</span>(X, v, Xnew) <span class="fu">rep</span>(<span class="fu">mean</span>(v), <span class="fu">nrow</span>(Xnew))</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>learners <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">mean =</span> pred_mean, <span class="at">linear =</span> pred_linear, <span class="at">forest =</span> pred_forest)</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>res_y <span class="ot">&lt;-</span> <span class="fu">sapply</span>(learners, <span class="cf">function</span>(L) d<span class="sc">$</span>Y <span class="sc">-</span> <span class="fu">crossfit</span>(L, d<span class="sc">$</span>X, d<span class="sc">$</span>Y, fold))   <span class="co"># one column per learner</span></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>res_t <span class="ot">&lt;-</span> <span class="fu">sapply</span>(learners, <span class="cf">function</span>(L) d<span class="sc">$</span>T <span class="sc">-</span> <span class="fu">crossfit</span>(L, d<span class="sc">$</span>X, d<span class="sc">$</span>T, fold))</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">rbind</span>(<span class="at">Y =</span> <span class="fu">apply</span>(res_y, <span class="dv">2</span>, rmse), <span class="at">T =</span> <span class="fu">apply</span>(res_t, <span class="dv">2</span>, rmse)), <span class="dv">2</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>(Intercept)           T 
-   1.052076    1.503299 </code></pre>
+<pre><code>  mean linear forest
+Y 3.29   2.41   2.08
+T 1.52   1.01   1.13</code></pre>
 </div>
 </div>
-<p>The slope of <span class="math inline">\(Y\)</span> on <span class="math inline">\(T\)</span> is 1.50, not 1: the inputs move both.</p>
-<p><strong>Question 3.</strong> Write <code>crossfit()</code>: for each fold, fit the learner to the other four folds and predict this fold. The chunk after it computes, for each learner, the root mean squared error of its cross-fitted residuals, for <span class="math inline">\(Y\)</span> and for <span class="math inline">\(T\)</span>. Choose a learner for <span class="math inline">\(Y\)</span> and one for <span class="math inline">\(T\)</span>, before computing any estimate of <span class="math inline">\(\theta\)</span>. What is the smallest root mean squared error any learner could reach, for each?</p>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="co"># crossfit &lt;- function(learner, X, v, fold) {</span></span>
-<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="co">#   out &lt;- numeric(length(v))</span></span>
-<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="co">#   for (k in 1:5) out[fold == k] &lt;- ____</span></span>
-<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="co">#   out</span></span>
-<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a><span class="co"># }</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<p>Checkpoint: with the mean as the learner, each fold is predicted by the mean of the other folds.</p>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="fu">stopifnot</span>(<span class="fu">isTRUE</span>(<span class="fu">all.equal</span>(<span class="fu">crossfit</span>(pred_mean, d<span class="sc">$</span>X, d<span class="sc">$</span>Y, fold)[fold <span class="sc">==</span> <span class="dv">1</span>],</span>
-<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>                           <span class="fu">rep</span>(<span class="fu">mean</span>(d<span class="sc">$</span>Y[fold <span class="sc">!=</span> <span class="dv">1</span>]), <span class="fu">sum</span>(fold <span class="sc">==</span> <span class="dv">1</span>)))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>learners <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">mean =</span> pred_mean, <span class="at">linear =</span> pred_linear, <span class="at">forest =</span> pred_forest)</span>
-<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>res_y <span class="ot">&lt;-</span> <span class="fu">sapply</span>(learners, <span class="cf">function</span>(L) d<span class="sc">$</span>Y <span class="sc">-</span> <span class="fu">crossfit</span>(L, d<span class="sc">$</span>X, d<span class="sc">$</span>Y, fold))   <span class="co"># one column per learner</span></span>
-<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>res_t <span class="ot">&lt;-</span> <span class="fu">sapply</span>(learners, <span class="cf">function</span>(L) d<span class="sc">$</span>T <span class="sc">-</span> <span class="fu">crossfit</span>(L, d<span class="sc">$</span>X, d<span class="sc">$</span>T, fold))</span>
-<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">rbind</span>(<span class="at">Y =</span> <span class="fu">apply</span>(res_y, <span class="dv">2</span>, rmse), <span class="at">T =</span> <span class="fu">apply</span>(res_t, <span class="dv">2</span>, rmse)), <span class="dv">2</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<p><strong>Question 4.</strong> With your two learners, compute <span class="math inline">\(\hat\theta\)</span>, the slope through the origin of the outcome’s residual on the treatment’s, and its standard error allowing unequal variances, <span class="math inline">\(\sqrt{\sum_i \tilde t_i^{\,2}\hat e_i^{\,2}}\big/\sum_i \tilde t_i^{\,2}\)</span>, where <span class="math inline">\(\tilde t_i\)</span> is the treatment’s residual and <span class="math inline">\(\hat e_i = \tilde y_i - \hat\theta\,\tilde t_i\)</span>. Give the 95% interval. What would have to be true for this number to be the effect of intervening on <span class="math inline">\(T\)</span> in real data? Could any prediction score check it?</p>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="co"># ry &lt;- res_y[, "____"]     # the outcome's residuals, from your learner for Y</span></span>
-<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="co"># rt &lt;- res_t[, "____"]     # the treatment's residuals, from your learner for T</span></span>
-<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="co"># theta_hat &lt;- ____</span></span>
-<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a><span class="co"># se &lt;- ____</span></span>
-<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a><span class="co"># c(estimate = theta_hat, lower = theta_hat - 1.96 * se, upper = theta_hat + 1.96 * se)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>p1 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(<span class="fu">tibble</span>(<span class="at">T =</span> d<span class="sc">$</span>T, <span class="at">Y =</span> d<span class="sc">$</span>Y), <span class="fu">aes</span>(T, Y)) <span class="sc">+</span></span>
-<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">colour =</span> <span class="st">"grey60"</span>, <span class="at">size =</span> <span class="fl">0.8</span>) <span class="sc">+</span></span>
-<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_smooth</span>(<span class="at">method =</span> <span class="st">"lm"</span>, <span class="at">formula =</span> y <span class="sc">~</span> x, <span class="at">se =</span> <span class="cn">FALSE</span>, <span class="at">colour =</span> <span class="st">"#b73779"</span>) <span class="sc">+</span></span>
-<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">title =</span> <span class="st">"Y on T"</span>)</span>
-<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>p2 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(<span class="fu">tibble</span>(rt, ry), <span class="fu">aes</span>(rt, ry)) <span class="sc">+</span></span>
-<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">colour =</span> <span class="st">"grey60"</span>, <span class="at">size =</span> <span class="fl">0.8</span>) <span class="sc">+</span></span>
-<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_abline</span>(<span class="at">slope =</span> theta_hat, <span class="at">intercept =</span> <span class="dv">0</span>, <span class="at">colour =</span> <span class="st">"#b73779"</span>, <span class="at">linewidth =</span> <span class="dv">1</span>) <span class="sc">+</span></span>
-<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_abline</span>(<span class="at">slope =</span> theta, <span class="at">intercept =</span> <span class="dv">0</span>, <span class="at">linetype =</span> <span class="st">"dashed"</span>) <span class="sc">+</span></span>
-<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">title =</span> <span class="st">"residual on residual"</span>, <span class="at">x =</span> <span class="st">"treatment's residual"</span>, <span class="at">y =</span> <span class="st">"outcome's residual"</span>)</span>
-<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a>p1 <span class="sc">+</span> p2</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-</section>
-<section id="the-same-rows" class="level3">
-<h3 class="anchored" data-anchor-id="the-same-rows">3. The same rows</h3>
-<!-- About 12 minutes. Not optional: this is the complication the lecture deferred. -->
-<p>Cross-fitting costs five fits of each learner instead of one. What happens without it?</p>
-<p><strong>Question 5.</strong> Fit your two learners to all 500 rows, predict the same rows, and compute <span class="math inline">\(\hat\theta\)</span> from these residuals. The chunk after it compares the root mean squared error of the forest’s outcome residuals on its own rows with the cross-fitted one. Use the ratio to explain your estimate.</p>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="co"># ry_in &lt;- d$Y - ____       # the learner for Y, fitted to all rows, predicting the same rows</span></span>
-<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="co"># rt_in &lt;- d$T - ____</span></span>
-<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="co"># theta_in &lt;- ____</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">c</span>(<span class="at">same_rows =</span> <span class="fu">rmse</span>(ry_in), <span class="at">cross_fitted =</span> <span class="fu">rmse</span>(ry), <span class="at">ratio =</span> <span class="fu">rmse</span>(ry_in) <span class="sc">/</span> <span class="fu">rmse</span>(ry)), <span class="dv">2</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<p><strong>Question 6.</strong> One data set could be unlucky. The function <code>one_run()</code> draws a new data set and returns three estimates: cross-fitted, with your two learners; the same rows, with your two learners; and the same rows, with the forest for both. Fill in its same-rows residuals, then run it on 100 data sets (about half a minute). The table gives the mean and standard deviation of each version, and how often its 95% interval covers <span class="math inline">\(\theta\)</span>. Why is the third version nearly unbiased? Would you rely on it?</p>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>slope_ci <span class="ot">&lt;-</span> <span class="cf">function</span>(ry, rt) {   <span class="co"># residual on residual, with a 95% interval</span></span>
-<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>  est <span class="ot">&lt;-</span> <span class="fu">sum</span>(rt <span class="sc">*</span> ry) <span class="sc">/</span> <span class="fu">sum</span>(rt<span class="sc">^</span><span class="dv">2</span>)</span>
-<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>  se <span class="ot">&lt;-</span> <span class="fu">sqrt</span>(<span class="fu">sum</span>(rt<span class="sc">^</span><span class="dv">2</span> <span class="sc">*</span> (ry <span class="sc">-</span> est <span class="sc">*</span> rt)<span class="sc">^</span><span class="dv">2</span>)) <span class="sc">/</span> <span class="fu">sum</span>(rt<span class="sc">^</span><span class="dv">2</span>)</span>
-<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">c</span>(<span class="at">est =</span> est, <span class="at">lo =</span> est <span class="sc">-</span> <span class="fl">1.96</span> <span class="sc">*</span> se, <span class="at">hi =</span> est <span class="sc">+</span> <span class="fl">1.96</span> <span class="sc">*</span> se)</span>
-<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="co"># one_run &lt;- function() {</span></span>
-<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a><span class="co">#   d &lt;- sim(500)</span></span>
-<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a><span class="co">#   fold &lt;- sample(rep(1:5, length.out = 500))</span></span>
-<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a><span class="co">#   ry &lt;- d$Y - crossfit(pred_forest, d$X, d$Y, fold)</span></span>
-<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a><span class="co">#   rt &lt;- d$T - crossfit(pred_linear, d$X, d$T, fold)</span></span>
-<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a><span class="co">#   ry_in &lt;- ____</span></span>
-<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a><span class="co">#   rt_in &lt;- ____</span></span>
-<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a><span class="co">#   rt_in_forest &lt;- ____              # the forest for T, on the same rows</span></span>
-<span id="cb17-9"><a href="#cb17-9" aria-hidden="true" tabindex="-1"></a><span class="co">#   bind_rows(`cross-fitted` = slope_ci(ry, rt), `same rows` = slope_ci(ry_in, rt_in),</span></span>
-<span id="cb17-10"><a href="#cb17-10" aria-hidden="true" tabindex="-1"></a><span class="co">#             `same rows, forest for both` = slope_ci(ry_in, rt_in_forest), .id = "version")</span></span>
-<span id="cb17-11"><a href="#cb17-11" aria-hidden="true" tabindex="-1"></a><span class="co"># }</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>runs <span class="ot">&lt;-</span> <span class="fu">map_dfr</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">100</span>, <span class="cf">function</span>(r) <span class="fu">one_run</span>(), <span class="at">.id =</span> <span class="st">"data_set"</span>)</span>
-<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>ablation <span class="ot">&lt;-</span> runs <span class="sc">|&gt;</span> <span class="fu">group_by</span>(version) <span class="sc">|&gt;</span></span>
-<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarize</span>(<span class="at">mean =</span> <span class="fu">mean</span>(est), <span class="at">sd =</span> <span class="fu">sd</span>(est), <span class="at">covers =</span> <span class="fu">sum</span>(lo <span class="sc">&lt;</span> theta <span class="sc">&amp;</span> theta <span class="sc">&lt;</span> hi))</span>
-<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>ablation</span>
-<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(runs, <span class="fu">aes</span>(est, version)) <span class="sc">+</span></span>
-<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_vline</span>(<span class="at">xintercept =</span> theta, <span class="at">linetype =</span> <span class="st">"dashed"</span>) <span class="sc">+</span></span>
-<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_jitter</span>(<span class="at">width =</span> <span class="dv">0</span>, <span class="at">height =</span> <span class="fl">0.15</span>, <span class="at">alpha =</span> <span class="fl">0.5</span>, <span class="at">colour =</span> <span class="st">"#31688e"</span>) <span class="sc">+</span></span>
-<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"estimate of theta, one per simulated data set"</span>, <span class="at">y =</span> <span class="cn">NULL</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<p><strong>Question 7.</strong> Another ablation of the same method, on other simulated data and with one tree learner used for both predictions, found that removing cross-fitting changed the estimate very little. What does an ablation’s conclusion apply to? And why were all three versions above run on the same 100 data sets?</p>
-</section>
-<section id="optional-can-be-done-at-home" class="level3">
-<h3 class="anchored" data-anchor-id="optional-can-be-done-at-home">Optional, can be done at home</h3>
-<p><strong>Every pair of learners.</strong> Using <code>res_y</code> and <code>res_t</code> from question 3, compute <span class="math inline">\(\hat\theta\)</span> for each of the nine pairs (learner for <span class="math inline">\(Y\)</span>, learner for <span class="math inline">\(T\)</span>) on the one data set. Which learner decides the bias, and which mainly the width of the interval?</p>
-<p><strong>A frozen first layer, by hand.</strong> On the countries of part 1, draw <span class="math inline">\(M = 50\)</span> hidden logistic units with random weights, <span class="math inline">\(h_k(x) = 1/(1 + e^{-(w_{k0} + w_kx)})\)</span>, and fit ridge regression of life expectancy on <span class="math inline">\((1, h_1(x), \ldots, h_M(x))\)</span>, <span class="math inline">\(y\)</span> not centered, <span class="math inline">\(\lambda = 0.1\)</span>. Compute it both ways, on the features and with the kernel of exercise 3(d), and draw the fit beside the Gaussian kernel ridge of question 2 with <span class="math inline">\(h = 0.15\)</span>.</p>
 </section>
 </section>
 <section id="references" class="level2">
