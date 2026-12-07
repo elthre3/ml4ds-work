@@ -258,11 +258,10 @@ Note
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidyverse)      <span class="co"># should've already install.packages("tidyverse")</span></span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(gapminder)      <span class="co"># might need to install.packages("gapminder")</span></span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(randomForest)   <span class="co"># might need to install.packages("randomForest")</span></span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(ggdag)          <span class="co"># might need to install.packages("ggdag")</span></span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="fu">theme_set</span>(<span class="fu">theme_minimal</span>())</span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>rmse <span class="ot">&lt;-</span> <span class="cf">function</span>(r) <span class="fu">sqrt</span>(<span class="fu">mean</span>(r<span class="sc">^</span><span class="dv">2</span>))</span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>f2 <span class="ot">&lt;-</span> <span class="cf">function</span>(v) <span class="fu">sprintf</span>(<span class="st">"%.2f"</span>, v)</span>
-<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>f3 <span class="ot">&lt;-</span> <span class="cf">function</span>(v) <span class="fu">sprintf</span>(<span class="st">"%.3f"</span>, v)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="fu">theme_set</span>(<span class="fu">theme_minimal</span>())</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>rmse <span class="ot">&lt;-</span> <span class="cf">function</span>(r) <span class="fu">sqrt</span>(<span class="fu">mean</span>(r<span class="sc">^</span><span class="dv">2</span>))</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>f2 <span class="ot">&lt;-</span> <span class="cf">function</span>(v) <span class="fu">sprintf</span>(<span class="st">"%.2f"</span>, v)</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>f3 <span class="ot">&lt;-</span> <span class="cf">function</span>(v) <span class="fu">sprintf</span>(<span class="st">"%.3f"</span>, v)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <section id="before-the-seminar" class="level2">
 <h2 class="anchored" data-anchor-id="before-the-seminar">Before the seminar</h2>
@@ -417,124 +416,20 @@ Y = \theta T + g(X) + \varepsilon_Y, \quad \mathbb E[\varepsilon_Y \mid T, X] = 
 </section>
 <section id="problems" class="level2">
 <h2 class="anchored" data-anchor-id="problems">Problems</h2>
-<!-- In the room, about 50 minutes. Minutes for each problem are in its own comment. Hints are revealed in order after a few minutes, the answer last. Each answer is written to stand alone. -->
+<!-- In the room, about 40 minutes. Minutes for each problem are in its own comment. Hints are revealed in order after a few minutes, the answer last. Each answer is written to stand alone. -->
 <p><strong>Problem 1 (fitted on the same rows).</strong> <!-- About 9 min. --> Take the partially linear model with its two assumptions, <span class="math display">\[
 Y = \theta T + g(X) + \varepsilon_Y, \quad \mathbb E[\varepsilon_Y \mid T, X] = 0, \qquad T = m(X) + \varepsilon_T, \quad \mathbb E[\varepsilon_T \mid X] = 0,
 \]</span> with rows drawn independently. Write <span class="math inline">\(\ell(X) = \mathbb E[Y \mid X]\)</span>, <span class="math inline">\(u = Y - \ell(X) = \theta\varepsilon_T + \varepsilon_Y\)</span>, and <span class="math inline">\(\sigma^2 = \mathbb E[\varepsilon_T^2]\)</span>. Suppose <span class="math inline">\(m\)</span> is known, so the treatment’s residual is <span class="math inline">\(\varepsilon_T\)</span> itself. The outcome’s learner, fitted to all the rows, predicts row <span class="math inline">\(i\)</span> by the average of <span class="math inline">\(Y\)</span> over the <span class="math inline">\(k\)</span> rows nearest to row <span class="math inline">\(i\)</span> in <span class="math inline">\(X\)</span>, row <span class="math inline">\(i\)</span> itself included. Assume there are enough rows that these <span class="math inline">\(k\)</span> neighbors have essentially the same <span class="math inline">\(\ell(X)\)</span> as row <span class="math inline">\(i\)</span>.</p>
 <ol type="a">
-<li><p>Take <span class="math inline">\(k = 1\)</span>. What is every residual <span class="math inline">\(Y_i - \hat\ell(X_i)\)</span>, and what is <span class="math inline">\(\hat\theta\)</span>, the slope through the origin of the outcome’s residual on the treatment’s? What if the treatment’s learner were also the 1-nearest neighbor fitted to all the rows?</p></li>
+<li><p>Take <span class="math inline">\(k = 2\)</span>: row <span class="math inline">\(i\)</span>’s neighbors are row <span class="math inline">\(i\)</span> itself and one other row, <span class="math inline">\(i'\)</span>. Write <span class="math inline">\(Y_i - \hat\ell(X_i)\)</span> in terms of <span class="math inline">\(u_i\)</span> and <span class="math inline">\(u_{i'}\)</span>. What does <span class="math inline">\(\hat\theta\)</span>, the slope through the origin of the outcome’s residual on the treatment’s, tend to as the number of rows grows?</p></li>
 <li><p>For a general <span class="math inline">\(k\)</span>, write <span class="math inline">\(Y_i - \hat\ell(X_i)\)</span> in terms of <span class="math inline">\(u_i\)</span> and the <span class="math inline">\(u_{i'}\)</span> of row <span class="math inline">\(i\)</span>’s other neighbors. What does <span class="math inline">\(\hat\theta\)</span> tend to as the number of rows grows?</p></li>
 <li><p>Now the treatment’s learner is also the average of <span class="math inline">\(T\)</span> over the same <span class="math inline">\(k\)</span> nearest rows, fitted to all the rows. What does <span class="math inline">\(\hat\theta\)</span> tend to?</p></li>
 <li><p>A student removes cross-fitting from a pipeline, sees the estimate barely move, and concludes that fitting the learners on the same rows is harmless. What do (b) and (c) say about that conclusion?</p></li>
 </ol>
 <section id="problems-across-the-course" class="level3">
 <h3 class="anchored" data-anchor-id="problems-across-the-course">Problems across the course</h3>
-<p>Problems 2 to 6 use ideas from the whole course. Most parts ask which idea applies, and why; a few ask for a short proof or a short calculation. A good answer names the idea and gives the reason in a sentence or two.</p>
-<p><strong>Problem 2 (predictions under different losses).</strong> <!-- About 8 min. --> A courier firm predicts how many minutes a parcel takes from the depot to the door. For parcels with one particular input <span class="math inline">\(x\)</span> (the same route, hour, and van), the delivery time <span class="math inline">\(Y\)</span> has this distribution:</p>
-<table class="caption-top table">
-<thead>
-<tr class="header">
-<th>minutes</th>
-<th style="text-align: right;">10</th>
-<th style="text-align: right;">20</th>
-<th style="text-align: right;">30</th>
-<th style="text-align: right;">80</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td>probability</td>
-<td style="text-align: right;">0.4</td>
-<td style="text-align: right;">0.3</td>
-<td style="text-align: right;">0.2</td>
-<td style="text-align: right;">0.1</td>
-</tr>
-</tbody>
-</table>
-<p>The firm gives one number <span class="math inline">\(a\)</span> as its prediction at this <span class="math inline">\(x\)</span>.</p>
-<ol type="a">
-<li><p>Find the best <span class="math inline">\(a\)</span>, and its expected loss, under each of three losses: squared error, <span class="math inline">\((Y - a)^2\)</span>; absolute error, <span class="math inline">\(|Y - a|\)</span>; and a loss of 4 for each minute that the parcel arrives after <span class="math inline">\(a\)</span> and 1 for each minute that it arrives before <span class="math inline">\(a\)</span>. Which feature of the distribution is each answer?</p></li>
-<li><p>Prove that for every number <span class="math inline">\(a\)</span>, <span class="math display">\[
-\mathbb E\big[(Y - a)^2 \mid X = x\big] = \mathrm{Var}(Y \mid X = x) + \big(\mathbb E[Y \mid X = x] - a\big)^2 .
-\]</span> Under squared error, how much worse than the best prediction is your answer for absolute error?</p></li>
-<li><p>Model A was fitted by least squares and model B by minimizing absolute error, from the same inputs. On test data B has the lower mean absolute error, and a colleague concludes that B’s fitting method is the better one. Give another explanation, using this <span class="math inline">\(x\)</span>.</p></li>
-<li><p>Which prediction would you use at this <span class="math inline">\(x\)</span>: (i) to plan the total driving time for 10,000 such parcels; (ii) to tell a customer a time by which the parcel arrives with probability at least 0.8?</p></li>
-</ol>
-<p><strong>Problem 3 (weighted averages of outcomes).</strong> <!-- About 8 min. --> The training data are <span class="math inline">\(y_i = f^\star(x_i) + \varepsilon_i\)</span>, <span class="math inline">\(i = 1, \ldots, n\)</span>, with the inputs fixed and the <span class="math inline">\(\varepsilon_i\)</span> independent, each with mean 0 and variance <span class="math inline">\(\sigma^2\)</span>. A new outcome at <span class="math inline">\(x_0\)</span> is <span class="math inline">\(Y_0 = f^\star(x_0) + \varepsilon_0\)</span>, where <span class="math inline">\(\varepsilon_0\)</span> has mean 0 and variance <span class="math inline">\(\sigma^2\)</span> and is independent of the training data. A method predicts <span class="math inline">\(\hat f(x_0) = \sum_i w_i y_i\)</span>, with weights that sum to 1 and depend only on the inputs.</p>
-<ol type="a">
-<li><p>Prove that <span class="math display">\[
-\mathbb E\big[(Y_0 - \hat f(x_0))^2\big] = \sigma^2 + \Big(f^\star(x_0) - \sum_i w_i f^\star(x_i)\Big)^2 + \sigma^2\sum_i w_i^2 .
-\]</span></p></li>
-<li><p>What are the weights of <span class="math inline">\(k\)</span>-nearest neighbors, and what does (a) become?</p></li>
-<li><p>One input, <span class="math inline">\(x_0 = 0\)</span>, <span class="math inline">\(\sigma^2 = 1\)</span>, and near <span class="math inline">\(x_0\)</span> the truth is <span class="math inline">\(f^\star(x) = 2x\)</span>. The three training inputs nearest to <span class="math inline">\(x_0\)</span> are 0.1, 0.2, and 0.6. Compute the three terms of (a) for: the nearest neighbor alone; the average of the three; and the weights 0.6, 0.3, and 0.1, the nearest first. Which has the smallest expected squared error? Which would have the smallest if <span class="math inline">\(\sigma^2\)</span> were 0.04?</p></li>
-<li><p>A regression tree predicts at <span class="math inline">\(x_0\)</span> by the average of the training outcomes in the leaf that holds <span class="math inline">\(x_0\)</span>, which is also of the form <span class="math inline">\(\sum_i w_i y_i\)</span>. Why does your proof in (a) not apply to it?</p></li>
-</ol>
-<p><strong>Problem 4 (calibrated scores and decisions).</strong> <!-- About 8 min. --> A clinic screens 1,000 people, of whom 200 have a condition. Sending a person without the condition for a follow-up test (a false positive) costs 1. Missing a person who has it (a false negative) costs 3. Correct decisions cost nothing. Two scores are available.</p>
-<ul>
-<li>Score A is 0.2 for everyone.</li>
-<li>Score B is 0.7 for 200 people, of whom 140 have the condition, and 0.075 for the other 800, of whom 60 have it.</li>
-</ul>
-<ol type="a">
-<li><p>Is each score calibrated?</p></li>
-<li><p>Derive, from the costs, the probability above which a person should be sent for follow-up. Apply that threshold to each score and find the total cost for the 1,000 people. Compare with sending everyone, and with sending no one.</p></li>
-<li><p>Score C puts the people in the same order as B: it is 0.24 where B is 0.7, and 0.02 where B is 0.075. What happens if the threshold of (b) is applied to C? What would you do to C before using it?</p></li>
-<li><p>The clinic’s records can split the 800 people with B = 0.075 into 100 people of whom 40 have the condition and 700 of whom 20 have it. Is B still calibrated? Find a rule that costs less than B’s rule in (b). What does this say about cutting a calibrated score at the threshold of (b)?</p></li>
-</ol>
-<p><strong>Problem 5 (training hours and productivity).</strong> <!-- About 9 min. --> A firm wants to know what an extra hour of training does to an employee’s productivity. For each employee it records experience <span class="math inline">\(Z\)</span> (before the training), hours of training <span class="math inline">\(T\)</span>, the score <span class="math inline">\(S\)</span> on a skills test taken after the training, productivity <span class="math inline">\(Y\)</span> in the following year, and the pay rise <span class="math inline">\(W\)</span> decided at the end of that year. Suppose the data come from this structural model, in which the noises are independent and normal, with mean 0 and variance 1, except <span class="math inline">\(\varepsilon_W\)</span>, which has variance 3: <span class="math display">\[
-\begin{gathered}
-Z = \varepsilon_Z, \qquad T = -Z + \varepsilon_T, \qquad S = T + \varepsilon_S, \\
-Y = T + S + 3Z + \varepsilon_Y, \qquad W = Y + \varepsilon_W .
-\end{gathered}
-\]</span></p>
-<div class="cell">
-<div class="cell-output-display">
-<div>
-<figure class="figure">
-<p><img src="notebook11_files/figure-html/dag-training-1.png" class="img-fluid figure-img" width="900"></p>
-</figure>
-</div>
-</div>
-</div>
-<p>In a very large sample, four least-squares regressions of <span class="math inline">\(Y\)</span> give:</p>
-<table class="caption-top table">
-<thead>
-<tr class="header">
-<th>inputs</th>
-<th style="text-align: right;">coefficient on <span class="math inline">\(T\)</span></th>
-<th style="text-align: right;">mean squared error</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td><span class="math inline">\(T\)</span></td>
-<td style="text-align: right;">0.5</td>
-<td style="text-align: right;">6.5</td>
-</tr>
-<tr class="even">
-<td><span class="math inline">\(T\)</span>, <span class="math inline">\(Z\)</span></td>
-<td style="text-align: right;">2</td>
-<td style="text-align: right;">2</td>
-</tr>
-<tr class="odd">
-<td><span class="math inline">\(T\)</span>, <span class="math inline">\(Z\)</span>, <span class="math inline">\(S\)</span></td>
-<td style="text-align: right;">1</td>
-<td style="text-align: right;">1</td>
-</tr>
-<tr class="even">
-<td><span class="math inline">\(T\)</span>, <span class="math inline">\(Z\)</span>, <span class="math inline">\(S\)</span>, <span class="math inline">\(W\)</span></td>
-<td style="text-align: right;">0.75</td>
-<td style="text-align: right;">0.75</td>
-</tr>
-</tbody>
-</table>
-<ol type="a">
-<li><p>From the equations: by how much does <span class="math inline">\(\mathbb E[Y \mid do(T = t)]\)</span> rise when <span class="math inline">\(t\)</span> rises by one hour?</p></li>
-<li><p>Which regression’s coefficient on <span class="math inline">\(T\)</span> is that effect, and which result from the course justifies reading it that way? For each of the other three, say what in the graph makes its coefficient differ.</p></li>
-<li><p>Derive the 0.5 in the first row from the equations.</p></li>
-<li><p>An analyst proposes to choose the inputs by held-out prediction error and then read the coefficient on <span class="math inline">\(T\)</span>. What does the table say about that?</p></li>
-<li><p>The firm switches to residual on residual with flexible learners fitted on other rows. Which of the variables belong in the learners’ inputs <span class="math inline">\(X\)</span>? If experience had not been recorded, would better learners or more rows recover the effect?</p></li>
-</ol>
-<p><strong>Problem 6 (true or false).</strong> <!-- About 9 min. --> Say whether each statement is true or false, and give the reason in a sentence or two. A statement with two parts may be right in one and wrong in the other.</p>
+<p>Problems 2 to 4 use ideas from the whole course. Problems 2 and 4 are short questions, each answered in a sentence or two: name the idea that applies, and give the reason. Problem 3 asks for a short proof and a short calculation.</p>
+<p><strong>Problem 2 (true or false).</strong> <!-- About 10 min. --> Say whether each statement is true or false, and give the reason in a sentence or two. A statement with two parts may be right in one and wrong in the other.</p>
 <ol type="a">
 <li><p>Gradient descent is started from two different sets of weights and run, with a small enough step size, until the gradient is zero. Both runs end at the same fitted model. This holds for logistic regression (when the classes are not perfectly separated), and it holds for a network with one hidden layer.</p></li>
 <li><p>On the same training data, ridge regression with <span class="math inline">\(\lambda &gt; 0\)</span> has a training error at least as large as that of least squares. So its risk is at least as large too.</p></li>
@@ -544,6 +439,25 @@ Y = T + S + 3Z + \varepsilon_Y, \qquad W = Y + \varepsilon_W .
 <li><p>A 90% split conformal interval was computed from held-out patients. So among new patients aged over 80, about 90% of the outcomes will fall inside their intervals.</p></li>
 <li><p>The no free lunch theorem says that no method is better than any other, so comparing methods on held-out data is pointless.</p></li>
 <li><p>A network with one hidden layer and enough hidden units can approximate any continuous function on a bounded region as closely as we like. So, with enough hidden units, a network’s risk is at least as low as any other method’s.</p></li>
+</ol>
+<p><strong>Problem 3 (weighted averages of outcomes).</strong> <!-- About 10 min. --> The training data are <span class="math inline">\(y_i = f^\star(x_i) + \varepsilon_i\)</span>, <span class="math inline">\(i = 1, \ldots, n\)</span>, with the inputs fixed and the <span class="math inline">\(\varepsilon_i\)</span> independent, each with mean 0 and variance <span class="math inline">\(\sigma^2\)</span>. A new outcome at <span class="math inline">\(x_0\)</span> is <span class="math inline">\(Y_0 = f^\star(x_0) + \varepsilon_0\)</span>, where <span class="math inline">\(\varepsilon_0\)</span> has mean 0 and variance <span class="math inline">\(\sigma^2\)</span> and is independent of the training data. A method predicts <span class="math inline">\(\hat f(x_0) = \sum_i w_i y_i\)</span>, with weights that sum to 1 and depend only on the inputs.</p>
+<ol type="a">
+<li><p>Prove that <span class="math display">\[
+\mathbb E\big[(Y_0 - \hat f(x_0))^2\big] = \sigma^2 + \Big(f^\star(x_0) - \sum_i w_i f^\star(x_i)\Big)^2 + \sigma^2\sum_i w_i^2 .
+\]</span></p></li>
+<li><p>What are the weights of <span class="math inline">\(k\)</span>-nearest neighbors, and what does (a) become?</p></li>
+<li><p>One input, <span class="math inline">\(x_0 = 0\)</span>, <span class="math inline">\(\sigma^2 = 1\)</span>, and near <span class="math inline">\(x_0\)</span> the truth is <span class="math inline">\(f^\star(x) = 2x\)</span>. The three training inputs nearest to <span class="math inline">\(x_0\)</span> are 0.1, 0.2, and 0.6. Compute the three terms of (a) for: the nearest neighbor alone; the average of the three; and the weights 0.6, 0.3, and 0.1, the nearest first. Which has the smallest expected squared error? Which would have the smallest if <span class="math inline">\(\sigma^2\)</span> were 0.04?</p></li>
+<li><p>A regression tree predicts at <span class="math inline">\(x_0\)</span> by the average of the training outcomes in the leaf that holds <span class="math inline">\(x_0\)</span>, which is also of the form <span class="math inline">\(\sum_i w_i y_i\)</span>. Why does your proof in (a) not apply to it?</p></li>
+</ol>
+<p><strong>Problem 4 (short answers).</strong> <!-- About 10 min. --> Answer each part in a sentence or two.</p>
+<ol type="a">
+<li><p>A firm estimates the effect of a training course on productivity by regressing productivity on hours of training and on experience before the course. An analyst proposes adding the score on a skills test taken after the course, because it makes the regression predict productivity better. Should the firm add it?</p></li>
+<li><p>A courier wants one prediction per parcel to plan the total driving time for 10,000 parcels, and another to tell each customer a time by which the parcel arrives with probability 0.9. Should the two predictions be the same number?</p></li>
+<li><p>A score is calibrated, and people are sent for a follow-up test when it is above <span class="math inline">\(c^\star = c_{FP}/(c_{FP} + c_{FN})\)</span>. Is this the best possible rule based on the inputs?</p></li>
+<li><p>With twice as many training rows, should the best number of neighbors <span class="math inline">\(k\)</span> for <span class="math inline">\(k\)</span>-nearest neighbors go up, go down, or stay the same?</p></li>
+<li><p>In an observational study, a few treated units have estimated propensity scores near 0.001. What does this do to the inverse propensity weighting estimate of <span class="math inline">\(\mathbb E[Y \mid do(T = 1)]\)</span>, and what does it say about the data?</p></li>
+<li><p>Boosted trees of depth 1 (each tree a single split). Can the fitted model capture an effect of <span class="math inline">\(x_1\)</span> that exists only when <span class="math inline">\(x_2 &gt; 0\)</span>?</p></li>
+<li><p>A network with one hidden layer is fitted twice: once with its first-layer weights drawn at random and frozen, and once with all its weights trained. When would you expect the trained network to do much better on new data?</p></li>
 </ol>
 </section>
 </section>

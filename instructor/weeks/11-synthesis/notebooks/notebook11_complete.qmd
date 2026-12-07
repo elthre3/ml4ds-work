@@ -29,19 +29,19 @@ week after, is this file without the short twins.
 
 How this seminar runs: students do exercises 1 to 3 at home. In the room: problem 1
 (about 9 minutes), which is the complication the lecture deferred and is not optional;
-problems 2 to 6 (about 41), which use ideas from the whole course; then the coding part
-(about 10), the same complication in a simulation. The teacher note has the minutes and
-the cut order. Everything headed "Optional, can be done at home" is outside the seminar.
-One seed, set where the coding part draws its data set: every student who runs the chunks
-in order sees the numbers in the teacher note; a forest re-run on its own gives slightly
-different numbers. -->
+problems 2 to 4 (about 30), which use ideas from the whole course, mostly as short
+questions with short answers; then the coding part (about 10), the same complication
+in a simulation. About 10 minutes are left for discussion. The teacher note has the
+minutes and the cut order. Everything headed "Optional, can be done at home" is outside
+the seminar. One seed, set where the coding part draws its data set: every student who
+runs the chunks in order sees the numbers in the teacher note; a forest re-run on its
+own gives slightly different numbers. -->
 
 ```{r}
 #| label: setup
 library(tidyverse)      # should've already install.packages("tidyverse")
 library(gapminder)      # might need to install.packages("gapminder")
 library(randomForest)   # might need to install.packages("randomForest")
-library(ggdag)          # might need to install.packages("ggdag")
 theme_set(theme_minimal())
 rmse <- function(r) sqrt(mean(r^2))
 f2 <- function(v) sprintf("%.2f", v)
@@ -236,7 +236,7 @@ Common errors: in (b), $\varphi(x) = (1, x, x^2)$, whose inner product is $1 + x
 
 ## Problems
 
-<!-- In the room, about 50 minutes. Minutes for each problem are in its own comment. Hints are revealed in order after a few minutes, the answer last. Each answer is written to stand alone. -->
+<!-- In the room, about 40 minutes. Minutes for each problem are in its own comment. Hints are revealed in order after a few minutes, the answer last. Each answer is written to stand alone. -->
 
 **Problem 1 (fitted on the same rows).** <!-- About 9 min. --> Take the partially linear model with its two assumptions,
 $$
@@ -244,7 +244,7 @@ Y = \theta T + g(X) + \varepsilon_Y, \quad \mathbb E[\varepsilon_Y \mid T, X] = 
 $$
 with rows drawn independently. Write $\ell(X) = \mathbb E[Y \mid X]$, $u = Y - \ell(X) = \theta\varepsilon_T + \varepsilon_Y$, and $\sigma^2 = \mathbb E[\varepsilon_T^2]$. Suppose $m$ is known, so the treatment's residual is $\varepsilon_T$ itself. The outcome's learner, fitted to all the rows, predicts row $i$ by the average of $Y$ over the $k$ rows nearest to row $i$ in $X$, row $i$ itself included. Assume there are enough rows that these $k$ neighbors have essentially the same $\ell(X)$ as row $i$.
 
-(a) Take $k = 1$. What is every residual $Y_i - \hat\ell(X_i)$, and what is $\hat\theta$, the slope through the origin of the outcome's residual on the treatment's? What if the treatment's learner were also the 1-nearest neighbor fitted to all the rows?
+(a) Take $k = 2$: row $i$'s neighbors are row $i$ itself and one other row, $i'$. Write $Y_i - \hat\ell(X_i)$ in terms of $u_i$ and $u_{i'}$. What does $\hat\theta$, the slope through the origin of the outcome's residual on the treatment's, tend to as the number of rows grows?
 
 (b) For a general $k$, write $Y_i - \hat\ell(X_i)$ in terms of $u_i$ and the $u_{i'}$ of row $i$'s other neighbors. What does $\hat\theta$ tend to as the number of rows grows?
 
@@ -261,7 +261,7 @@ Rows are independent, so $\mathbb E[\varepsilon_{T,i}\,u_{i'}] = 0$ for $i' \ne 
 :::
 
 ::: {.content-hidden .answer .brief title="Reveal answer"}
-(a) Every residual is 0, so $\hat\theta = 0$, whatever $\theta$ is; with 1-nearest neighbor for both, $0/0$.
+(a) $Y_i - \hat\ell(X_i) \approx (u_i - u_{i'})/2$: half of the row's own noise is absorbed, and $\hat\theta \to \theta/2$.
 
 (b) $Y_i - \hat\ell(X_i) \approx (1 - \frac1k)u_i - \frac1k\sum_{i' \ne i} u_{i'}$; $\hat\theta \to \theta(1 - \frac1k)$: 0.5, 0.8, 0.9 at $k = 2, 5, 10$.
 
@@ -271,7 +271,11 @@ Rows are independent, so $\mathbb E[\varepsilon_{T,i}\,u_{i'}] = 0$ for $i' \ne 
 :::
 
 ::: {.callout-tip .answer .full collapse="true" title="Reveal answer"}
-(a) With $k = 1$ each row is its own nearest neighbor, so $\hat\ell(X_i) = Y_i$ and every residual is 0. Then $\hat\theta = \sum_i \varepsilon_{T,i}\cdot 0 / \sum_i \varepsilon_{T,i}^2 = 0$, whatever $\theta$ is. If the treatment's learner were also the 1-nearest neighbor on all rows, both residuals would be 0 and $\hat\theta = 0/0$ would not be defined.
+(a) With $k = 2$, $\hat\ell(X_i) = (Y_i + Y_{i'})/2 \approx \ell(X_i) + (u_i + u_{i'})/2$, since the two rows have essentially the same $\ell$. So $Y_i - \hat\ell(X_i) \approx (u_i - u_{i'})/2$: the learner has absorbed half of the row's own noise. Then
+$$
+\hat\theta = \frac{\frac1n\sum_i \varepsilon_{T,i}\,(Y_i - \hat\ell(X_i))}{\frac1n\sum_i \varepsilon_{T,i}^2} \to \frac{\frac12\,\mathbb E[\varepsilon_{T,i}u_i] - \frac12\,\mathbb E[\varepsilon_{T,i}u_{i'}]}{\sigma^2} = \frac{\frac12\,\theta\sigma^2}{\sigma^2} = \frac{\theta}{2},
+$$
+because $\mathbb E[\varepsilon_{T,i}u_i] = \mathbb E[\varepsilon_{T,i}(\theta\varepsilon_{T,i} + \varepsilon_{Y,i})] = \theta\sigma^2$, while row $i'$ is independent of row $i$'s noise, so $\mathbb E[\varepsilon_{T,i}u_{i'}] = 0$. Half of the effect is lost, however many rows there are. (With $k = 1$ every residual would be 0, and so would $\hat\theta$, whatever $\theta$ is.)
 
 (b) The neighbors have essentially the same $\ell$ as row $i$, so $\hat\ell(X_i) \approx \ell(X_i) + \frac1k\sum_{i' \in N(i)} u_{i'}$ and
 $$
@@ -296,79 +300,73 @@ Common errors: in (b), forgetting that row $i$ is among its own neighbors; in (c
 
 ### Problems across the course
 
-Problems 2 to 6 use ideas from the whole course. Most parts ask which idea applies, and why; a few ask for a short proof or a short calculation. A good answer names the idea and gives the reason in a sentence or two.
+Problems 2 to 4 use ideas from the whole course. Problems 2 and 4 are short questions, each answered in a sentence or two: name the idea that applies, and give the reason. Problem 3 asks for a short proof and a short calculation.
 
-**Problem 2 (predictions under different losses).** <!-- About 8 min. --> A courier firm predicts how many minutes a parcel takes from the depot to the door. For parcels with one particular input $x$ (the same route, hour, and van), the delivery time $Y$ has this distribution:
+**Problem 2 (true or false).** <!-- About 10 min. --> Say whether each statement is true or false, and give the reason in a sentence or two. A statement with two parts may be right in one and wrong in the other.
 
-| minutes | 10 | 20 | 30 | 80 |
-|---|---:|---:|---:|---:|
-| probability | 0.4 | 0.3 | 0.2 | 0.1 |
+(a) Gradient descent is started from two different sets of weights and run, with a small enough step size, until the gradient is zero. Both runs end at the same fitted model. This holds for logistic regression (when the classes are not perfectly separated), and it holds for a network with one hidden layer.
 
-The firm gives one number $a$ as its prediction at this $x$.
+(b) On the same training data, ridge regression with $\lambda > 0$ has a training error at least as large as that of least squares. So its risk is at least as large too.
 
-(a) Find the best $a$, and its expected loss, under each of three losses: squared error, $(Y - a)^2$; absolute error, $|Y - a|$; and a loss of 4 for each minute that the parcel arrives after $a$ and 1 for each minute that it arrives before $a$. Which feature of the distribution is each answer?
+(c) Each tree of a random forest is fitted to a bootstrap sample of the $n$ training rows, which leaves out about 37% of them. So a forest can estimate its error on new rows without a separate set of tuning rows.
 
-(b) Prove that for every number $a$,
-$$
-\mathbb E\big[(Y - a)^2 \mid X = x\big] = \mathrm{Var}(Y \mid X = x) + \big(\mathbb E[Y \mid X = x] - a\big)^2 .
-$$
-Under squared error, how much worse than the best prediction is your answer for absolute error?
+(d) With more inputs than rows ($p > n$), least squares has no solution, and that is why a penalty is needed.
 
-(c) Model A was fitted by least squares and model B by minimizing absolute error, from the same inputs. On test data B has the lower mean absolute error, and a colleague concludes that B's fitting method is the better one. Give another explanation, using this $x$.
+(e) Under squared error, model A has risk $\mathbb E[\mathrm{Var}(Y \mid X)]$. So no model that uses the same inputs has a lower risk than A, however flexible it is.
 
-(d) Which prediction would you use at this $x$: (i) to plan the total driving time for 10,000 such parcels; (ii) to tell a customer a time by which the parcel arrives with probability at least 0.8?
+(f) A 90% split conformal interval was computed from held-out patients. So among new patients aged over 80, about 90% of the outcomes will fall inside their intervals.
+
+(g) The no free lunch theorem says that no method is better than any other, so comparing methods on held-out data is pointless.
+
+(h) A network with one hidden layer and enough hidden units can approximate any continuous function on a bounded region as closely as we like. So, with enough hidden units, a network's risk is at least as low as any other method's.
 
 ::: {.callout-note .answer collapse="true" title="Hint 1"}
-(a) For the second and third losses, the expected loss is a piecewise linear function of $a$, with kinks at 10, 20, 30, and 80, so its minimum is at one of those four values.
+For each statement, name the result from the course that it is about. Then compare the statement with what that result concludes, and with the conditions under which it holds.
 :::
 
 ::: {.callout-note .answer collapse="true" title="Hint 2"}
-(b) Add and subtract $\mathbb E[Y \mid X = x]$ inside the square.
-:::
-
-::: {.callout-note .answer collapse="true" title="Hint 3"}
-(c) What is each fitting method trying to estimate at this $x$?
+(c) What is the probability that one draw misses a given row? That all $n$ draws miss it?
 :::
 
 ::: {.content-hidden .answer .brief title="Reveal answer"}
-(a) Squared error: the mean, 24, expected loss 404. Absolute error: the median, 20, expected loss 12. The third loss: 30, expected loss 31, the 0.8-quantile, where $0.8 = 4/(4 + 1)$.
+(a) True for logistic regression (a concave log-likelihood: zero gradient means the maximum). False for the network: its training loss is not convex, and different starts can end at different fits.
 
-(b) With $\mu = \mathbb E[Y \mid X = x]$: $(Y - a)^2 = (Y - \mu)^2 + 2(Y - \mu)(\mu - a) + (\mu - a)^2$, and the middle term has conditional mean 0. Predicting 20 costs $(24 - 20)^2 = 16$ more: 420 against 404.
+(b) First part true, conclusion false: training error is not risk. Ridge gives up a little bias for less variance, and in the orthonormal design some $\lambda > 0$ always has lower mean squared error.
 
-(c) A estimates the conditional mean and B the conditional median. Where $Y$ is skewed they differ, and absolute error is lower for the median: here 12 against 13.6, even for the true mean. Under squared error the order reverses.
+(c) True: $(1 - 1/n)^n \approx e^{-1} = 0.37$, and each row can be predicted from the trees that did not have it (out of bag).
 
-(d) (i) The mean: $10{,}000 \times 24 = 240{,}000$ minutes; the median would plan 200,000. (ii) 30: $P(Y \le 30) = 0.9 \ge 0.8$, and $P(Y \le 20) = 0.7$.
+(d) False: there are infinitely many coefficient vectors with zero training error. The penalty chooses among them.
+
+(e) True: $R(f) = R(f^\star) + \mathbb E[(f^\star(X) - f(X))^2]$ and $R(f^\star) = \mathbb E[\mathrm{Var}(Y \mid X)]$.
+
+(f) False: the 90% is on average over patients like the held-out ones, and a group can be covered less. Computing the half-width from held-out patients over 80 would give that group its own guarantee.
+
+(g) False: no method is best on every distribution. On a given one, methods differ, and held-out data show which fits.
+
+(h) First part true, conclusion false: more units shrink the approximation error only. The estimation error grows with the class, and the fit found need not be the best in it.
 :::
 
 ::: {.callout-tip .answer .full collapse="true" title="Reveal answer"}
-(a) Squared error. By (b) the expected loss is $\mathrm{Var}(Y \mid X = x) + (24 - a)^2$, smallest at the mean, $0.4 \times 10 + 0.3 \times 20 + 0.2 \times 30 + 0.1 \times 80 = 24$, where it is the variance, $0.4 \times 14^2 + 0.3 \times 4^2 + 0.2 \times 6^2 + 0.1 \times 56^2 = 404$.
+(a) True for logistic regression, false for the network. The log-likelihood of logistic regression is concave, so a point where the gradient is zero is a maximizer, and when the inputs are not collinear and the classes are not perfectly separated there is only one. The training loss of a network is not convex in its weights: it has many points with zero gradient, and runs from different starting weights can end at different fits, with different risks.
 
-Absolute error. Moving $a$ up by a small amount raises the loss for the parcels below $a$ and lowers it for those above, so between two kinks the slope of the expected loss is $P(Y < a) - P(Y > a)$: $0.4 - 0.6 = -0.2$ between 10 and 20, and $0.7 - 0.3 = 0.4$ between 20 and 30. The minimum is at 20, the median, with expected loss $0.4 \times 10 + 0.2 \times 10 + 0.1 \times 60 = 12$.
+(b) The first sentence is true: least squares minimizes the training error over all coefficient vectors, ridge's included. The conclusion is false, because training error is not risk. Ridge shrinks the coefficients, which adds bias and removes variance. In the orthonormal design its mean squared error is $\sum_j(\lambda^2\beta_j^2 + \sigma^2)/(1 + \lambda)^2$, whose slope at $\lambda = 0$ is negative, so some $\lambda > 0$ has a lower mean squared error than least squares, whatever $\beta$ is.
 
-The third loss. Now the slope is $1 \times P(Y < a) - 4 \times P(Y > a)$: $0.7 - 1.2 = -0.5$ between 20 and 30, and $0.9 - 0.4 = 0.5$ between 30 and 80. The minimum is at 30, with expected loss $1 \times (0.4 \times 20 + 0.3 \times 10) + 4 \times 0.1 \times 50 = 31$. This is the smallest $a$ with $P(Y \le a) \ge 0.8$, the 0.8-quantile, and $0.8 = 4/(4 + 1)$ comes from the two costs, as the threshold $c^\star$ does in classification.
+(c) True. A bootstrap sample is $n$ draws with replacement. One draw misses a given row with probability $1 - 1/n$, so all $n$ miss it with probability $(1 - 1/n)^n$, which is 0.368 for $n = 1{,}000$ and tends to $e^{-1}$. Each row can therefore be predicted from the trees that did not have it, about 37% of them, and the error of these out-of-bag predictions is a held-out error. (If it is then used to choose among many settings, the chosen setting's out-of-bag error is the best of several noisy scores, and is biased low.)
 
-| $a$ | 10 | 20 | 30 | 80 |
-|---|---:|---:|---:|---:|
-| squared error | 600 | 420 | 440 | 3540 |
-| absolute error | 14 | 12 | 16 | 56 |
-| 4 after, 1 before | 56 | 36 | 31 | 56 |
+(d) False. With $p > n$ and rows in general position, infinitely many coefficient vectors fit every training row exactly. Least squares has too many solutions, not none. A penalty, or the minimum-norm rule that ridge tends to as $\lambda \to 0$, chooses one of them. Zero training error says nothing about the risk of the one chosen.
 
-(Quantile optimality was stated in the course for a continuous distribution. With a table like this one, the slope argument gives the same answer.)
+(e) True. By the optimal model theorem, $R(f) = R(f^\star) + \mathbb E[(f^\star(X) - f(X))^2] \ge R(f^\star)$ for every $f$, and $R(f^\star) = \mathbb E[(Y - \mathbb E[Y \mid X])^2] = \mathbb E[\mathrm{Var}(Y \mid X)]$. A model whose risk equals that has the predictions of $f^\star$. Only new inputs can lower it.
 
-(b) Write $\mu = \mathbb E[Y \mid X = x]$. Then
-$$
-(Y - a)^2 = (Y - \mu)^2 + 2\,(Y - \mu)(\mu - a) + (\mu - a)^2 .
-$$
-Take the expectation given $X = x$. The first term gives $\mathrm{Var}(Y \mid X = x)$. In the second, $\mu - a$ is a constant given $x$, and $\mathbb E[Y - \mu \mid X = x] = 0$, so it vanishes. The third is a constant. So the expected loss is the variance plus $(\mu - a)^2$: smallest at $a = \mu$, and any other prediction costs exactly $(\mu - a)^2$ more. Predicting the median, 20, costs $(24 - 20)^2 = 16$ more: 420 against 404. Averaged over $X$, this is the optimal model theorem, $R(f) = R(f^\star) + \mathbb E[(f^\star(X) - f(X))^2]$.
+(f) False. The guarantee is that at least 90% of new outcomes are covered on average over patients drawn like the held-out ones. Within a group the coverage can be lower: if the model's errors are larger for older patients, one half-width $C$ for everyone is too narrow for them and too wide for others. Without assumptions on the distribution, no method has a guarantee, from a finite sample, of coverage at every single value $x$ of continuous inputs, other than intervals too wide to be useful. A guarantee for a group is possible: compute $C$ from held-out patients aged over 80 only, if there are enough of them.
 
-(c) The two models estimate different things. Least squares estimates the conditional mean, 24 at this $x$; minimizing absolute error estimates the conditional median, 20. When $Y$ given $x$ is skewed, as delivery times are, the two differ, and absolute error is lower for the median: at this $x$ even the true conditional mean has expected absolute error 13.6, against 12 for the true median. So B can win on absolute error without a better fitting method, and under squared error the order at this $x$ would be the other way (404 against 420). The loss used for scoring decides which target a prediction is compared with; compare fitting methods that were trained for that loss.
+(g) False. The theorem says that no method has the lowest error on every distribution, so a method does well only where its assumptions fit. On the distribution we have, methods do differ, and held-out data from it are how we find out which one fits.
 
-(d) (i) The mean, 24. The expected total is the sum of the expected times, $10{,}000 \times 24 = 240{,}000$ minutes (4,000 hours), and the mean is the only one of the three predictions that adds up this way. The median would plan 200,000 minutes, a sixth too few. (ii) 30. $P(Y \le 30) = 0.9 \ge 0.8$, while $P(Y \le 20) = 0.7$: it is the 0.8-quantile, the answer for the third loss.
+(h) The first sentence is true (it says that a good network exists). The conclusion is false. A fitted model's excess risk has two parts, $R(\hat f) - R(f^\star) = [R(\hat f) - R(f_{\mathcal F})] + [R(f_{\mathcal F}) - R(f^\star)]$: estimation and approximation. More hidden units shrink the second part. With the number of rows fixed, the first part grows as the class grows, and gradient descent need not find the best weights, since a network's training loss is not convex.
 
-Common errors: predicting the most likely value, 10; reversing the 4 and the 1 in (a), which gives the 0.2-quantile, 10; in (c), saying that A overfits; in (d)(i), using the median because it is "typical".
+Common errors: (b) treating a lower training error as a lower risk; (c) 63%, the share of rows that a tree does include; (d) "no solution" for "too many solutions"; (f) reading a guarantee on average as a guarantee for each group; (g) "all methods are equally good"; (h) taking "can approximate" to mean "will be fitted".
 :::
 
-**Problem 3 (weighted averages of outcomes).** <!-- About 8 min. --> The training data are $y_i = f^\star(x_i) + \varepsilon_i$, $i = 1, \ldots, n$, with the inputs fixed and the $\varepsilon_i$ independent, each with mean 0 and variance $\sigma^2$. A new outcome at $x_0$ is $Y_0 = f^\star(x_0) + \varepsilon_0$, where $\varepsilon_0$ has mean 0 and variance $\sigma^2$ and is independent of the training data. A method predicts $\hat f(x_0) = \sum_i w_i y_i$, with weights that sum to 1 and depend only on the inputs.
+**Problem 3 (weighted averages of outcomes).** <!-- About 10 min. --> The training data are $y_i = f^\star(x_i) + \varepsilon_i$, $i = 1, \ldots, n$, with the inputs fixed and the $\varepsilon_i$ independent, each with mean 0 and variance $\sigma^2$. A new outcome at $x_0$ is $Y_0 = f^\star(x_0) + \varepsilon_0$, where $\varepsilon_0$ has mean 0 and variance $\sigma^2$ and is independent of the training data. A method predicts $\hat f(x_0) = \sum_i w_i y_i$, with weights that sum to 1 and depend only on the inputs.
 
 (a) Prove that
 $$
@@ -431,201 +429,62 @@ Each total is $\sigma^2 + \text{bias}^2 + \sigma^2\sum_i w_i^2$. With $\sigma^2 
 Common errors: leaving out the first $\sigma^2$, the new outcome's own noise; $\sum_i w_i$ in place of $\sum_i w_i^2$ in the variance; in (d), saying the formula fails because the weights are unequal, or because a tree is not linear in $x$.
 :::
 
-**Problem 4 (calibrated scores and decisions).** <!-- About 8 min. --> A clinic screens 1,000 people, of whom 200 have a condition. Sending a person without the condition for a follow-up test (a false positive) costs 1. Missing a person who has it (a false negative) costs 3. Correct decisions cost nothing. Two scores are available.
+**Problem 4 (short answers).** <!-- About 10 min. --> Answer each part in a sentence or two.
 
-- Score A is 0.2 for everyone.
-- Score B is 0.7 for 200 people, of whom 140 have the condition, and 0.075 for the other 800, of whom 60 have it.
+(a) A firm estimates the effect of a training course on productivity by regressing productivity on hours of training and on experience before the course. An analyst proposes adding the score on a skills test taken after the course, because it makes the regression predict productivity better. Should the firm add it?
 
-(a) Is each score calibrated?
+(b) A courier wants one prediction per parcel to plan the total driving time for 10,000 parcels, and another to tell each customer a time by which the parcel arrives with probability 0.9. Should the two predictions be the same number?
 
-(b) Derive, from the costs, the probability above which a person should be sent for follow-up. Apply that threshold to each score and find the total cost for the 1,000 people. Compare with sending everyone, and with sending no one.
+(c) A score is calibrated, and people are sent for a follow-up test when it is above $c^\star = c_{FP}/(c_{FP} + c_{FN})$. Is this the best possible rule based on the inputs?
 
-(c) Score C puts the people in the same order as B: it is 0.24 where B is 0.7, and 0.02 where B is 0.075. What happens if the threshold of (b) is applied to C? What would you do to C before using it?
+(d) With twice as many training rows, should the best number of neighbors $k$ for $k$-nearest neighbors go up, go down, or stay the same?
 
-(d) The clinic's records can split the 800 people with B = 0.075 into 100 people of whom 40 have the condition and 700 of whom 20 have it. Is B still calibrated? Find a rule that costs less than B's rule in (b). What does this say about cutting a calibrated score at the threshold of (b)?
+(e) In an observational study, a few treated units have estimated propensity scores near 0.001. What does this do to the inverse propensity weighting estimate of $\mathbb E[Y \mid do(T = 1)]$, and what does it say about the data?
+
+(f) Boosted trees of depth 1 (each tree a single split). Can the fitted model capture an effect of $x_1$ that exists only when $x_2 > 0$?
+
+(g) A network with one hidden layer is fitted twice: once with its first-layer weights drawn at random and frozen, and once with all its weights trained. When would you expect the trained network to do much better on new data?
 
 ::: {.callout-note .answer collapse="true" title="Hint 1"}
-(b) For a person whose probability of having the condition is $p$, what is the expected cost of each of the two decisions?
+For each part, name the idea or result from the course that applies, then say what it implies here.
 :::
 
 ::: {.callout-note .answer collapse="true" title="Hint 2"}
-(c), (d) Calibration is a statement about all the people who share a value of the score. What does it leave open?
+(d) What happens to the distance from a point to its $k$-th nearest training input as the number of rows grows?
 :::
 
 ::: {.content-hidden .answer .brief title="Reveal answer"}
-(a) Both: 200 of 1,000 is 0.2; 140 of 200 is 0.7; 60 of 800 is 0.075.
+(a) No: the test score is a consequence of the training, so holding it fixed removes the part of the effect that passes through skills. Better prediction does not make a coefficient an effect.
 
-(b) Sending costs $1 - p$ on average and not sending $3p$: send when $p > 1/4$. A sends no one: $200 \times 3 = 600$. B sends its 200: $60 \times 1 + 60 \times 3 = 240$. Everyone: 800. No one: 600.
+(b) No: the conditional mean for the total (expected times add up), the conditional 0.9-quantile for the promise.
 
-(c) Both of C's values are below 1/4, so no one is sent: 600, though C ranks as B does. Recalibrate C first (0.24 becomes 0.7), or move the cut to between 0.02 and 0.24.
+(c) Only among rules that use this score. The best rule from the inputs cuts $P(Y = 1 \mid X = x)$ at $c^\star$; giving everyone the overall rate is calibrated and ignores $x$.
 
-(d) Still calibrated: 60 of the 800. The 100 have probability $0.4 > 1/4$; sending them too costs $120 + 20 \times 3 = 180$. Cutting a calibrated score at $c^\star$ is the best rule that uses only that score; the best rule of all cuts $P(Y = 1 \mid X = x)$.
+(d) Up: the neighbors are closer, so averaging more of them lowers the variance without much more bias; the best $k$ grows like $n^{2/(p+2)}$.
+
+(e) Weights near 1,000: a few outcomes dominate and the variance is large. Treated units are rare at those inputs, so overlap nearly fails there.
+
+(f) No: each tree uses one input, so the sum is additive. An interaction needs depth 2 or more.
+
+(g) When $f^\star$ has structure the trained units can find, such as dependence on a few directions of the inputs. Without such structure, random features (a kernel method) can do as well.
 :::
 
 ::: {.callout-tip .answer .full collapse="true" title="Reveal answer"}
-(a) A score is calibrated when, among the people with each value $s$, the share with the condition is $s$. Score A: 200 of the 1,000 people with score 0.2 have the condition, a share of 0.2. Score B: $140/200 = 0.7$ and $60/800 = 0.075$. Both are calibrated.
+(a) No, not for the effect of the course. The test score is taken after the course, so it is a consequence of the training, on the path from training through skills to productivity. Comparing employees with the same test score removes the part of the effect that passes through skills, and the coefficient on training is then the effect with skills held fixed, a different question. By the adjustment theorem, the regression adjusts for common causes of the treatment and the outcome (here, experience before the course) and for no consequence of the treatment. A better prediction of productivity says nothing about whether a coefficient is an effect.
 
-(b) For a person whose probability of having the condition is $p$, sending them costs $1 \times (1 - p)$ on average (they may not have it), and not sending them costs $3p$. Sending is cheaper when $1 - p < 3p$, that is, when $p > 1/4$: the optimal threshold $c^\star = c_{FP}/(c_{FP} + c_{FN}) = 1/(1 + 3)$.
+(b) No. Under squared error the best prediction is the conditional mean, and the expected total time of 10,000 parcels is the sum of their conditional means. For a time met with probability 0.9, the prediction is the conditional 0.9-quantile, the minimizer of the pinball loss with $\tau = 0.9$. Delivery times are skewed to the right, so the 0.9-quantile is well above the mean, and using it for the plan would overstate the total.
 
-Score A: $0.2 < 0.25$, so no one is sent, the 200 people with the condition are missed, and the cost is $200 \times 3 = 600$. Score B: the 200 people with score 0.7 are sent. Of them 60 do not have the condition, cost 60; among the 800 not sent, 60 have it, cost $60 \times 3 = 180$; total 240. Sending everyone costs $800 \times 1 = 800$, and sending no one 600.
+(c) It is the best rule among the rules that use only this score: given a score $s$, a person's probability of the condition is $s$, and the optimal threshold theorem says to act when $s > c^\star$. The best rule based on the inputs cuts $p(x) = P(Y = 1 \mid X = x)$ at $c^\star$, and a calibrated score can be far from $p(x)$. A score that gives everyone the overall rate is calibrated and ignores $x$ altogether; a score that separates people with the condition from people without it can do much better at the same threshold.
 
-Both scores are calibrated, and $1/4$ is the right cut for each of them. B's rule costs less than half of A's because B separates people with the condition from people without it, and A does not. Calibration is about what each value of a score means; how well the score separates people is a different property.
+(d) Up. With twice as many rows, the $k$ nearest training inputs to a point are closer to it, so a larger $k$ averages away more noise (the variance term is $\sigma^2/k$) while the neighbors stay close enough to keep the bias small. Balancing the two terms of the $k$-nearest-neighbor bound gives a best $k$ of order $n^{2/(p+2)}$, which grows with $n$, though more slowly than $n$.
 
-(c) Both of C's values, 0.24 and 0.02, are below $1/4$, so no one is sent and the cost is 600, the same as with score A, although C puts the people in the same order as B and so has the same ROC curve and AUC. The threshold from the costs is a threshold on a probability, and C's values are not probabilities: of the people with C = 0.24, 70% have the condition. Recalibrate C on held-out data, replacing each value by the share with the condition among the people who have it (0.24 becomes 0.7, 0.02 becomes 0.075), and then cut at $1/4$. Moving the cut on C itself to any value between 0.02 and 0.24 gives the same decisions.
+(e) Each such treated unit gets the weight $1/\hat\pi \approx 1{,}000$, so the estimate depends heavily on a few outcomes, its variance is large, and a small error in the estimated propensity changes it a lot. The scores say that at those inputs almost no one is treated, so the data hold little information about treated outcomes there: the overlap condition, $0 < \pi(Z) < 1$, nearly fails. Possible responses: report the effect for a population restricted to inputs where both treatments occur, or trim the scores and say so.
 
-(d) B is still calibrated. Calibration is a statement about the 800 people with B = 0.075 taken together, and $40 + 20 = 60$ of them have the condition. Within that group the probabilities differ: $40/100 = 0.4$ for the 100, above $1/4$, and $20/700 = 0.029$ for the 700. A rule that sends the 200 people with B = 0.7 and also those 100 has $60 + 60 = 120$ false positives and 20 misses, cost $120 + 20 \times 3 = 180$, less than 240.
+(f) No. A tree of depth 1 splits on one input, so each tree is a function of a single input, and a sum of them is an additive model, $f_1(x_1) + f_2(x_2) + \cdots$. An effect of $x_1$ that depends on $x_2$ is an interaction, which needs a tree with a split on $x_2$ followed by a split on $x_1$: depth 2 or more.
 
-So cutting a calibrated score at $c^\star$ is the best rule among the rules that use only that score. The best rule of all cuts $p(x) = P(Y = 1 \mid X = x)$ at $c^\star$, and a calibrated score can be far from $p(x)$: score A is calibrated and ignores $x$ altogether.
+(g) When $f^\star$ has structure that trained hidden units can find, for example when it depends on many inputs only through a few directions $v^T x$: training turns the units toward those directions, while random units almost never point that way. When there is no such structure, the frozen network is ridge regression on random features, a kernel method, and it can do as well as or better than the trained one. Neither is better on every truth (no free lunch).
 
-Common errors: calling A uncalibrated because it is useless; a threshold of 3/4 (the costs the wrong way round) or 1/3 (the ratio of the costs); in (c), saying that C ranks worse than B; in (d), concluding that B must be miscalibrated.
-:::
-
-**Problem 5 (training hours and productivity).** <!-- About 9 min. --> A firm wants to know what an extra hour of training does to an employee's productivity. For each employee it records experience $Z$ (before the training), hours of training $T$, the score $S$ on a skills test taken after the training, productivity $Y$ in the following year, and the pay rise $W$ decided at the end of that year. Suppose the data come from this structural model, in which the noises are independent and normal, with mean 0 and variance 1, except $\varepsilon_W$, which has variance 3:
-$$
-\begin{gathered}
-Z = \varepsilon_Z, \qquad T = -Z + \varepsilon_T, \qquad S = T + \varepsilon_S, \\
-Y = T + S + 3Z + \varepsilon_Y, \qquad W = Y + \varepsilon_W .
-\end{gathered}
-$$
-
-```{r}
-#| label: dag-training
-#| echo: false
-#| fig-width: 6
-#| fig-height: 2.8
-dag_training <- dagify(T ~ Z, S ~ T, Y ~ T + S + Z, W ~ Y,
-  coords = list(x = c(Z = 1, T = 0, S = 1, Y = 2, W = 3), y = c(Z = 0.9, T = 0, S = -0.9, Y = 0, W = 0)))
-ggdag(dag_training, node_size = 14, text_size = 5) + theme_dag() +
-  scale_x_continuous(expand = expansion(mult = 0.15)) + scale_y_continuous(expand = expansion(mult = 0.25))
-```
-
-In a very large sample, four least-squares regressions of $Y$ give:
-
-| inputs | coefficient on $T$ | mean squared error |
-|---|---:|---:|
-| $T$ | 0.5 | 6.5 |
-| $T$, $Z$ | 2 | 2 |
-| $T$, $Z$, $S$ | 1 | 1 |
-| $T$, $Z$, $S$, $W$ | 0.75 | 0.75 |
-
-(a) From the equations: by how much does $\mathbb E[Y \mid do(T = t)]$ rise when $t$ rises by one hour?
-
-(b) Which regression's coefficient on $T$ is that effect, and which result from the course justifies reading it that way? For each of the other three, say what in the graph makes its coefficient differ.
-
-(c) Derive the 0.5 in the first row from the equations.
-
-(d) An analyst proposes to choose the inputs by held-out prediction error and then read the coefficient on $T$. What does the table say about that?
-
-(e) The firm switches to residual on residual with flexible learners fitted on other rows. Which of the variables belong in the learners' inputs $X$? If experience had not been recorded, would better learners or more rows recover the effect?
-
-::: {.callout-note .answer collapse="true" title="Hint 1"}
-(a) Replace the equation for $T$ by $T = t$, and substitute $S$ into the equation for $Y$.
-:::
-
-::: {.callout-note .answer collapse="true" title="Hint 2"}
-(b) For each input other than $T$: is it a cause of $T$, or a consequence of $T$?
-:::
-
-::: {.callout-note .answer collapse="true" title="Hint 3"}
-(c) After the substitution of hint 1, the slope of $Y$ on $T$ alone is $\mathrm{Cov}(Y, T)/\mathrm{Var}(T)$.
-:::
-
-::: {.content-hidden .answer .brief title="Reveal answer"}
-(a) By 2: under $do(T = t)$, $Y = t + (t + \varepsilon_S) + 3Z + \varepsilon_Y$, so $\mathbb E[Y \mid do(T = t)] = 2t$.
-
-(b) The second, on $T$ and $Z$, by the adjustment theorem: $Z$ is the only common cause of $T$ and $Y$ and is not a consequence of $T$. $T$ alone leaves the path $T \leftarrow Z \to Y$ open. Adding $S$ holds fixed a variable on the path $T \to S \to Y$, leaving the direct part, 1. Adding $W$ conditions on a consequence of $Y$.
-
-(c) $Y = 2T + 3Z + \varepsilon_S + \varepsilon_Y$, so the slope is $2 + 3\,\mathrm{Cov}(Z, T)/\mathrm{Var}(T) = 2 + 3 \times (-1)/2 = 0.5$.
-
-(d) Prediction error falls with every input added: 6.5, 2, 1, 0.75. The best predictor's coefficient is 0.75; the regression whose coefficient is the effect predicts second worst. Prediction error cannot choose the inputs.
-
-(e) $Z$ only. Without $Z$: no. The bias comes from what was not measured, and no learner, score, or sample size removes it.
-:::
-
-::: {.callout-tip .answer .full collapse="true" title="Reveal answer"}
-(a) Under $do(T = t)$ the equation for $T$ is replaced by $T = t$ and the others stay. Then $S = t + \varepsilon_S$ and $Y = t + (t + \varepsilon_S) + 3Z + \varepsilon_Y$, so $\mathbb E[Y \mid do(T = t)] = 2t$: an extra hour raises mean productivity by 2, of which 1 is direct and 1 passes through the skills that the test measures.
-
-(b) The regression on $T$ and $Z$, by the adjustment theorem. It needs the adjusted variables to hold every common cause of $T$ and $Y$ and no consequence of $T$, and every value of $T$ to be possible at every value of them. $Z$ is the only common cause, it comes before the training, and $T = -Z + \varepsilon_T$ can take any value at any $Z$. Here $\mathbb E[Y \mid T = t, Z = z] = 2t + 3z$, which is linear, so least squares finds it and the coefficient is 2.
-
-- $T$ alone: the common cause is left out, and the path $T \leftarrow Z \to Y$ is open. Employees with less experience get more training and are less productive for that reason, so training looks a quarter as useful as it is.
-- $T$, $Z$, $S$: the test score is a consequence of $T$, on the path $T \to S \to Y$. Comparing employees with the same score removes the part of the effect that passes through skills, and the coefficient is the direct part, 1. That number answers another question (what training does when the test score is held fixed), not the firm's.
-- $T$, $Z$, $S$, $W$: the pay rise is a consequence of $Y$, and so of $T$. It is a noisy copy of the outcome, so the regression uses it to predict $Y$ (its coefficient is 0.25), and each of the other coefficients is three quarters of what it was: 0.75 on $T$.
-
-(c) Substituting $S$: $Y = 2T + 3Z + \varepsilon_S + \varepsilon_Y$. The slope of $Y$ on $T$ alone is
-$$
-\frac{\mathrm{Cov}(Y, T)}{\mathrm{Var}(T)} = 2 + 3\,\frac{\mathrm{Cov}(Z, T)}{\mathrm{Var}(T)} = 2 + 3 \times \frac{-1}{2} = 0.5,
-$$
-with $\mathrm{Var}(T) = \mathrm{Var}(Z) + \mathrm{Var}(\varepsilon_T) = 2$ and $\mathrm{Cov}(Z, T) = -\mathrm{Var}(Z) = -1$. This is the omitted-variable formula: the effect, plus the coefficient of the omitted variable times its slope on $T$.
-
-(d) Every added input lowers the prediction error: 6.5, 2, 1, 0.75. The best predictor uses all four inputs, and its coefficient on $T$ is 0.75. The regression whose coefficient is the effect has the second-largest error. An input helps prediction whenever it holds information about $Y$, and consequences of $T$ and of $Y$ hold a lot. Whether a coefficient is an effect depends on where the inputs are in the graph, which prediction error does not measure.
-
-(e) $X = Z$ only: every common cause of $T$ and $Y$, and no consequence of $T$. Not $S$ and not $W$, however much they improve the learner's prediction of $Y$. If $Z$ had not been recorded, no. The learners would predict $Y$ and $T$ as well as the recorded inputs allow, the residuals would look no different, and with more rows the estimate would settle more precisely on a number that is not 2 (with no inputs at all, on 0.5). The bias comes from what was not measured. No learner, prediction score, or sample size removes it, and nothing in the data shows it.
-
-Common errors: answering 1 in (a), from the coefficient on $T$ in the equation for $Y$, without the path through $S$; calling the third regression wrong, when it answers a different question; choosing the fourth because it predicts best; adding $S$ to $X$ "to be safe".
-:::
-
-**Problem 6 (true or false).** <!-- About 9 min. --> Say whether each statement is true or false, and give the reason in a sentence or two. A statement with two parts may be right in one and wrong in the other.
-
-(a) Gradient descent is started from two different sets of weights and run, with a small enough step size, until the gradient is zero. Both runs end at the same fitted model. This holds for logistic regression (when the classes are not perfectly separated), and it holds for a network with one hidden layer.
-
-(b) On the same training data, ridge regression with $\lambda > 0$ has a training error at least as large as that of least squares. So its risk is at least as large too.
-
-(c) Each tree of a random forest is fitted to a bootstrap sample of the $n$ training rows, which leaves out about 37% of them. So a forest can estimate its error on new rows without a separate set of tuning rows.
-
-(d) With more inputs than rows ($p > n$), least squares has no solution, and that is why a penalty is needed.
-
-(e) Under squared error, model A has risk $\mathbb E[\mathrm{Var}(Y \mid X)]$. So no model that uses the same inputs has a lower risk than A, however flexible it is.
-
-(f) A 90% split conformal interval was computed from held-out patients. So among new patients aged over 80, about 90% of the outcomes will fall inside their intervals.
-
-(g) The no free lunch theorem says that no method is better than any other, so comparing methods on held-out data is pointless.
-
-(h) A network with one hidden layer and enough hidden units can approximate any continuous function on a bounded region as closely as we like. So, with enough hidden units, a network's risk is at least as low as any other method's.
-
-::: {.callout-note .answer collapse="true" title="Hint 1"}
-For each statement, name the result from the course that it is about. Then compare the statement with what that result concludes, and with the conditions under which it holds.
-:::
-
-::: {.callout-note .answer collapse="true" title="Hint 2"}
-(c) What is the probability that one draw misses a given row? That all $n$ draws miss it?
-:::
-
-::: {.content-hidden .answer .brief title="Reveal answer"}
-(a) True for logistic regression (a concave log-likelihood: zero gradient means the maximum). False for the network: its training loss is not convex, and different starts can end at different fits.
-
-(b) First part true, conclusion false: training error is not risk. Ridge gives up a little bias for less variance, and in the orthonormal design some $\lambda > 0$ always has lower mean squared error.
-
-(c) True: $(1 - 1/n)^n \approx e^{-1} = 0.37$, and each row can be predicted from the trees that did not have it (out of bag).
-
-(d) False: there are infinitely many coefficient vectors with zero training error. The penalty chooses among them.
-
-(e) True: $R(f) = R(f^\star) + \mathbb E[(f^\star(X) - f(X))^2]$ and $R(f^\star) = \mathbb E[\mathrm{Var}(Y \mid X)]$.
-
-(f) False: the 90% is on average over patients like the held-out ones, and a group can be covered less. Computing the half-width from held-out patients over 80 would give that group its own guarantee.
-
-(g) False: no method is best on every distribution. On a given one, methods differ, and held-out data show which fits.
-
-(h) First part true, conclusion false: more units shrink the approximation error only. The estimation error grows with the class, and the fit found need not be the best in it.
-:::
-
-::: {.callout-tip .answer .full collapse="true" title="Reveal answer"}
-(a) True for logistic regression, false for the network. The log-likelihood of logistic regression is concave, so a point where the gradient is zero is a maximizer, and when the inputs are not collinear and the classes are not perfectly separated there is only one. The training loss of a network is not convex in its weights: it has many points with zero gradient, and runs from different starting weights can end at different fits, with different risks.
-
-(b) The first sentence is true: least squares minimizes the training error over all coefficient vectors, ridge's included. The conclusion is false, because training error is not risk. Ridge shrinks the coefficients, which adds bias and removes variance. In the orthonormal design its mean squared error is $\sum_j(\lambda^2\beta_j^2 + \sigma^2)/(1 + \lambda)^2$, whose slope at $\lambda = 0$ is negative, so some $\lambda > 0$ has a lower mean squared error than least squares, whatever $\beta$ is.
-
-(c) True. A bootstrap sample is $n$ draws with replacement. One draw misses a given row with probability $1 - 1/n$, so all $n$ miss it with probability $(1 - 1/n)^n$, which is 0.368 for $n = 1{,}000$ and tends to $e^{-1}$. Each row can therefore be predicted from the trees that did not have it, about 37% of them, and the error of these out-of-bag predictions is a held-out error. (If it is then used to choose among many settings, the chosen setting's out-of-bag error is the best of several noisy scores, and is biased low.)
-
-(d) False. With $p > n$ and rows in general position, infinitely many coefficient vectors fit every training row exactly. Least squares has too many solutions, not none. A penalty, or the minimum-norm rule that ridge tends to as $\lambda \to 0$, chooses one of them. Zero training error says nothing about the risk of the one chosen.
-
-(e) True. By the optimal model theorem, $R(f) = R(f^\star) + \mathbb E[(f^\star(X) - f(X))^2] \ge R(f^\star)$ for every $f$, and $R(f^\star) = \mathbb E[(Y - \mathbb E[Y \mid X])^2] = \mathbb E[\mathrm{Var}(Y \mid X)]$. A model whose risk equals that has the predictions of $f^\star$. Only new inputs can lower it.
-
-(f) False. The guarantee is that at least 90% of new outcomes are covered on average over patients drawn like the held-out ones. Within a group the coverage can be lower: if the model's errors are larger for older patients, one half-width $C$ for everyone is too narrow for them and too wide for others. Without assumptions on the distribution, no method has a guarantee, from a finite sample, of coverage at every single value $x$ of continuous inputs, other than intervals too wide to be useful. A guarantee for a group is possible: compute $C$ from held-out patients aged over 80 only, if there are enough of them.
-
-(g) False. The theorem says that no method has the lowest error on every distribution, so a method does well only where its assumptions fit. On the distribution we have, methods do differ, and held-out data from it are how we find out which one fits.
-
-(h) The first sentence is true (it says that a good network exists). The conclusion is false. A fitted model's excess risk has two parts, $R(\hat f) - R(f^\star) = [R(\hat f) - R(f_{\mathcal F})] + [R(f_{\mathcal F}) - R(f^\star)]$: estimation and approximation. More hidden units shrink the second part. With the number of rows fixed, the first part grows as the class grows, and gradient descent need not find the best weights, since a network's training loss is not convex.
-
-Common errors: (b) treating a lower training error as a lower risk; (c) 63%, the share of rows that a tree does include; (d) "no solution" for "too many solutions"; (f) reading a guarantee on average as a guarantee for each group; (g) "all methods are equally good"; (h) taking "can approximate" to mean "will be fitted".
+Common errors: (a) adding any variable that improves prediction; (b) the median, or the mean, for both; (c) "calibrated, so optimal"; (d) "the same $k$, since the problem has not changed"; (e) saying only that the estimate is biased; (f) "boosting can approximate anything"; (g) "training always helps".
 :::
 
 ## Coding

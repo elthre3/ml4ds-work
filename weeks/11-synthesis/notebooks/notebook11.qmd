@@ -21,7 +21,6 @@ This is the student version of the notebook. The code you write goes where a lin
 library(tidyverse)      # should've already install.packages("tidyverse")
 library(gapminder)      # might need to install.packages("gapminder")
 library(randomForest)   # might need to install.packages("randomForest")
-library(ggdag)          # might need to install.packages("ggdag")
 theme_set(theme_minimal())
 rmse <- function(r) sqrt(mean(r^2))
 f2 <- function(v) sprintf("%.2f", v)
@@ -106,7 +105,7 @@ and $\hat\theta$ sets the sum of these over the rows to zero.
 
 ## Problems
 
-<!-- In the room, about 50 minutes. Minutes for each problem are in its own comment. Hints are revealed in order after a few minutes, the answer last. Each answer is written to stand alone. -->
+<!-- In the room, about 40 minutes. Minutes for each problem are in its own comment. Hints are revealed in order after a few minutes, the answer last. Each answer is written to stand alone. -->
 
 **Problem 1 (fitted on the same rows).** <!-- About 9 min. --> Take the partially linear model with its two assumptions,
 $$
@@ -114,7 +113,7 @@ Y = \theta T + g(X) + \varepsilon_Y, \quad \mathbb E[\varepsilon_Y \mid T, X] = 
 $$
 with rows drawn independently. Write $\ell(X) = \mathbb E[Y \mid X]$, $u = Y - \ell(X) = \theta\varepsilon_T + \varepsilon_Y$, and $\sigma^2 = \mathbb E[\varepsilon_T^2]$. Suppose $m$ is known, so the treatment's residual is $\varepsilon_T$ itself. The outcome's learner, fitted to all the rows, predicts row $i$ by the average of $Y$ over the $k$ rows nearest to row $i$ in $X$, row $i$ itself included. Assume there are enough rows that these $k$ neighbors have essentially the same $\ell(X)$ as row $i$.
 
-(a) Take $k = 1$. What is every residual $Y_i - \hat\ell(X_i)$, and what is $\hat\theta$, the slope through the origin of the outcome's residual on the treatment's? What if the treatment's learner were also the 1-nearest neighbor fitted to all the rows?
+(a) Take $k = 2$: row $i$'s neighbors are row $i$ itself and one other row, $i'$. Write $Y_i - \hat\ell(X_i)$ in terms of $u_i$ and $u_{i'}$. What does $\hat\theta$, the slope through the origin of the outcome's residual on the treatment's, tend to as the number of rows grows?
 
 (b) For a general $k$, write $Y_i - \hat\ell(X_i)$ in terms of $u_i$ and the $u_{i'}$ of row $i$'s other neighbors. What does $\hat\theta$ tend to as the number of rows grows?
 
@@ -124,93 +123,9 @@ with rows drawn independently. Write $\ell(X) = \mathbb E[Y \mid X]$, $u = Y - \
 
 ### Problems across the course
 
-Problems 2 to 6 use ideas from the whole course. Most parts ask which idea applies, and why; a few ask for a short proof or a short calculation. A good answer names the idea and gives the reason in a sentence or two.
+Problems 2 to 4 use ideas from the whole course. Problems 2 and 4 are short questions, each answered in a sentence or two: name the idea that applies, and give the reason. Problem 3 asks for a short proof and a short calculation.
 
-**Problem 2 (predictions under different losses).** <!-- About 8 min. --> A courier firm predicts how many minutes a parcel takes from the depot to the door. For parcels with one particular input $x$ (the same route, hour, and van), the delivery time $Y$ has this distribution:
-
-| minutes | 10 | 20 | 30 | 80 |
-|---|---:|---:|---:|---:|
-| probability | 0.4 | 0.3 | 0.2 | 0.1 |
-
-The firm gives one number $a$ as its prediction at this $x$.
-
-(a) Find the best $a$, and its expected loss, under each of three losses: squared error, $(Y - a)^2$; absolute error, $|Y - a|$; and a loss of 4 for each minute that the parcel arrives after $a$ and 1 for each minute that it arrives before $a$. Which feature of the distribution is each answer?
-
-(b) Prove that for every number $a$,
-$$
-\mathbb E\big[(Y - a)^2 \mid X = x\big] = \mathrm{Var}(Y \mid X = x) + \big(\mathbb E[Y \mid X = x] - a\big)^2 .
-$$
-Under squared error, how much worse than the best prediction is your answer for absolute error?
-
-(c) Model A was fitted by least squares and model B by minimizing absolute error, from the same inputs. On test data B has the lower mean absolute error, and a colleague concludes that B's fitting method is the better one. Give another explanation, using this $x$.
-
-(d) Which prediction would you use at this $x$: (i) to plan the total driving time for 10,000 such parcels; (ii) to tell a customer a time by which the parcel arrives with probability at least 0.8?
-
-**Problem 3 (weighted averages of outcomes).** <!-- About 8 min. --> The training data are $y_i = f^\star(x_i) + \varepsilon_i$, $i = 1, \ldots, n$, with the inputs fixed and the $\varepsilon_i$ independent, each with mean 0 and variance $\sigma^2$. A new outcome at $x_0$ is $Y_0 = f^\star(x_0) + \varepsilon_0$, where $\varepsilon_0$ has mean 0 and variance $\sigma^2$ and is independent of the training data. A method predicts $\hat f(x_0) = \sum_i w_i y_i$, with weights that sum to 1 and depend only on the inputs.
-
-(a) Prove that
-$$
-\mathbb E\big[(Y_0 - \hat f(x_0))^2\big] = \sigma^2 + \Big(f^\star(x_0) - \sum_i w_i f^\star(x_i)\Big)^2 + \sigma^2\sum_i w_i^2 .
-$$
-
-(b) What are the weights of $k$-nearest neighbors, and what does (a) become?
-
-(c) One input, $x_0 = 0$, $\sigma^2 = 1$, and near $x_0$ the truth is $f^\star(x) = 2x$. The three training inputs nearest to $x_0$ are 0.1, 0.2, and 0.6. Compute the three terms of (a) for: the nearest neighbor alone; the average of the three; and the weights 0.6, 0.3, and 0.1, the nearest first. Which has the smallest expected squared error? Which would have the smallest if $\sigma^2$ were 0.04?
-
-(d) A regression tree predicts at $x_0$ by the average of the training outcomes in the leaf that holds $x_0$, which is also of the form $\sum_i w_i y_i$. Why does your proof in (a) not apply to it?
-
-**Problem 4 (calibrated scores and decisions).** <!-- About 8 min. --> A clinic screens 1,000 people, of whom 200 have a condition. Sending a person without the condition for a follow-up test (a false positive) costs 1. Missing a person who has it (a false negative) costs 3. Correct decisions cost nothing. Two scores are available.
-
-- Score A is 0.2 for everyone.
-- Score B is 0.7 for 200 people, of whom 140 have the condition, and 0.075 for the other 800, of whom 60 have it.
-
-(a) Is each score calibrated?
-
-(b) Derive, from the costs, the probability above which a person should be sent for follow-up. Apply that threshold to each score and find the total cost for the 1,000 people. Compare with sending everyone, and with sending no one.
-
-(c) Score C puts the people in the same order as B: it is 0.24 where B is 0.7, and 0.02 where B is 0.075. What happens if the threshold of (b) is applied to C? What would you do to C before using it?
-
-(d) The clinic's records can split the 800 people with B = 0.075 into 100 people of whom 40 have the condition and 700 of whom 20 have it. Is B still calibrated? Find a rule that costs less than B's rule in (b). What does this say about cutting a calibrated score at the threshold of (b)?
-
-**Problem 5 (training hours and productivity).** <!-- About 9 min. --> A firm wants to know what an extra hour of training does to an employee's productivity. For each employee it records experience $Z$ (before the training), hours of training $T$, the score $S$ on a skills test taken after the training, productivity $Y$ in the following year, and the pay rise $W$ decided at the end of that year. Suppose the data come from this structural model, in which the noises are independent and normal, with mean 0 and variance 1, except $\varepsilon_W$, which has variance 3:
-$$
-\begin{gathered}
-Z = \varepsilon_Z, \qquad T = -Z + \varepsilon_T, \qquad S = T + \varepsilon_S, \\
-Y = T + S + 3Z + \varepsilon_Y, \qquad W = Y + \varepsilon_W .
-\end{gathered}
-$$
-
-```{r}
-#| label: dag-training
-#| echo: false
-#| fig-width: 6
-#| fig-height: 2.8
-dag_training <- dagify(T ~ Z, S ~ T, Y ~ T + S + Z, W ~ Y,
-  coords = list(x = c(Z = 1, T = 0, S = 1, Y = 2, W = 3), y = c(Z = 0.9, T = 0, S = -0.9, Y = 0, W = 0)))
-ggdag(dag_training, node_size = 14, text_size = 5) + theme_dag() +
-  scale_x_continuous(expand = expansion(mult = 0.15)) + scale_y_continuous(expand = expansion(mult = 0.25))
-```
-
-In a very large sample, four least-squares regressions of $Y$ give:
-
-| inputs | coefficient on $T$ | mean squared error |
-|---|---:|---:|
-| $T$ | 0.5 | 6.5 |
-| $T$, $Z$ | 2 | 2 |
-| $T$, $Z$, $S$ | 1 | 1 |
-| $T$, $Z$, $S$, $W$ | 0.75 | 0.75 |
-
-(a) From the equations: by how much does $\mathbb E[Y \mid do(T = t)]$ rise when $t$ rises by one hour?
-
-(b) Which regression's coefficient on $T$ is that effect, and which result from the course justifies reading it that way? For each of the other three, say what in the graph makes its coefficient differ.
-
-(c) Derive the 0.5 in the first row from the equations.
-
-(d) An analyst proposes to choose the inputs by held-out prediction error and then read the coefficient on $T$. What does the table say about that?
-
-(e) The firm switches to residual on residual with flexible learners fitted on other rows. Which of the variables belong in the learners' inputs $X$? If experience had not been recorded, would better learners or more rows recover the effect?
-
-**Problem 6 (true or false).** <!-- About 9 min. --> Say whether each statement is true or false, and give the reason in a sentence or two. A statement with two parts may be right in one and wrong in the other.
+**Problem 2 (true or false).** <!-- About 10 min. --> Say whether each statement is true or false, and give the reason in a sentence or two. A statement with two parts may be right in one and wrong in the other.
 
 (a) Gradient descent is started from two different sets of weights and run, with a small enough step size, until the gradient is zero. Both runs end at the same fitted model. This holds for logistic regression (when the classes are not perfectly separated), and it holds for a network with one hidden layer.
 
@@ -227,6 +142,35 @@ In a very large sample, four least-squares regressions of $Y$ give:
 (g) The no free lunch theorem says that no method is better than any other, so comparing methods on held-out data is pointless.
 
 (h) A network with one hidden layer and enough hidden units can approximate any continuous function on a bounded region as closely as we like. So, with enough hidden units, a network's risk is at least as low as any other method's.
+
+**Problem 3 (weighted averages of outcomes).** <!-- About 10 min. --> The training data are $y_i = f^\star(x_i) + \varepsilon_i$, $i = 1, \ldots, n$, with the inputs fixed and the $\varepsilon_i$ independent, each with mean 0 and variance $\sigma^2$. A new outcome at $x_0$ is $Y_0 = f^\star(x_0) + \varepsilon_0$, where $\varepsilon_0$ has mean 0 and variance $\sigma^2$ and is independent of the training data. A method predicts $\hat f(x_0) = \sum_i w_i y_i$, with weights that sum to 1 and depend only on the inputs.
+
+(a) Prove that
+$$
+\mathbb E\big[(Y_0 - \hat f(x_0))^2\big] = \sigma^2 + \Big(f^\star(x_0) - \sum_i w_i f^\star(x_i)\Big)^2 + \sigma^2\sum_i w_i^2 .
+$$
+
+(b) What are the weights of $k$-nearest neighbors, and what does (a) become?
+
+(c) One input, $x_0 = 0$, $\sigma^2 = 1$, and near $x_0$ the truth is $f^\star(x) = 2x$. The three training inputs nearest to $x_0$ are 0.1, 0.2, and 0.6. Compute the three terms of (a) for: the nearest neighbor alone; the average of the three; and the weights 0.6, 0.3, and 0.1, the nearest first. Which has the smallest expected squared error? Which would have the smallest if $\sigma^2$ were 0.04?
+
+(d) A regression tree predicts at $x_0$ by the average of the training outcomes in the leaf that holds $x_0$, which is also of the form $\sum_i w_i y_i$. Why does your proof in (a) not apply to it?
+
+**Problem 4 (short answers).** <!-- About 10 min. --> Answer each part in a sentence or two.
+
+(a) A firm estimates the effect of a training course on productivity by regressing productivity on hours of training and on experience before the course. An analyst proposes adding the score on a skills test taken after the course, because it makes the regression predict productivity better. Should the firm add it?
+
+(b) A courier wants one prediction per parcel to plan the total driving time for 10,000 parcels, and another to tell each customer a time by which the parcel arrives with probability 0.9. Should the two predictions be the same number?
+
+(c) A score is calibrated, and people are sent for a follow-up test when it is above $c^\star = c_{FP}/(c_{FP} + c_{FN})$. Is this the best possible rule based on the inputs?
+
+(d) With twice as many training rows, should the best number of neighbors $k$ for $k$-nearest neighbors go up, go down, or stay the same?
+
+(e) In an observational study, a few treated units have estimated propensity scores near 0.001. What does this do to the inverse propensity weighting estimate of $\mathbb E[Y \mid do(T = 1)]$, and what does it say about the data?
+
+(f) Boosted trees of depth 1 (each tree a single split). Can the fitted model capture an effect of $x_1$ that exists only when $x_2 > 0$?
+
+(g) A network with one hidden layer is fitted twice: once with its first-layer weights drawn at random and frozen, and once with all its weights trained. When would you expect the trained network to do much better on new data?
 
 ## Coding
 
