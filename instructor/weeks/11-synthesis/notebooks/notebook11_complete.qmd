@@ -29,9 +29,10 @@ week after, is this file without the short twins.
 
 How this seminar runs: students do exercises 1 to 3 at home. In the room: problem 1
 (about 9 minutes), which is the complication the lecture deferred and is not optional;
-problems 2 to 4 (about 30), which use ideas from the whole course, mostly as short
-questions with short answers; then the coding part (about 10), the same complication
-in a simulation. About 10 minutes are left for discussion. The teacher note has the
+problems 2 to 5 (about 40), which use ideas from the whole course, mostly as short
+questions with short answers (problem 5 has more than one good answer, and the room
+ranks the answers it collects); then the coding part (about 10), the same complication
+in a simulation. The teacher note has the
 minutes and the cut order. Everything headed "Optional, can be done at home" is outside
 the seminar. One seed, set where the coding part draws its data set: every student who
 runs the chunks in order sees the numbers in the teacher note; a forest re-run on its
@@ -236,7 +237,7 @@ Common errors: in (b), $\varphi(x) = (1, x, x^2)$, whose inner product is $1 + x
 
 ## Problems
 
-<!-- In the room, about 40 minutes. Minutes for each problem are in its own comment. Hints are revealed in order after a few minutes, the answer last. Each answer is written to stand alone. -->
+<!-- In the room, about 50 minutes. Minutes for each problem are in its own comment. Hints are revealed in order after a few minutes, the answer last. Each answer is written to stand alone. -->
 
 **Problem 1 (fitted on the same rows).** <!-- About 9 min. --> Take the partially linear model with its two assumptions,
 $$
@@ -300,7 +301,7 @@ Common errors: in (b), forgetting that row $i$ is among its own neighbors; in (c
 
 ### Problems across the course
 
-Problems 2 to 4 use ideas from the whole course. Problems 2 and 4 are short questions, each answered in a sentence or two: name the idea that applies, and give the reason. Problem 3 asks for a short proof and a short calculation.
+Problems 2 to 5 use ideas from the whole course. Problems 2 and 4 are short questions, each answered in a sentence or two: name the idea that applies, and give the reason. Problem 3 asks for a short proof and a short calculation. Problem 5 asks for similarities between topics, and has more than one good answer.
 
 **Problem 2 (true or false).** <!-- About 10 min. --> Say whether each statement is true or false, and give the reason in a sentence or two. A statement with two parts may be right in one and wrong in the other.
 
@@ -485,6 +486,64 @@ For each part, name the idea or result from the course that applies, then say wh
 (g) When $f^\star$ has structure that trained hidden units can find, for example when it depends on many inputs only through a few directions $v^T x$: training turns the units toward those directions, while random units almost never point that way. When there is no such structure, the frozen network is ridge regression on random features, a kernel method, and it can do as well as or better than the trained one. Neither is better on every truth (no free lunch).
 
 Common errors: (a) adding any variable that improves prediction; (b) the median, or the mean, for both; (c) "calibrated, so optimal"; (d) "the same $k$, since the problem has not changed"; (e) saying only that the estimate is biased; (f) "boosting can approximate anything"; (g) "training always helps".
+:::
+
+**Problem 5 (similarities).** <!-- About 10 min. --> For each pair, explain a similarity in two or three sentences. More than one answer can be right.
+
+(a) Causality and distribution shift.
+
+(b) Cross-validation and cross-fitting.
+
+(c) Calibration and conformal prediction intervals.
+
+::: {.callout-note .answer collapse="true" title="Hint 1"}
+For each topic, say in one sentence what question it answers or what it guarantees, and under what condition. Then compare the two.
+:::
+
+::: {.content-hidden .answer .brief title="Reveal answer"}
+(a) Strongest: both need an assumption about what stays the same between two distributions (Y's own mechanism under $do(T = t)$; $p(y \mid x)$ under covariate shift), and the training data cannot check it. Next: both ask about a distribution other than the training one, so held-out accuracy answers neither. Weaker: "inverse propensity weighting is used in both" (one tool, under extra assumptions); "both can be drawn as DAGs" (a drawing tool).
+
+(b) Strongest: each row's prediction comes from a fit that did not use that row, so it does not depend on the row's own noise; a fit to the same rows absorbs part of that noise (training error underestimates the risk; same-row residuals bias $\hat\theta$). Weaker: "both use $K$ folds" (true, but says nothing of why); "both prevent overfitting" (neither does).
+
+(c) Strongest: both hold on average over a population, not for each person or subgroup; or, both can hold for a useless model (the base rate for everyone is calibrated; intervals around a poor model still cover, and are wide). Next: both rest on new data coming from the same distribution. Weaker: "both are about uncertainty".
+:::
+
+::: {.callout-tip .answer .full collapse="true" title="Reveal answer"}
+Answers to each part, from stronger to weaker, with what places each one. A stronger answer says what each topic is about, names a shared mechanism or assumption rather than a shared tool or word, gives an instance from each side, and says where the similarity stops.
+
+(a) Causality and distribution shift.
+
+1. *Both need an assumption about what stays the same between two distributions, which the training data cannot check: Y's own mechanism under an intervention; $p(y \mid x)$ under covariate shift; $p(x \mid y)$ under label shift.* This names the shared logical structure, with an instance from each side.
+2. *Both ask about a distribution other than the one the training data came from: the distribution under $do(T = t)$, or the deployment distribution. So held-out error on data like the training data answers neither question.* This names the shared question and says why prediction accuracy does not settle it.
+3. *An intervention can change the distribution from the observed one.* True, but it describes causality only and leaves the link to shift unstated.
+4. *Inverse propensity weighting can be used in both.* It names one tool, which works only under further assumptions (overlap, and a correct propensity or density ratio). It moves up if it says why the same weighting works in both: the observed data are reweighted to look like the target distribution by a ratio of probabilities, which needs overlap.
+5. *Neither can be fixed by collecting more data.* Partly right but overstated: more data from the same distribution do not help, while data from the new distribution (an experiment, deployment data) do.
+6. *Both can be drawn as DAGs.* A drawing tool, not a similarity of substance.
+
+A strong answer: an intervention and a shift both ask about a distribution other than the one that generated the data, so accuracy on held-out data from the training distribution answers neither. Each can be answered only by assuming that some part of the process stays the same (Y's mechanism given its causes; $p(y \mid x)$ under covariate shift), which the training data cannot check. When that holds, both can use the same correction, reweighting by a ratio of probabilities, provided there is overlap.
+
+(b) Cross-validation and cross-fitting.
+
+1. *In both, each row's prediction comes from a model fitted without that row, so the prediction does not depend on the row's own noise. Training error underestimates the risk for the same reason that residuals from fits to the same rows bias $\hat\theta$: a flexible fit absorbs part of each row's noise.* This names the mechanism and its consequence on each side.
+2. *Both use every row for fitting and for prediction, unlike a single split, by rotating which fold is held out.* True, and the reason both rotate folds, but secondary to the mechanism.
+3. *Both split the data into $K$ folds.* True, but it describes the procedure without saying why.
+4. *Cross-fitting is cross-validation used for causal inference.* It confuses the purposes: cross-validation estimates error in order to choose a model; cross-fitting produces residuals for an estimate.
+5. *Both prevent overfitting.* Wrong as stated: neither stops a model from overfitting; both stop the overfitting from biasing a number computed from the fit.
+
+A strong answer is the first, with where the similarity stops: cross-validation gives an error estimate for choosing among models, while cross-fitting gives residuals for estimating $\theta$, which still needs good learners and a valid adjustment set.
+
+(c) Calibration and conformal prediction intervals.
+
+1. *Both hold on average over a population, not for each person: a calibrated score is right on average among everyone with that score, and a 90% conformal interval covers at least 90% of new outcomes on average over $x$. Neither is guaranteed within a subgroup unless it is computed within that group.* A substantive shared property, with an instance from each side.
+2. *Both can hold for a useless model: a score that gives everyone the overall rate is calibrated, and conformal intervals around a poor model still cover, but are wide. Neither measures how much the model knows.* Also substantive; either this or the first, with an instance, is a strong answer.
+3. *Both can fail under distribution shift.* True: both rest on new data coming from the same distribution as the data used to fit or check them.
+4. *Both are checked on held-out data.* Partly right: conformal intervals need held-out data to be built; a calibration check needs them, but calibration itself is a property of the score.
+5. *Conformal intervals are calibrated.* Arguably true, but it restates the question without explaining it.
+6. *Both are about uncertainty.* Too vague to assess.
+
+A strong answer gives the first or the second with an instance from each side, and says what addresses the gap: a guarantee within groups (computing the half-width within the group; multicalibration) for the first, and judging the sharpness of the score or the width of the intervals separately for the second.
+
+Common errors: naming a shared word or tool (folds, DAGs, held-out data) without saying why it is shared; giving a difference instead of a similarity; claims that are too strong ("neither can be fixed with more data", "both prevent overfitting").
 :::
 
 ## Coding
