@@ -27,12 +27,11 @@ without the parts between the "not in the instructor notebook" comments. Edit a 
 answer and its short twin together. The notebook with solutions, for students the
 week after, is this file without the short twins.
 
-How this seminar runs: students do exercises 1 to 3 at home. In the room: problem 1
-(about 9 minutes), which is the complication the lecture deferred and is not optional;
-problems 2 to 5 (about 40), which use ideas from the whole course, mostly as short
-questions with short answers (problem 5 has more than one good answer, and the room
-ranks the answers it collects); then the coding part (about 10), the same complication
-in a simulation. The teacher note has the
+How this seminar runs: students do exercises 1 to 3 at home. In the room: problems
+1 to 4 (about 40 minutes), which use ideas from the whole course, mostly as short
+questions with short answers (problem 4 has more than one good answer, and the room
+ranks the answers it collects); then the coding part (about 10), the complication the
+lecture deferred, in a simulation, which is not optional. The teacher note has the
 minutes and the cut order. Everything headed "Optional, can be done at home" is outside
 the seminar. One seed, set where the coding part draws its data set: every student who
 runs the chunks in order sees the numbers in the teacher note; a forest re-run on its
@@ -241,73 +240,11 @@ Common errors: in (b), $\varphi(x) = (1, x, x^2)$, whose inner product is $1 + x
 
 ## Problems
 
-<!-- In the room, about 50 minutes. Minutes for each problem are in its own comment. Hints are revealed in order after a few minutes, the answer last. Each answer is written to stand alone. -->
+<!-- In the room, about 40 minutes. Minutes for each problem are in its own comment. Hints are revealed in order after a few minutes, the answer last. Each answer is written to stand alone. -->
 
-**Problem 1 (fitted on the same rows).** <!-- About 9 min. --> Take the partially linear model with its two assumptions,
-$$
-Y = \theta T + g(X) + \varepsilon_Y, \quad \mathbb E[\varepsilon_Y \mid T, X] = 0, \qquad T = m(X) + \varepsilon_T, \quad \mathbb E[\varepsilon_T \mid X] = 0,
-$$
-with rows drawn independently. Write $\ell(X) = \mathbb E[Y \mid X]$, $u = Y - \ell(X) = \theta\varepsilon_T + \varepsilon_Y$, and $\sigma^2 = \mathbb E[\varepsilon_T^2]$. Suppose $m$ is known, so the treatment's residual is $\varepsilon_T$ itself. The outcome's learner, fitted to all the rows, predicts row $i$ by the average of $Y$ over the $k$ rows nearest to row $i$ in $X$, row $i$ itself included. Assume there are enough rows that these $k$ neighbors have essentially the same $\ell(X)$ and $m(X)$ as row $i$.
+These problems use ideas from the whole course. Problems 1 and 3 are short questions, each answered in a sentence or two: name the idea that applies, and give the reason. Problem 2 asks for a short proof and a short calculation. Problem 4 asks for similarities between topics, and has more than one good answer.
 
-(a) Take $k = 2$: row $i$'s neighbors are row $i$ itself and one other row, $i'$. Write $Y_i - \hat\ell(X_i)$ in terms of $u_i$ and $u_{i'}$. What does $\hat\theta$, the slope through the origin of the outcome's residual on the treatment's, tend to as the number of rows grows?
-
-(b) For a general $k$, write $Y_i - \hat\ell(X_i)$ in terms of $u_i$ and the $u_{i'}$ of row $i$'s other neighbors. What does $\hat\theta$ tend to as the number of rows grows?
-
-(c) Now, with $k \ge 2$, the treatment's learner is also the average of $T$ over the same $k$ nearest rows, fitted to all the rows. What does $\hat\theta$ tend to?
-
-(d) A student removes cross-fitting from a pipeline, sees the estimate barely move, and concludes that fitting the learners on the same rows is harmless. What do (b) and (c) say about that conclusion?
-
-::: {.callout-note .answer collapse="true" title="Hint 1"}
-Row $i$ is one of its own $k$ neighbors. What weight does its own outcome get in the average, and what does that do to its residual?
-:::
-
-::: {.callout-note .answer collapse="true" title="Hint 2"}
-Rows are independent. Which of the products $\varepsilon_{T,i}\,u_{i'}$ have mean zero?
-:::
-
-::: {.content-hidden .answer .brief title="Reveal answer"}
-(a) $Y_i - \hat\ell(X_i) \approx (u_i - u_{i'})/2$: half of the row's own noise is absorbed, and $\hat\theta \to \theta/2$.
-
-(b) $Y_i - \hat\ell(X_i) \approx (1 - \frac1k)u_i - \frac1k\sum_{i' \ne i} u_{i'}$; $\hat\theta \to \theta(1 - \frac1k)$: 0.5, 0.8, 0.9 at $k = 2, 5, 10$.
-
-(c) Numerator and denominator both carry $(1 - \frac1k)$: $\hat\theta \to \theta$.
-
-(d) The bias cancels only when the two learners weight the rows in the same way; equal shares of each row's own noise are not enough, and nothing in the data shows which case holds.
-:::
-
-::: {.callout-tip .answer .full collapse="true" title="Reveal answer"}
-(a) With $k = 2$, $\hat\ell(X_i) = (Y_i + Y_{i'})/2 \approx \ell(X_i) + (u_i + u_{i'})/2$, since the two rows have essentially the same $\ell$. So $Y_i - \hat\ell(X_i) \approx (u_i - u_{i'})/2$: the learner has absorbed half of the row's own noise. Then
-$$
-\hat\theta = \frac{\frac1n\sum_i \varepsilon_{T,i}\,(Y_i - \hat\ell(X_i))}{\frac1n\sum_i \varepsilon_{T,i}^2} \to \frac{\frac12\,\mathbb E[\varepsilon_{T,i}u_i] - \frac12\,\mathbb E[\varepsilon_{T,i}u_{i'}]}{\sigma^2} = \frac{\frac12\,\theta\sigma^2}{\sigma^2} = \frac{\theta}{2},
-$$
-because $\mathbb E[\varepsilon_{T,i}u_i] = \mathbb E[\varepsilon_{T,i}(\theta\varepsilon_{T,i} + \varepsilon_{Y,i})] = \theta\sigma^2$, while row $i'$ is independent of row $i$'s noise, so $\mathbb E[\varepsilon_{T,i}u_{i'}] = 0$. Half of the effect is lost, however many rows there are. (With $k = 1$ every residual would be 0, and so would $\hat\theta$, whatever $\theta$ is.)
-
-(b) Write $N(i)$ for row $i$'s $k$ neighbors, row $i$ included. They have essentially the same $\ell$ as row $i$, so $\hat\ell(X_i) \approx \ell(X_i) + \frac1k\sum_{i' \in N(i)} u_{i'}$ and
-$$
-Y_i - \hat\ell(X_i) \approx u_i - \frac1k\sum_{i' \in N(i)} u_{i'} = \Big(1 - \frac1k\Big)u_i - \frac1k\sum_{i' \in N(i),\, i' \ne i} u_{i'} .
-$$
-The learner has absorbed a share $1/k$ of the row's own noise. Then
-$$
-\hat\theta = \frac{\frac1n\sum_i \varepsilon_{T,i}\,(Y_i - \hat\ell(X_i))}{\frac1n\sum_i \varepsilon_{T,i}^2} \to \frac{(1 - \frac1k)\,\mathbb E[\varepsilon_{T,i}u_i]}{\sigma^2} = \frac{(1 - \frac1k)\,\theta\sigma^2}{\sigma^2} = \theta\Big(1 - \frac1k\Big),
-$$
-because $\mathbb E[\varepsilon_{T,i}u_{i'}] = 0$ for $i' \ne i$ and $\mathbb E[\varepsilon_{T,i}u_i] = \mathbb E[\varepsilon_{T,i}(\theta\varepsilon_{T,i} + \varepsilon_{Y,i})] = \theta\sigma^2$. At $k = 2, 5, 10$ the estimate tends to 0.5, 0.8, 0.9 times $\theta$: biased toward 0, and the bias does not shrink as $n$ grows. (A simulation with 200,000 rows, in groups of $k$ that share one $X$, gave 0.501, 0.797, 0.902.)
-
-(c) Now the treatment's residual is also $(1 - \frac1k)\varepsilon_{T,i} - \frac1k\sum_{i' \ne i}\varepsilon_{T,i'}$. The numerator tends to
-$$
-\Big(1 - \frac1k\Big)^2\theta\sigma^2 + \frac{k - 1}{k^2}\,\theta\sigma^2 = \Big(1 - \frac1k\Big)\theta\sigma^2,
-$$
-from the row's own terms and from the $k - 1$ neighbors' terms, and the denominator to $(1 - \frac1k)^2\sigma^2 + \frac{k - 1}{k^2}\sigma^2 = (1 - \frac1k)\sigma^2$. So $\hat\theta \to \theta$: the two learners average over the same rows with the same weights, so the noise they absorb cancels in the ratio. (The same simulation gave 1.003, 0.999, 1.003.) Equal shares alone are not enough: if, with $k = 2$, the outcome's learner averaged row $i$ with one neighbor and the treatment's learner with a different one, each would absorb half of the row's own noise, yet the slope would tend to $\theta/2$.
-
-(d) In (c) the same-rows estimate is right, and in (b) it is wrong, though in both the learners were fitted on the same rows. Removing cross-fitting is harmless only when the noise the two learners absorb happens to cancel, as when they weight the rows in the same way, which depends on the learners and the data, and the data alone cannot show it: in a real application $\theta$ is unknown, so a small change is not evidence that both estimates are right. The ablation's conclusion is about that pipeline on those data; cross-fitting costs little and removes the problem whatever the learners are.
-
-Common errors: in (b), forgetting that row $i$ is among its own neighbors; in (c), expecting the bias to double rather than cancel.
-:::
-
-### Problems across the course
-
-Problems 2 to 5 use ideas from the whole course. Problems 2 and 4 are short questions, each answered in a sentence or two: name the idea that applies, and give the reason. Problem 3 asks for a short proof and a short calculation. Problem 5 asks for similarities between topics, and has more than one good answer.
-
-**Problem 2 (true or false).** <!-- About 10 min. --> Say whether each statement is true or false, and give the reason in a sentence or two. A statement with two parts may be right in one and wrong in the other.
+**Problem 1 (true or false).** <!-- About 10 min. --> Say whether each statement is true or false, and give the reason in a sentence or two. A statement with two parts may be right in one and wrong in the other.
 
 (a) Gradient descent is started from two different sets of weights and run, with a small enough step size, until the gradient is zero. Both runs end at the same fitted model. This holds for logistic regression (when the classes are not perfectly separated), and it holds for a network with one hidden layer.
 
@@ -371,7 +308,7 @@ For each statement, name the result from the course that it is about. Then compa
 Common errors: (b) treating a lower training error as a lower risk; (c) 63%, the share of rows that a tree does include; (d) "no solution" for "too many solutions"; (f) reading a guarantee on average as a guarantee for each group; (g) "all methods are equally good"; (h) taking "can approximate" to mean "will be fitted".
 :::
 
-**Problem 3 (weighted averages of outcomes).** <!-- About 10 min. --> The training data are $y_i = f^\star(x_i) + \varepsilon_i$, $i = 1, \ldots, n$, with the inputs fixed and the $\varepsilon_i$ independent, each with mean 0 and variance $\sigma^2$. A new outcome at $x_0$ is $Y_0 = f^\star(x_0) + \varepsilon_0$, where $\varepsilon_0$ has mean 0 and variance $\sigma^2$ and is independent of the training data. A method predicts $\hat f(x_0) = \sum_i w_i y_i$, with weights that sum to 1 and depend only on the inputs.
+**Problem 2 (weighted averages of outcomes).** <!-- About 10 min. --> The training data are $y_i = f^\star(x_i) + \varepsilon_i$, $i = 1, \ldots, n$, with the inputs fixed and the $\varepsilon_i$ independent, each with mean 0 and variance $\sigma^2$. A new outcome at $x_0$ is $Y_0 = f^\star(x_0) + \varepsilon_0$, where $\varepsilon_0$ has mean 0 and variance $\sigma^2$ and is independent of the training data. A method predicts $\hat f(x_0) = \sum_i w_i y_i$, with weights that sum to 1 and depend only on the inputs.
 
 (a) Prove that
 $$
@@ -434,7 +371,7 @@ Each total is $\sigma^2 + \text{bias}^2 + \sigma^2\sum_i w_i^2$. With $\sigma^2 
 Common errors: leaving out the first $\sigma^2$, the new outcome's own noise; $\sum_i w_i$ in place of $\sum_i w_i^2$ in the variance; in (d), saying the formula fails because the weights are unequal, or because a tree is not linear in $x$.
 :::
 
-**Problem 4 (short answers).** <!-- About 10 min. --> Answer each part in a sentence or two.
+**Problem 3 (short answers).** <!-- About 10 min. --> Answer each part in a sentence or two.
 
 (a) A firm estimates the effect of a training course on productivity by regressing productivity on hours of training and on experience before the course. The course improves skills that a test taken after the course measures, and those skills affect productivity. An analyst proposes adding the test score to the regression, because it makes the regression predict productivity better. Should the firm add it?
 
@@ -492,7 +429,7 @@ For each part, name the idea or result from the course that applies, then say wh
 Common errors: (a) adding any variable that improves prediction; (b) the median, or the mean, for both; (c) "calibrated, so optimal"; (d) "the same $k$, since the problem has not changed"; (e) saying only that the estimate is biased; (f) "boosting can approximate anything"; (g) "training always helps".
 :::
 
-**Problem 5 (similarities).** <!-- About 10 min. --> For each pair, explain a similarity in two or three sentences. More than one answer can be right.
+**Problem 4 (similarities).** <!-- About 10 min. --> For each pair, explain a similarity in two or three sentences. More than one answer can be right.
 
 (a) Causality and distribution shift.
 
@@ -638,7 +575,7 @@ Cross-fitted: `r f3(est[1, "est"])` (`r f3(est[1, "lo"])` to `r f3(est[1, "hi"])
 ::: {.callout-tip .answer .full collapse="true" title="Reveal answer"}
 Cross-fitted, $\hat\theta = `r f3(est[1, "est"])`$ with interval `r f3(est[1, "lo"])` to `r f3(est[1, "hi"])`, which covers $\theta = 1$. With the same learners fitted to the rows they predict, $\hat\theta = `r f3(est[2, "est"])`$ with interval `r f3(est[2, "lo"])` to `r f3(est[2, "hi"])`: about half of $\theta$, and the interval is narrow and excludes 1.
 
-On its own rows the forest's residuals have root mean squared error `r f2(rmse(ry_in))`, against `r f2(rmse(ry))` cross-fitted, a ratio of `r f2(rmse(ry_in) / rmse(ry))`. No learner can predict a new row's $Y$ from $X$ with an error below the standard deviation of $\theta\varepsilon_T + \varepsilon_Y$, which is $\sqrt 2 = 1.41$, so a value below that shows that the forest has fitted part of each row's own noise. The slope is estimated from the part $\theta\varepsilon_T$ of that noise, the part that moves with the treatment's residual. Linear regression, with 6 coefficients for 500 rows, absorbs almost none of $\varepsilon_T$, so the treatment's residual keeps nearly all of it, while the outcome's residual keeps only part of $\theta\varepsilon_T$. With a treatment learner that absorbs almost nothing, the slope is roughly $\theta$ times one minus the weight the forest gives each row's own outcome, as for $k$-nearest neighbors in problem 1(b); here it came out near one half. The ratio of root mean squared errors shows that the forest fitted part of the rows' own noise, but it does not measure that weight, since it also contains the forest's ordinary error.
+On its own rows the forest's residuals have root mean squared error `r f2(rmse(ry_in))`, against `r f2(rmse(ry))` cross-fitted, a ratio of `r f2(rmse(ry_in) / rmse(ry))`. No learner can predict a new row's $Y$ from $X$ with an error below the standard deviation of $\theta\varepsilon_T + \varepsilon_Y$, which is $\sqrt 2 = 1.41$, so a value below that shows that the forest has fitted part of each row's own noise. The slope is estimated from the part $\theta\varepsilon_T$ of that noise, the part that moves with the treatment's residual. Linear regression, with 6 coefficients for 500 rows, absorbs almost none of $\varepsilon_T$, so the treatment's residual keeps nearly all of it, while the outcome's residual keeps only part of $\theta\varepsilon_T$. With a treatment learner that absorbs almost nothing, the slope is roughly $\theta$ times one minus the weight the forest gives each row's own outcome (for $k$-nearest neighbors, that weight is $1/k$); here it came out near one half. The ratio of root mean squared errors shows that the forest fitted part of the rows' own noise, but it does not measure that weight, since it also contains the forest's ordinary error.
 
 Common errors: `predict()` on a forest with no new inputs, which gives out-of-bag predictions (a built-in cross-fit) and an estimate near 1, which is why the learners here take `Xnew`; `fold == k` for the fitting rows.
 :::
