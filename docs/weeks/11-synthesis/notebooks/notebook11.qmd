@@ -21,7 +21,6 @@ This is the student version of the notebook. The code you write goes where a lin
 library(tidyverse)      # should've already install.packages("tidyverse")
 library(gapminder)      # might need to install.packages("gapminder")
 library(randomForest)   # might need to install.packages("randomForest")
-library(ggdag)          # might need to install.packages("ggdag")
 theme_set(theme_minimal())
 rmse <- function(r) sqrt(mean(r^2))
 f2 <- function(v) sprintf("%.2f", v)
@@ -66,7 +65,7 @@ write $\ell(X) = \mathbb E[Y \mid X]$. Learners $\hat\ell$ and $\hat m$ were fit
 $$
 \psi = \big(T - \hat m(X)\big)\big(Y - \hat\ell(X) - \theta\,(T - \hat m(X))\big),
 $$
-and $\hat\theta$ sets the sum of these over the rows to zero.
+and $\hat\theta$ is the value of $\theta$ at which these sum to zero over the rows.
 
 (a) Suppose $a = b = 0$. Show that $Y - \ell(X) = \theta\,(T - m(X)) + \varepsilon_Y$ and that $\mathbb E[\psi] = 0$. Which assumption did you use?
 
@@ -74,7 +73,7 @@ and $\hat\theta$ sets the sum of these over the rows to zero.
 
 (c) Show that $\mathbb E[\psi] = \mathbb E[ab] - \theta\,\mathbb E[b^2]$. For each term that vanishes, name the assumption it uses, and say where "fitted on other rows" was needed.
 
-(d) Two special cases. If $\hat m = m$ exactly, is $\hat\theta$ biased, whatever $\hat\ell$ is (even $\hat\ell = 0$)? If $\hat\ell = \ell$ exactly and $\hat m$ is off, what does the slope of $Y - \ell(X)$ on $T - \hat m(X)$ tend to? Which learner's error can bias the estimate on its own?
+(d) Two special cases. If $\hat m = m$ exactly, what is the population slope of the outcome's residual on the treatment's, whatever $\hat\ell$ is (even $\hat\ell = 0$)? If $\hat\ell = \ell$ exactly and $\hat m$ is off, what is the population slope of $Y - \ell(X)$ on $T - \hat m(X)$? Which learner's error can move the slope away from $\theta$ on its own?
 
 (e) If both learners' errors are halved, what happens to $\mathbb E[\psi]$?
 
@@ -94,7 +93,7 @@ and $\hat\theta$ sets the sum of these over the rows to zero.
 
 (c) Is $K(x, x') = (x - x')^2$ a kernel?
 
-(d) A network has hidden units $h_1, \ldots, h_M$ whose weights are drawn at random and frozen, and output $\beta_0 + \sum_k \beta_k h_k(x)$. The output weights, $\beta_0$ included, are fitted by ridge regression on $y$, which is not centered. Ridge predictions use the features only through their inner products. What kernel does this network use?
+(d) A network has hidden units $h_1, \ldots, h_M$ whose weights are drawn at random and frozen, and output $\beta_0 + \sum_k \beta_k h_k(x)$. The output weights are fitted by ridge regression on $y$, which is not centered, with every weight penalized, $\beta_0$ included. What kernel does this network use?
 
 ::: {.callout-note collapse="true" title="Hint 1"}
 (a) Write $\sum_{i, i'} c_i c_{i'}\langle \varphi(x_i), \varphi(x_{i'})\rangle$ as the squared length of one vector.
@@ -104,113 +103,17 @@ and $\hat\theta$ sets the sum of these over the rows to zero.
 (c) Try two different inputs and a $c$ with one positive and one negative entry.
 :::
 
+::: {.callout-note collapse="true" title="Hint 3"}
+(d) Ridge predictions use the features only through their inner products. What are the features here?
+:::
+
 ## Problems
 
-<!-- In the room, about 50 minutes. Minutes for each problem are in its own comment. Hints are revealed in order after a few minutes, the answer last. Each answer is written to stand alone. -->
+<!-- In the room, about 40 minutes. Minutes for each problem are in its own comment. Hints are revealed in order after a few minutes, the answer last. Each answer is written to stand alone. -->
 
-**Problem 1 (fitted on the same rows).** <!-- About 9 min. --> Take the partially linear model with its two assumptions,
-$$
-Y = \theta T + g(X) + \varepsilon_Y, \quad \mathbb E[\varepsilon_Y \mid T, X] = 0, \qquad T = m(X) + \varepsilon_T, \quad \mathbb E[\varepsilon_T \mid X] = 0,
-$$
-with rows drawn independently. Write $\ell(X) = \mathbb E[Y \mid X]$, $u = Y - \ell(X) = \theta\varepsilon_T + \varepsilon_Y$, and $\sigma^2 = \mathbb E[\varepsilon_T^2]$. Suppose $m$ is known, so the treatment's residual is $\varepsilon_T$ itself. The outcome's learner, fitted to all the rows, predicts row $i$ by the average of $Y$ over the $k$ rows nearest to row $i$ in $X$, row $i$ itself included. Assume there are enough rows that these $k$ neighbors have essentially the same $\ell(X)$ as row $i$.
+These problems use ideas from the whole course. Problems 1 and 3 are short questions, each answered in a sentence or two: name the idea that applies, and give the reason. Problem 2 asks for a short proof and a short calculation. Problem 4 asks for similarities between topics, and has more than one good answer.
 
-(a) Take $k = 1$. What is every residual $Y_i - \hat\ell(X_i)$, and what is $\hat\theta$, the slope through the origin of the outcome's residual on the treatment's? What if the treatment's learner were also the 1-nearest neighbor fitted to all the rows?
-
-(b) For a general $k$, write $Y_i - \hat\ell(X_i)$ in terms of $u_i$ and the $u_{i'}$ of row $i$'s other neighbors. What does $\hat\theta$ tend to as the number of rows grows?
-
-(c) Now the treatment's learner is also the average of $T$ over the same $k$ nearest rows, fitted to all the rows. What does $\hat\theta$ tend to?
-
-(d) A student removes cross-fitting from a pipeline, sees the estimate barely move, and concludes that fitting the learners on the same rows is harmless. What do (b) and (c) say about that conclusion?
-
-### Problems across the course
-
-Problems 2 to 6 use ideas from the whole course. Most parts ask which idea applies, and why; a few ask for a short proof or a short calculation. A good answer names the idea and gives the reason in a sentence or two.
-
-**Problem 2 (predictions under different losses).** <!-- About 8 min. --> A courier firm predicts how many minutes a parcel takes from the depot to the door. For parcels with one particular input $x$ (the same route, hour, and van), the delivery time $Y$ has this distribution:
-
-| minutes | 10 | 20 | 30 | 80 |
-|---|---:|---:|---:|---:|
-| probability | 0.4 | 0.3 | 0.2 | 0.1 |
-
-The firm gives one number $a$ as its prediction at this $x$.
-
-(a) Find the best $a$, and its expected loss, under each of three losses: squared error, $(Y - a)^2$; absolute error, $|Y - a|$; and a loss of 4 for each minute that the parcel arrives after $a$ and 1 for each minute that it arrives before $a$. Which feature of the distribution is each answer?
-
-(b) Prove that for every number $a$,
-$$
-\mathbb E\big[(Y - a)^2 \mid X = x\big] = \mathrm{Var}(Y \mid X = x) + \big(\mathbb E[Y \mid X = x] - a\big)^2 .
-$$
-Under squared error, how much worse than the best prediction is your answer for absolute error?
-
-(c) Model A was fitted by least squares and model B by minimizing absolute error, from the same inputs. On test data B has the lower mean absolute error, and a colleague concludes that B's fitting method is the better one. Give another explanation, using this $x$.
-
-(d) Which prediction would you use at this $x$: (i) to plan the total driving time for 10,000 such parcels; (ii) to tell a customer a time by which the parcel arrives with probability at least 0.8?
-
-**Problem 3 (weighted averages of outcomes).** <!-- About 8 min. --> The training data are $y_i = f^\star(x_i) + \varepsilon_i$, $i = 1, \ldots, n$, with the inputs fixed and the $\varepsilon_i$ independent, each with mean 0 and variance $\sigma^2$. A new outcome at $x_0$ is $Y_0 = f^\star(x_0) + \varepsilon_0$, where $\varepsilon_0$ has mean 0 and variance $\sigma^2$ and is independent of the training data. A method predicts $\hat f(x_0) = \sum_i w_i y_i$, with weights that sum to 1 and depend only on the inputs.
-
-(a) Prove that
-$$
-\mathbb E\big[(Y_0 - \hat f(x_0))^2\big] = \sigma^2 + \Big(f^\star(x_0) - \sum_i w_i f^\star(x_i)\Big)^2 + \sigma^2\sum_i w_i^2 .
-$$
-
-(b) What are the weights of $k$-nearest neighbors, and what does (a) become?
-
-(c) One input, $x_0 = 0$, $\sigma^2 = 1$, and near $x_0$ the truth is $f^\star(x) = 2x$. The three training inputs nearest to $x_0$ are 0.1, 0.2, and 0.6. Compute the three terms of (a) for: the nearest neighbor alone; the average of the three; and the weights 0.6, 0.3, and 0.1, the nearest first. Which has the smallest expected squared error? Which would have the smallest if $\sigma^2$ were 0.04?
-
-(d) A regression tree predicts at $x_0$ by the average of the training outcomes in the leaf that holds $x_0$, which is also of the form $\sum_i w_i y_i$. Why does your proof in (a) not apply to it?
-
-**Problem 4 (calibrated scores and decisions).** <!-- About 8 min. --> A clinic screens 1,000 people, of whom 200 have a condition. Sending a person without the condition for a follow-up test (a false positive) costs 1. Missing a person who has it (a false negative) costs 3. Correct decisions cost nothing. Two scores are available.
-
-- Score A is 0.2 for everyone.
-- Score B is 0.7 for 200 people, of whom 140 have the condition, and 0.075 for the other 800, of whom 60 have it.
-
-(a) Is each score calibrated?
-
-(b) Derive, from the costs, the probability above which a person should be sent for follow-up. Apply that threshold to each score and find the total cost for the 1,000 people. Compare with sending everyone, and with sending no one.
-
-(c) Score C puts the people in the same order as B: it is 0.24 where B is 0.7, and 0.02 where B is 0.075. What happens if the threshold of (b) is applied to C? What would you do to C before using it?
-
-(d) The clinic's records can split the 800 people with B = 0.075 into 100 people of whom 40 have the condition and 700 of whom 20 have it. Is B still calibrated? Find a rule that costs less than B's rule in (b). What does this say about cutting a calibrated score at the threshold of (b)?
-
-**Problem 5 (training hours and productivity).** <!-- About 9 min. --> A firm wants to know what an extra hour of training does to an employee's productivity. For each employee it records experience $Z$ (before the training), hours of training $T$, the score $S$ on a skills test taken after the training, productivity $Y$ in the following year, and the pay rise $W$ decided at the end of that year. Suppose the data come from this structural model, in which the noises are independent and normal, with mean 0 and variance 1, except $\varepsilon_W$, which has variance 3:
-$$
-\begin{gathered}
-Z = \varepsilon_Z, \qquad T = -Z + \varepsilon_T, \qquad S = T + \varepsilon_S, \\
-Y = T + S + 3Z + \varepsilon_Y, \qquad W = Y + \varepsilon_W .
-\end{gathered}
-$$
-
-```{r}
-#| label: dag-training
-#| echo: false
-#| fig-width: 6
-#| fig-height: 2.8
-dag_training <- dagify(T ~ Z, S ~ T, Y ~ T + S + Z, W ~ Y,
-  coords = list(x = c(Z = 1, T = 0, S = 1, Y = 2, W = 3), y = c(Z = 0.9, T = 0, S = -0.9, Y = 0, W = 0)))
-ggdag(dag_training, node_size = 14, text_size = 5) + theme_dag() +
-  scale_x_continuous(expand = expansion(mult = 0.15)) + scale_y_continuous(expand = expansion(mult = 0.25))
-```
-
-In a very large sample, four least-squares regressions of $Y$ give:
-
-| inputs | coefficient on $T$ | mean squared error |
-|---|---:|---:|
-| $T$ | 0.5 | 6.5 |
-| $T$, $Z$ | 2 | 2 |
-| $T$, $Z$, $S$ | 1 | 1 |
-| $T$, $Z$, $S$, $W$ | 0.75 | 0.75 |
-
-(a) From the equations: by how much does $\mathbb E[Y \mid do(T = t)]$ rise when $t$ rises by one hour?
-
-(b) Which regression's coefficient on $T$ is that effect, and which result from the course justifies reading it that way? For each of the other three, say what in the graph makes its coefficient differ.
-
-(c) Derive the 0.5 in the first row from the equations.
-
-(d) An analyst proposes to choose the inputs by held-out prediction error and then read the coefficient on $T$. What does the table say about that?
-
-(e) The firm switches to residual on residual with flexible learners fitted on other rows. Which of the variables belong in the learners' inputs $X$? If experience had not been recorded, would better learners or more rows recover the effect?
-
-**Problem 6 (true or false).** <!-- About 9 min. --> Say whether each statement is true or false, and give the reason in a sentence or two. A statement with two parts may be right in one and wrong in the other.
+**Problem 1 (true or false).** <!-- About 10 min. --> Say whether each statement is true or false, and give the reason in a sentence or two. A statement with two parts may be right in one and wrong in the other.
 
 (a) Gradient descent is started from two different sets of weights and run, with a small enough step size, until the gradient is zero. Both runs end at the same fitted model. This holds for logistic regression (when the classes are not perfectly separated), and it holds for a network with one hidden layer.
 
@@ -226,7 +129,44 @@ In a very large sample, four least-squares regressions of $Y$ give:
 
 (g) The no free lunch theorem says that no method is better than any other, so comparing methods on held-out data is pointless.
 
-(h) A network with one hidden layer and enough hidden units can approximate any continuous function on a bounded region as closely as we like. So, with enough hidden units, a network's risk is at least as low as any other method's.
+(h) A network with one hidden layer and enough hidden units can approximate any continuous function on a closed, bounded set (such as $[0, 1]^p$) as closely as we like. So, with enough hidden units, a network's risk is at least as low as any other method's.
+
+**Problem 2 (weighted averages of outcomes).** <!-- About 10 min. --> The training data are $y_i = f^\star(x_i) + \varepsilon_i$, $i = 1, \ldots, n$, with the inputs fixed and the $\varepsilon_i$ independent, each with mean 0 and variance $\sigma^2$. A new outcome at $x_0$ is $Y_0 = f^\star(x_0) + \varepsilon_0$, where $\varepsilon_0$ has mean 0 and variance $\sigma^2$ and is independent of the training data. A method predicts $\hat f(x_0) = \sum_i w_i y_i$, with weights that sum to 1 and depend only on the inputs.
+
+(a) Prove that
+$$
+\mathbb E\big[(Y_0 - \hat f(x_0))^2\big] = \sigma^2 + \Big(f^\star(x_0) - \sum_i w_i f^\star(x_i)\Big)^2 + \sigma^2\sum_i w_i^2 .
+$$
+
+(b) What are the weights of $k$-nearest neighbors, and what does (a) become?
+
+(c) One input, $x_0 = 0$, $\sigma^2 = 1$, and near $x_0$ the truth is $f^\star(x) = 2x$. The three training inputs nearest to $x_0$ are 0.1, 0.2, and 0.6. Compute the three terms of (a) for: the nearest neighbor alone; the average of the three; and the weights 0.6, 0.3, and 0.1, the nearest first. Which has the smallest expected squared error? Which would have the smallest if $\sigma^2$ were 0.04?
+
+(d) A regression tree predicts at $x_0$ by the average of the training outcomes in the leaf that holds $x_0$, which is also of the form $\sum_i w_i y_i$. Why does your proof in (a) not apply to it?
+
+**Problem 3 (short answers).** <!-- About 10 min. --> Answer each part in a sentence or two.
+
+(a) A firm estimates the effect of a training course on productivity by regressing productivity on hours of training and on experience before the course. The course improves skills that a test taken after the course measures, and those skills affect productivity. An analyst proposes adding the test score to the regression, because it makes the regression predict productivity better. Should the firm add it?
+
+(b) A courier wants one prediction per parcel to plan the total driving time for 10,000 parcels, and another to tell each customer a time by which the parcel arrives with probability 0.9. Should the two predictions be the same number?
+
+(c) A score is calibrated, and people are sent for a follow-up test when it is above $c^\star = c_{FP}/(c_{FP} + c_{FN})$, where $c_{FP}$ and $c_{FN}$ are the costs of a false positive and of a false negative. Is this the best possible rule based on the inputs?
+
+(d) With twice as many training rows, would you expect the best number of neighbors $k$ for $k$-nearest neighbors to go up, go down, or stay the same?
+
+(e) In an observational study, a few treated units have estimated propensity scores near 0.001. What does this do to the inverse propensity weighting estimate of $\mathbb E[Y \mid do(T = 1)]$, and what does it say about the data?
+
+(f) Boosted trees of depth 1 (each tree a single split). Can the fitted model capture an effect of $x_1$ that exists only when $x_2 > 0$?
+
+(g) A network with one hidden layer is fitted twice: once with its first-layer weights drawn at random and frozen, and once with all its weights trained. When would you expect the trained network to do much better on new data?
+
+**Problem 4 (similarities).** <!-- About 10 min. --> For each pair, explain a similarity in two or three sentences. More than one answer can be right.
+
+(a) Causality and distribution shift.
+
+(b) Cross-validation and cross-fitting.
+
+(c) Calibration and conformal prediction intervals.
 
 ## Coding
 
@@ -255,7 +195,7 @@ pred_linear <- function(X, v, Xnew) drop(cbind(1, Xnew) %*% coef(lm(v ~ X)))
 pred_forest <- function(X, v, Xnew) predict(randomForest(X, v, ntree = 100), Xnew)
 crossfit <- function(learner, X, v, fold) {   # each fold predicted from the other four
   out <- numeric(length(v))
-  for (k in 1:5) out[fold == k] <- learner(X[fold != k, ], v[fold != k], X[fold == k, ])
+  for (f in 1:5) out[fold == f] <- learner(X[fold != f, ], v[fold != f], X[fold == f, ])
   out
 }
 slope_ci <- function(ry, rt) {   # residual on residual, with a 95% interval
@@ -270,7 +210,7 @@ fold <- sample(rep(1:5, length.out = 500))   # five folds
 coef(lm(Y ~ T, data = d))   # the slope of Y on T, no adjustment
 ```
 
-The slope of $Y$ on $T$ is `r f2(coef(lm(Y ~ T, data = d))[2])`, not 1: the inputs move both. By cross-fitted prediction error, the forest is the better of the two learners for $Y$, and linear regression for $T$ (an optional item at the end checks this).
+The slope of $Y$ on $T$ is `r f2(coef(lm(Y ~ T, data = d))[2])`, not 1: the inputs move both. By cross-fitted prediction error, the forest is the better of the two learners for $Y$, and linear regression for $T$.
 
 **Question 1.** Compute the residuals of $Y$ from the forest and of $T$ from linear regression in two ways: cross-fitted, and with each learner fitted to all 500 rows and predicting those same rows. Give $\hat\theta$ and its interval each way. The chunk after it compares the size of the forest's residuals in the two cases. Explain the second estimate.
 
@@ -282,6 +222,7 @@ The slope of $Y$ on $T$ is `r f2(coef(lm(Y ~ T, data = d))[2])`, not 1: the inpu
 # rt_in <- d$T - ____
 # est <- rbind(`cross-fitted` = ____, `same rows` = ____)
 # est
+# ...
 ```
 
 Checkpoint, then the size of the forest's residuals on its own rows and cross-fitted:
@@ -299,14 +240,15 @@ round(c(same_rows = rmse(ry_in), cross_fitted = rmse(ry), ratio = rmse(ry_in) / 
 # one_run <- function() {
 #   d <- sim(500)
 #   fold <- sample(rep(1:5, length.out = 500))
-#   ry <- d$Y - crossfit(pred_forest, d$X, d$Y, fold)
-#   rt <- d$T - crossfit(pred_linear, d$X, d$T, fold)
+#   ry <- ____                        # as in question 1
+#   rt <- ____
 #   ry_in <- ____
 #   rt_in <- ____
 #   rt_in_forest <- ____              # the forest for T, on the same rows
 #   bind_rows(`cross-fitted` = slope_ci(ry, rt), `same rows` = slope_ci(ry_in, rt_in),
 #             `same rows, forest for both` = slope_ci(ry_in, rt_in_forest), .id = "version")
 # }
+# ...
 ```
 
 ```{r}
@@ -336,7 +278,7 @@ with the Gaussian kernel $K(x, x') = \exp(-\|x - x'\|^2/2h^2)$ and distinct trai
 
 (b) As $h \to 0$, what do $\mathbf K$ and $\mathbf k(x)$ tend to? What is the fit at a training input $x_i$, and between training inputs?
 
-(c) As $h \to \infty$, what does $\mathbf K$ tend to? What is the fit? (Use $\mathbf 1^T\mathbf y = 0$.)
+(c) As $h \to \infty$, what does $\mathbf K$ tend to? What is the fit?
 
 (d) Which of the limits in (b) and (c) resembles $k$-nearest neighbors with $k = 1$, and which with $k = n$? How does each differ from them?
 
@@ -404,13 +346,14 @@ fits <- map_dfr(hs, function(h) tibble(x = grid, fit = kr_fit(h, lambda, grid), 
 ggplot() +
   geom_point(aes(x, y), colour = "grey60") +
   geom_line(data = fits, aes(x, fit, colour = h), linewidth = 1) +
+  scale_colour_viridis_d(end = 0.85) +
   labs(x = "log10 GDP per capita, centered", y = "life expectancy", colour = NULL)
 far <- 6 - mean(gm$lgdp)   # log10 GDP per capita 6, centered
 tibble(h = hs, training_rmse = sapply(hs, function(h) rmse(y - kr_fit(h, lambda, x))),
        prediction_at_6 = sapply(hs, function(h) kr_fit(h, lambda, far)))
 ```
 
-**Choosing the learners.** The chunk below adds a third learner, the mean, and computes each learner's cross-fitted root mean squared error for $Y$ and for $T$ on the data set of question 1. Which learner would you choose for each, before computing any estimate of $\theta$? What is the smallest root mean squared error any learner could reach for each? Then compute $\hat\theta$ for each of the nine pairs (learner for $Y$, learner for $T$). Which learner decides whether the estimate is biased, and which mainly the width of the interval?
+**Choosing the learners.** The chunk below adds a third learner, the mean, and computes each learner's cross-fitted root mean squared error for $Y$ and for $T$ on the data set of question 1. Which learner would you choose for each, before computing any estimate of $\theta$? What is the smallest root mean squared error any learner could reach for each? Then compute $\hat\theta$ for each of the nine pairs (learner for $Y$, learner for $T$). Which learner's error can bias the estimate on its own, and which mainly widens the interval?
 
 ```{r}
 #| label: learner-errors
@@ -425,5 +368,4 @@ round(rbind(Y = apply(res_y, 2, rmse), T = apply(res_t, 2, rmse)), 2)
 
 - CausalML: Chernozhukov, V., Hansen, C., Kallus, N., Spindler, M. and Syrgkanis, V. (2024). *Applied Causal Inference Powered by ML and AI*. [causalml-book.org](https://causalml-book.org/); [arXiv:2403.02467](https://doi.org/10.48550/arXiv.2403.02467). Chapter 9.
 - Chernozhukov, V., Chetverikov, D., Demirer, M., Duflo, E., Hansen, C., Newey, W. and Robins, J. (2018). Double/debiased machine learning for treatment and structural parameters. *The Econometrics Journal* 21(1), C1--C68. [doi:10.1111/ectj.12097](https://doi.org/10.1111/ectj.12097)
-- ISLR: James, G., Witten, D., Hastie, T. and Tibshirani, R. (2021). *An Introduction to Statistical Learning, with Applications in R*, 2nd edition. Springer. [statlearning.com](https://www.statlearning.com/). Section 9.3.
 - Rahimi, A. and Recht, B. (2007). Random features for large-scale kernel machines. *Advances in Neural Information Processing Systems* 20, 1177--1184. [papers.nips.cc/paper/3182](https://papers.nips.cc/paper/3182-random-features-for-large-scale-kernel-machines)
