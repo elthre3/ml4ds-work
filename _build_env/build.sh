@@ -16,6 +16,9 @@
 #   _build_env/build.sh site                          public render -> docs/ (unchanged pages come from _freeze/), teacher pages kept
 #                                                     (decks with notes, complete and instructor notebooks, teacher notes -> docs/teachers/;
 #                                                     for a released week, its stored notebook with solutions -> docs/solutions/)
+#   _build_env/build.sh release                       publish solutions after a block gained its link: render index.qmd alone, keep the
+#                                                     committed sitemap, copy linked weeks' stored notebooks with solutions, check.
+#                                                     No R, no LaTeX; refuses if any source other than a weeks/*/_index.qmd has changed
 #   _build_env/build.sh check                         gates; non-zero exit on any failure
 #   _build_env/build.sh push "<commit message>"       check, then git add/commit/push the current branch
 #   _build_env/build.sh deploy <delivery-folder> "<commit message>"    import, student, instructor, solutions, site, check, push (Dropbox fallback)
@@ -176,8 +179,14 @@ site() {
     find instructor/_rendered -name "*_instructor.html" -exec cp {} docs/teachers/ \;
     find instructor/_rendered -name "teacher_note*.html" -exec cp {} docs/teachers/ \;
   fi
-  # A notebook with solutions is published exactly while its week's block links to it: the stored
-  # page is copied, nothing is rendered. docs/solutions/ was removed with docs/ above.
+  # docs/solutions/ was removed with docs/ above.
+  publish_solutions
+}
+
+# A notebook with solutions is published exactly while its week's block links to it: the stored
+# page is copied, nothing is rendered.
+publish_solutions() {
+  local c w base f
   for c in instructor/weeks/*/notebooks/*_complete.qmd; do
     [ -e "$c" ] || continue
     w=$(basename "$(dirname "$(dirname "$c")")")
@@ -188,6 +197,28 @@ site() {
       cp "$f" docs/solutions/
     fi
   done
+}
+
+# A release changes only weeks' blocks, which are included by index.qmd alone (files starting
+# with _ are not rendered on their own). So it renders index.qmd and nothing else: no deck,
+# note or PDF is typeset, and neither R nor LaTeX is needed. Quarto rewrites sitemap.xml with
+# only the pages it rendered, so the committed one is kept; a release adds no page to it.
+# Tested on the week 10 release: the result was identical to that of site.
+release() {
+  local changed
+  changed=$( { git diff --name-only HEAD; git ls-files --others --exclude-standard; } \
+    | grep -v '^docs/' | grep -vE '^weeks/[^/]+/_index\.qmd$' | sort -u || true)
+  if [ -n "$changed" ]; then
+    echo "release: sources other than weeks' _index.qmd have changed; use build or site instead:"
+    echo "$changed"
+    exit 1
+  fi
+  quarto render index.qmd
+  if git ls-files --error-unmatch docs/sitemap.xml >/dev/null 2>&1; then
+    git checkout HEAD -- docs/sitemap.xml
+  fi
+  publish_solutions
+  check
 }
 
 build() {
@@ -305,6 +336,6 @@ deploy() {
 
 cmd="${1:-}"; shift || true
 case "$cmd" in
-  import|student|instructor|solutions|site|build|check|push|deploy) "$cmd" "$@" ;;
-  *) sed -n '2,24p' "$0"; exit 1 ;;
+  import|student|instructor|solutions|site|release|build|check|push|deploy) "$cmd" "$@" ;;
+  *) sed -n '2,27p' "$0"; exit 1 ;;
 esac
