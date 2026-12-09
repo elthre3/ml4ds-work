@@ -18,7 +18,7 @@
 #                                                     for a released week, its stored notebook with solutions -> docs/solutions/)
 #   _build_env/build.sh release                       publish solutions after a block gained its link: render index.qmd alone, keep the
 #                                                     committed sitemap, copy linked weeks' stored notebooks with solutions, check.
-#                                                     No R, no LaTeX; refuses if any source other than a weeks/*/_index.qmd has changed
+#                                                     No R, no LaTeX; refuses if anything but weeks/*/_index.qmd or _solutions/ has changed
 #   _build_env/build.sh check                         gates; non-zero exit on any failure
 #   _build_env/build.sh push "<commit message>"       check, then git add/commit/push the current branch
 #   _build_env/build.sh deploy <delivery-folder> "<commit message>"    import, student, instructor, solutions, site, check, push (Dropbox fallback)
@@ -207,9 +207,9 @@ publish_solutions() {
 release() {
   local changed
   changed=$( { git diff --name-only HEAD; git ls-files --others --exclude-standard; } \
-    | grep -v '^docs/' | grep -vE '^weeks/[^/]+/_index\.qmd$' | sort -u || true)
+    | grep -vE '^(docs|_solutions)/' | grep -vE '^weeks/[^/]+/_index\.qmd$' | sort -u || true)
   if [ -n "$changed" ]; then
-    echo "release: sources other than weeks' _index.qmd have changed; use build or site instead:"
+    echo "release: sources other than weeks' _index.qmd (or a stored page in _solutions/) have changed; use build or site instead:"
     echo "$changed"
     exit 1
   fi
