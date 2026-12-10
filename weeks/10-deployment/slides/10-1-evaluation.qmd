@@ -1,0 +1,1116 @@
+---
+title: "Machine learning"
+subtitle: "Week 10: deployment and evaluation"
+title-question: "A model wins a prediction competition. So what?"
+format:
+  revealjs:
+    theme: [default, ../../../theme/st310.scss]
+    # The title slide with the question above (theme/title-slide.html).
+    template-partials:
+      - ../../../theme/title-slide.html
+    slide-number: c/t
+    width: 1280
+    height: 720
+    margin: 0.06
+    code-line-numbers: false
+    fig-width: 7
+    fig-height: 4.2
+    fig-dpi: 150
+    progress: true
+    history: false
+    footer: "ST310 Machine Learning"
+    # Figures render at their fig-width/fig-height; an overfull slide then shows
+    # as overfull instead of auto-stretch shrinking the figure to fit.
+    auto-stretch: false
+    # Speaker notes are stripped from the public render unless the environment
+    # variable ST310_KEEP_NOTES is set (see _build_env/strip_notes.lua).
+    filters:
+      - ../../../_build_env/strip_notes.lua
+execute:
+  echo: false
+  warning: false
+  message: false
+  freeze: auto
+---
+
+```{r}
+#| label: setup
+#| include: false
+library(tidyverse)
+library(knitr)
+library(patchwork)
+library(glmnet)
+library(rpart)
+library(randomForest)
+library(xgboost)
+theme_set(theme_minimal(base_size = 18))
+# Figures on dark slides (chunk option dark: true): a transparent background and light ink.
+theme_dark_slide <- theme_minimal(base_size = 18) +
+  theme(text = element_text(colour = "white"), axis.text = element_text(colour = "grey85"),
+        panel.grid = element_line(colour = "#FFFFFF2E"),
+        plot.background = element_rect(fill = "transparent", colour = NA),
+        panel.background = element_rect(fill = "transparent", colour = NA),
+        legend.background = element_rect(fill = "transparent", colour = NA),
+        legend.key = element_rect(fill = "transparent", colour = NA))
+knitr::opts_hooks$set(dark = function(options) { if (isTRUE(options$dark)) options$dev.args <- list(bg = "transparent"); options })
+knitr::knit_hooks$set(dark = function(before, options) {
+  if (isTRUE(options$dark)) theme_set(if (before) theme_dark_slide else theme_minimal(base_size = 18))
+  NULL
+})
+options(knitr.table.format = "html")
+# Palette: viridis for the primary scale, magma for the second one.
+v_dark <- "#440154"; v_blue <- "#31688e"; v_teal <- "#21918c"; v_green <- "#5ec962"
+m_pink <- "#b73779"; m_purple <- "#8c2981"; m_orange <- "#fc8961"
+f3 <- function(x) sprintf("%.3f", x)
+f4 <- function(x) sprintf("%.4f", x)
+pct <- function(x, d = 1) paste0(sprintf(paste0("%.", d, "f"), 100 * x), "%")
+big <- function(x) format(round(x), big.mark = ",")
+bigm <- function(x) gsub(",", "{,}", big(x))   # inside math
+brier <- function(y, p) (y - p)^2
+auc <- function(y, p) { r <- rank(p); n1 <- sum(y == 1); n0 <- sum(y == 0); (sum(r[y == 1]) - n1 * (n1 + 1) / 2) / (n1 * n0) }
+logit <- function(u) log(u / (1 - u))
+# Table highlights: a shaded cell, and a change against the tuning rows with an arrow (worse is up for a loss)
+shade <- function(x) paste0('<span style="background:#f6e1ec; padding:0.05em 0.35em; border-radius:4px">', x, "</span>")
+chg <- function(new, old) paste0(f3(new), ' <span style="color:', ifelse(new > old, m_pink, v_teal), '; font-size:0.85em">',
+  ifelse(new > old, "&#9650;", "&#9660;"), sprintf("%.3f", abs(new - old)), "</span>")
+```
+
+```{r}
+#| label: data
+#| include: false
+# Synthetic patient-years released with Obermeyer et al. (2019) (data note: data/obermeyer.md), read from
+# the authors' repository; the course does not host the file. Inputs: every column measured in the year
+# before the outcomes (demographics, chronic conditions, costs, tests and medications), not race.
+hs <- read_csv("https://gitlab.com/labsysmed/dissecting-bias/-/raw/master/data/data_new.csv",
+               show_col_types = FALSE)
+outcomes_t <- c("risk_score_t", "program_enrolled_t", "gagne_sum_t", "cost_t", "cost_avoidable_t",
+                "bps_mean_t", "ghba1c_mean_t", "hct_mean_t", "cre_mean_t", "ldl_mean_t")
+inputs <- setdiff(names(hs), c(outcomes_t, "race"))
+X <- as.matrix(hs[inputs]); colnames(X) <- make.names(colnames(X))
+set.seed(310)   # the deck's one seed: the split, then every random step below, in order
+id <- sample(nrow(hs))
+i_train <- id[1:16000]; i_tune <- id[16001:24000]; i_test <- id[24001:36000]; i_res <- id[36001:nrow(hs)]
+cut_hi <- quantile(hs$cost_t[i_train], 0.75)   # the top quarter of next year's cost, on the training rows
+y <- as.numeric(hs$cost_t > cut_hi)
+q_train <- mean(y[i_train])
+```
+
+```{r}
+#| label: fits
+#| include: false
+# The competitors, with settings fixed before the tuning rows are scored (the lasso's lambda by
+# 5-fold cross-validation on the training rows).
+dtr <- data.frame(y = factor(y[i_train]), X[i_train, ])
+fit_tree <- rpart(y ~ ., dtr, cp = 0.002)
+fit_lasso <- cv.glmnet(X[i_train, ], y[i_train], family = "binomial", nfolds = 5)
+fit_logit <- glm(y ~ ., data.frame(y = y[i_train], X[i_train, ]), family = binomial)   # all inputs, no penalty; collinear inputs get NA coefficients
+fit_forest <- randomForest(X[i_train, ], factor(y[i_train]), ntree = 200, nodesize = 20)
+boost_fit <- function(target, objective) xgboost(x = X[i_train, ], y = target, objective = objective,
+  max_depth = 4, learning_rate = 0.05, nrounds = 400, nthread = 2)
+fit_boost <- boost_fit(factor(y[i_train]), "binary:logistic")
+predictors <- list(
+  baseline = function(Xn) rep(q_train, nrow(Xn)),
+  tree     = function(Xn) predict(fit_tree, data.frame(Xn))[, 2],
+  lasso    = function(Xn) as.numeric(predict(fit_lasso, Xn, s = "lambda.min", type = "response")),
+  logistic = function(Xn) as.numeric(predict(fit_logit, data.frame(Xn), type = "response")),
+  forest   = function(Xn) predict(fit_forest, Xn, type = "prob")[, 2],
+  boosting = function(Xn) predict(fit_boost, Xn))
+nice <- c(baseline = "baseline", tree = "tree", lasso = "lasso", logistic = "logistic regression", forest = "forest", boosting = "boosted trees")
+K <- length(predictors)
+score_rows <- function(i) sapply(predictors, function(f) f(X[i, , drop = FALSE]))
+P_tune <- score_rows(i_tune)
+L_tune <- brier(y[i_tune], P_tune)
+m_tune <- length(i_tune)
+lb <- tibble(model = colnames(L_tune), brier = colMeans(L_tune), se = apply(L_tune, 2, sd) / sqrt(m_tune)) |>
+  arrange(brier) |> mutate(name = nice[model])
+pair <- lb$model[1:2]                          # chosen on the tuning rows, before the test rows are opened
+d_tune <- L_tune[, pair[1]] - L_tune[, pair[2]]
+se_d_tune <- sd(d_tune) / sqrt(m_tune)
+cor_pair <- cor(L_tune[, pair[1]], L_tune[, pair[2]])
+# Hoeffding with the union bound over the K models, delta = 0.05
+t_K <- sqrt(log(2 * K / 0.05) / (2 * m_tune))
+n_resolved <- sum(dist(lb$brier) > 2 * t_K)
+sd_loss <- sd(L_tune[, pair[1]])
+# The test rows, opened once, for the pair
+P_test <- score_rows(i_test)
+L_test <- brier(y[i_test], P_test)
+m_test <- length(i_test)
+d_test <- L_test[, pair[1]] - L_test[, pair[2]]
+se_d_test <- sd(d_test) / sqrt(m_test)
+lead <- pair[1]
+```
+
+```{r}
+#| label: bootstrap
+#| include: false
+# A statistic that is not a mean of per-row losses: among the 3% of test patients with the highest
+# predicted probability, the share whose cost was in the top quarter. Bootstrap the test rows, the
+# models held fixed; each resampled row keeps both models' predictions.
+top_share <- function(p, yy, frac = 0.03) { k <- ceiling(frac * length(p)); mean(yy[order(p, decreasing = TRUE)[1:k]]) }
+yt <- y[i_test]
+prec <- c(top_share(P_test[, pair[1]], yt), top_share(P_test[, pair[2]], yt))
+B <- 1000
+boot_prec <- replicate(B, {
+  b <- sample(m_test, replace = TRUE)
+  top_share(P_test[b, pair[1]], yt[b]) - top_share(P_test[b, pair[2]], yt[b])
+})
+ci_prec <- quantile(boot_prec, c(0.05, 0.95))
+```
+
+```{r}
+#| label: shift
+#| include: false
+# Two deployments built from the reserved rows, which no model has seen. A sicker population: each row kept
+# with a probability rising with last year's number of chronic conditions (covariate shift: p(y | x) is
+# unchanged). High cost twice as common: every high-cost row kept, a third of the others (label shift:
+# p(x | y) is unchanged).
+keep_prob <- function(i) plogis(-1.5 + 0.5 * hs$gagne_sum_tm1[i])
+i_cov <- i_res[runif(length(i_res)) < keep_prob(i_res)]
+w_norm <- mean(keep_prob(i_train))
+w_tune <- keep_prob(i_tune) / w_norm           # w(x) = p_test(x) / p_train(x), known because we built the shift
+i_lab <- i_res[y[i_res] == 1 | runif(length(i_res)) < 1 / 3]
+q_test <- q_train / (q_train + (1 - q_train) / 3)   # the deployment proportion, known by construction
+P_cov <- score_rows(i_cov); L_cov <- brier(y[i_cov], P_cov)
+P_lab <- score_rows(i_lab); L_lab <- brier(y[i_lab], P_lab)
+shift_tab <- tibble(model = names(predictors), tune = colMeans(L_tune), weighted = colMeans(w_tune * L_tune),
+                    cov = colMeans(L_cov), lab = colMeans(L_lab)) |>
+  mutate(name = nice[model]) |> arrange(tune)
+se_w <- sd(w_tune * L_tune[, lead]) / sqrt(m_tune)
+ess <- sum(w_tune)^2 / sum(w_tune^2)
+# Label shift: the intercept fix for the leader, and the ranking (AUC) it cannot change
+p_lab <- P_lab[, lead]
+p_fix <- plogis(qlogis(p_lab) + logit(q_test) - logit(q_train))
+lab_fix <- c(before = mean(brier(y[i_lab], p_lab)), after = mean(brier(y[i_lab], p_fix)))
+auc_tab <- c(tune = auc(y[i_tune], P_tune[, lead]), cov = auc(y[i_cov], P_cov[, lead]), lab = auc(y[i_lab], p_lab))
+c_old <- plogis(logit(0.5) - (logit(q_test) - logit(q_train)))   # the old score's threshold for c* = 1/2
+cal_slope <- function(p, yy) coef(glm(yy ~ qlogis(p), family = binomial))[[2]]   # 1 for a calibrated score
+slope_tab <- c(tune = cal_slope(P_tune[, lead], y[i_tune]), cov = cal_slope(P_cov[, lead], y[i_cov]))
+reliab <- function(p, yy, panel) tibble(p = p, y = yy) |> mutate(bin = ntile(p, 10)) |>
+  group_by(bin) |> summarise(pred = mean(p), obs = mean(y), .groups = "drop") |> mutate(panel = panel)
+rel <- bind_rows(
+  reliab(P_tune[, lead], y[i_tune], "tuning rows"),
+  reliab(P_cov[, lead], y[i_cov], "sicker population"),
+  reliab(p_lab, y[i_lab], "high cost twice as common"),
+  reliab(p_fix, y[i_lab], "high cost twice as common, intercept fixed"))
+```
+
+```{r}
+#| label: health
+#| include: false
+# Part 3, on the test rows: the leader's score against next year's health. Then the same learner, boosted
+# trees with the same settings, trained on other targets.
+te <- hs[i_test, ] |> mutate(p = P_test[, lead], high = yt, pct = 100 * rank(p) / n(),
+                             race = factor(race, levels = c("black", "white"), labels = c("Black", "White")))
+bins <- te |> mutate(bin = pmin(ceiling(pct / 5), 20)) |> group_by(race, bin) |>
+  summarise(pct = 5 * bin[1] - 2.5, high = mean(high), cond = mean(gagne_sum_t), n = n(), .groups = "drop")
+top <- te |> filter(pct > 97)
+cond_top <- top |> group_by(race) |> summarise(cond = mean(gagne_sum_t), n = n())
+cal_top <- top |> group_by(race) |> summarise(high = mean(high))
+enrolled_top <- mean(hs$program_enrolled_t[rank(hs$risk_score_t) > 0.97 * nrow(hs)])   # the commercial score's top 3%, all rows
+cost_gap_fit <- summary(lm(cost_t ~ factor(gagne_sum_t) + race, data = hs))$coefficients["racewhite", ]   # White minus Black, all rows
+cost_gap <- cost_gap_fit[[1]]; cost_gap_se <- cost_gap_fit[[2]]
+fit_cost  <- boost_fit(hs$cost_t[i_train], "reg:squarederror")
+fit_avoid <- boost_fit(hs$cost_avoidable_t[i_train], "reg:squarederror")
+fit_cond  <- boost_fit(hs$gagne_sum_t[i_train], "reg:squarederror")
+label_scores <- list(
+  "Top quarter of cost (the competition)" = te$p,
+  "Total cost" = predict(fit_cost, X[i_test, ]),
+  "Avoidable cost" = predict(fit_avoid, X[i_test, ]),
+  "Active chronic conditions" = predict(fit_cond, X[i_test, ]),
+  "The commercial score (in the data)" = te$risk_score_t)
+flag <- function(s) rank(s, ties.method = "first") > 0.97 * length(s)
+label_tab <- imap_dfr(label_scores, function(s, nm) {
+  f <- flag(s)
+  tibble(label = nm, black = mean(te$race[f] == "Black"), cond = mean(te$gagne_sum_t[f]),
+         cost = sum(te$cost_t[f]) / sum(te$cost_t))
+})
+share_black <- mean(te$race == "Black")
+boot_lab <- replicate(B, {
+  b <- sample(m_test, replace = TRUE)
+  s1 <- label_scores[[4]][b]; s0 <- label_scores[[1]][b]; r <- te$race[b]
+  mean(r[flag(s1)] == "Black") - mean(r[flag(s0)] == "Black")
+})
+ci_lab <- quantile(boot_lab, c(0.05, 0.95))
+lab_diff <- label_tab$black[4] - label_tab$black[1]   # the observed change; the bootstrap gives only the interval
+```
+
+```{r}
+#| label: optics
+#| include: false
+# Ptolemy's table for light passing from air into water (Feynman, Lectures, vol. I, Table 26-1): its second
+# differences are all -1/2, so it is the quadratic below. Snell's law: sin(i) = n sin(r).
+ptolemy <- tibble(i = seq(10, 80, 10), r = c(8, 15.5, 22.5, 29, 35, 40.5, 45.5, 50))
+quad <- function(i) 8.25 * (i / 10) - 0.25 * (i / 10)^2
+snell <- function(i, n) asin(sin(i * pi / 180) / n) * 180 / pi
+gap_water <- max(abs(ptolemy$r - snell(ptolemy$i, 1.33)))
+gap_glass <- abs(quad(c(10, 80)) - snell(c(10, 80), 1.5))
+```
+
+## Where we left off {minutes="3"}
+
+::: {.notes}
+The title slide's question first (its minutes are counted here). Collect two or three answers; come back to them in the conclusion.
+The Netflix slides: the winning model was never deployed; the data re-identified people.
+:::
+
+The Netflix prize (\$1,000,000) went to a model that was never deployed
+
+::: {.leave}
+Winning a competition is not always useful
+:::
+
+Today, what a winning score means:
+
+- Variability in winning scores
+- Distribution shift in test data
+- Limits of prediction
+
+## {.inverse}
+
+::: {.notes}
+Compress: the outline of the three parts.
+
+94 minutes on the scale: 82 of content, 7 on dark slides, 5 for the survey; budget about 76 with the survey, so cut about 18. Dark = rush or skip. No proof in the lecture.
+
+Questions: how to compare two models on the same rows; which grid is the new CIFAR-10 test set; what we can say about the risk on patients whose outcomes we do not have; what could still be wrong with the winning score.
+
+Cut order: dark slides; "Against predictive optimization"; "Ptolemy's curve in glass"; "More warnings for data about humans"; "Reweighting the tuning rows"; one of the two deployment cases.
+
+Derived: the covariate-shift and label-shift identities. Stated: Hoeffding's inequality, adaptive drift.
+:::
+
+### Evaluation, distribution shift, and deployment
+
+Part 1: the leaderboard
+
+Part 2: when test data shifts
+
+Part 3: prediction vs action
+
+## {.inverse .center}
+
+::: {.notes}
+Compress: pair the comparison; Hoeffding bounds every score at once; choose before opening the test rows; resample the rows for anything that is not a mean.
+:::
+
+### Part 1: the leaderboard
+
+## Data: patients of a health system {minutes="2"}
+
+::: {.notes}
+Synthetic rows: generated by trees fitted to the study's data (the R package synthpop), so no row is a real patient; every number today is about these rows. Their dictionary: the rows do not take clustering by patient into account.
+Race is in the data and is not an input, as in the commercial algorithm.
+:::
+
+Obermeyer et al. (2019) studied a commercial algorithm that a US health system used to predict patients' costs, and released synthetic rows that mimic their data: `r big(nrow(hs))` patient-years (`r big(sum(hs$race == "black"))` Black, `r big(sum(hs$race == "white"))` White)
+
+- **Inputs**, from the year before: age band, sex, 33 chronic conditions and their count, 13 kinds of cost, 94 test results and medications (`r length(inputs)` columns)
+- **Outcomes**, the year after: cost, number of active chronic conditions, test results
+- **Task**: predict whether next year's cost will be in the top quarter (above \$`r big(cut_hi)` on the training rows), as a probability $\hat p(x)$
+- **Score**: the **Brier score**, squared error for a probability, $\ell(y, \hat p) = (y - \hat p)^2$, between 0 and 1
+
+Split once at random: `r big(length(i_train))` training, `r big(m_tune)` tuning, `r big(m_test)` test, `r big(length(i_res))` kept back for later
+
+## CTF competition: the tuning leaderboard {minutes="2"}
+
+::: {.notes}
+Outcome: whether next year's cost is in the top quarter. Baseline: a constant, the training rate `r f3(q_train)`, for everyone. Logistic regression: all `r length(inputs)` inputs, no penalty (`r sum(is.na(coef(fit_logit)))` coefficients not estimable: collinear inputs). Settings fixed before scoring; the lasso's lambda by cross-validation on the training rows.
+Teal: plus or minus two standard errors, one model at a time. Pink: plus or minus t_K, Hoeffding with the union bound, all six at once; the next two slides.
+:::
+
+```{r}
+#| label: leaderboard
+#| fig-width: 10
+#| fig-height: 3.5
+#| fig-align: center
+lb_d <- lb |> mutate(name = fct_reorder(name, -brier), yy = as.numeric(name))
+lb_bars <- bind_rows(
+  lb_d |> transmute(yy = yy + 0.15, lo = brier - 2 * se, hi = brier + 2 * se, kind = "se"),
+  lb_d |> transmute(yy = yy - 0.15, lo = brier - t_K, hi = brier + t_K, kind = "hoeffding"))
+ggplot() +
+  geom_errorbar(data = lb_bars, aes(xmin = lo, xmax = hi, y = yy, colour = kind), width = 0.2, linewidth = 1, orientation = "y") +
+  geom_point(data = lb_d, aes(brier, yy), size = 3.5, colour = v_dark) +
+  scale_y_continuous(breaks = lb_d$yy, labels = as.character(lb_d$name)) +
+  scale_colour_manual(values = c(se = v_teal, hoeffding = m_pink), breaks = c("se", "hoeffding"), name = NULL,
+                      labels = c(expression(phantom() %+-% 2 ~ "standard errors"), expression(phantom() %+-% t[K] ~ "(Hoeffding, all six at once)"))) +
+  labs(x = "Brier score on the 8,000 tuning patients (lower is better)", y = NULL) +
+  theme(legend.position = "bottom", panel.grid.minor = element_blank())
+```
+
+Five models are within `r f3(lb$brier[K - 1] - lb$brier[1])` of each other. The teal bars are about `r f3(4 * mean(lb$se))` wide, the pink `r f3(2 * t_K)`
+
+## A score and its risk {minutes="3"}
+
+::: {.notes}
+Heuristic, not a proof: the normal tail at the largest variance a loss in [0, 1] allows.
+Figure: m = 50 losses that are 0 or 1, so the number of losses equal to 1 is Binomial(50, R); exact tails from dbinom. Black: risk 1/2; dashed: risk 0.1, where the bound is loose.
+:::
+
+A score is a mean of $m$ independent losses, $\hat R = \frac1m\sum_j \ell_j$, with mean $R$, the risk
+
+::: {.retrieval}
+A loss between 0 and 1 has variance at most $\frac14$, so $\mathrm{Var}(\hat R) \le \frac{1}{4m}$
+:::
+
+If $\hat R$ were normal with that variance: $P\big(|\hat R - R| \ge t\big) \le 2e^{-t^2/(2\sigma^2)}$ with $\sigma^2 = \frac{1}{4m}$, which is $2e^{-2mt^2}$
+
+::: {.columns}
+::: {.column width="56%"}
+```{r}
+#| label: tails
+#| fig-width: 6.6
+#| fig-height: 2.9
+m_h <- 50
+tails <- expand_grid(t = seq(0.01, 0.4, by = 0.0025), R = c(0.5, 0.1)) |>
+  mutate(exact = map2_dbl(t, R, function(t, R) {
+    k <- 0:m_h; sum(dbinom(k, m_h, R)[abs(k / m_h - R) >= t - 1e-12]) }),
+    normal = 2 * pnorm(-t / sqrt(R * (1 - R) / m_h)), bound = 2 * exp(-2 * m_h * t^2))
+ggplot(tails, aes(t)) +
+  geom_line(data = filter(tails, R == 0.5), aes(y = bound, colour = "bound, 2exp(-2mt²)"), linewidth = 1.3) +
+  geom_line(data = filter(tails, R == 0.5), aes(y = normal, colour = "normal approximation"), linewidth = 1) +
+  geom_step(data = filter(tails, R == 0.5), aes(y = exact, colour = "exact (binomial), risk 1/2"), linewidth = 0.9) +
+  geom_step(data = filter(tails, R == 0.1), aes(y = exact, colour = "exact (binomial), risk 0.1"), linewidth = 0.9, linetype = "dashed") +
+  scale_y_log10(limits = c(1e-6, 2), labels = scales::label_log()) +
+  scale_colour_manual(values = c("bound, 2exp(-2mt²)" = m_pink, "normal approximation" = v_teal,
+                                 "exact (binomial), risk 1/2" = "black", "exact (binomial), risk 0.1" = "grey40"), name = NULL) +
+  labs(x = "t", y = "P(|score − risk| ≥ t)") +
+  theme(legend.text = element_text(size = 13), legend.key.width = unit(1.2, "lines"))
+```
+:::
+::: {.column width="44%"}
+$m = 50$ losses of 0 or 1, so $m\hat R$ is binomial: the exact tail is a binomial probability
+
+The central limit theorem makes the normal shape plausible, but does not control the far tail at a fixed $m$
+:::
+:::
+
+## Hoeffding's inequality {minutes="3"}
+
+::: {.notes}
+The proof is an earlier seminar problem with Markov's inequality on e^(lambda D); the lemma is stated.
+Loose here: the range, 1, in place of the losses' sd, `r f3(sd_loss)`; and each score separately, not the difference.
+:::
+
+::: {.leave}
+**Hoeffding's inequality** (stated). If $Z_1, \ldots, Z_m$ are independent with $0 \le Z_i \le 1$ and $\bar Z$ is their mean, then for every $t > 0$ and every $m$, $P\big(|\bar Z - \mathbb E\bar Z| \ge t\big) \le 2e^{-2mt^2}$
+:::
+
+Why it holds for every $m$:
+
+1. Markov's inequality on $e^{\lambda D}$, $D = \bar Z - \mathbb E\bar Z$; by independence, $\mathbb E\big[e^{\lambda D}\big]$ is a product of $m$ factors $\mathbb E\big[e^{(\lambda/m)(Z_i - \mathbb E Z_i)}\big]$
+2. **Hoeffding's lemma** (stated): each factor is at most what a normal with mean 0 and variance $\frac14$ would give, $e^{\lambda^2/(8m^2)}$; then choose $\lambda$
+
+. . .
+
+$K$ models fixed in advance, union bound: all within $t_K = \sqrt{\log(2K/\delta)/(2m)}$ of their risks, with probability at least $1 - \delta$. With $K = `r K`$, $m = `r bigm(m_tune)`$, $\delta = 0.05$: $t_K = `r f3(t_K)`$, and only `r n_resolved` of the `r choose(K, 2)` pairs differ by more than $2t_K$: too loose to separate close models
+
+## Comparing two models on the same rows {minutes="3"}
+
+::: {.notes}
+QUESTION: the bars overlap; how would you use the same 8,000 patients to compare the two?
+
+Pair the losses, patient by patient. Correlation of the two models' per-patient losses: `r sprintf("%.2f", cor_pair)`.
+The pair for the test rows is chosen here, before they are opened: the pair, the difference, two standard errors. Paired standard error `r f4(se_d_tune)` against `r f4(lb$se[1])` for one score. The test rows are used again in part 3, to describe the winner; nothing is selected on them there.
+:::
+
+::: {.ask}
+The leaders' bars overlap. How would you compare them on these `r big(m_tune)` patients?
+:::
+
+. . .
+
+Pair them: $\Delta_j = \ell\big(y_j, \hat p_A(x_j)\big) - \ell\big(y_j, \hat p_B(x_j)\big)$, so the difference of scores is $\bar\Delta$, standard error $\mathrm{sd}(\Delta)/\sqrt m$
+
+- $\mathrm{Var}(\ell_A - \ell_B) = \mathrm{Var}(\ell_A) + \mathrm{Var}(\ell_B) - 2\,\mathrm{Cov}(\ell_A, \ell_B)$: the models err on the same patients
+
+These rows picked the leaders and favor them. Fix the pair; score it once on the test rows:
+
+```{r}
+#| label: test-table
+tibble(` ` = c("tuning rows", "test rows"),
+       a = f3(c(mean(L_tune[, pair[1]]), mean(L_test[, pair[1]]))),
+       b = f3(c(mean(L_tune[, pair[2]]), mean(L_test[, pair[2]]))),
+       d = c(sprintf("%.4f ± %.4f", mean(d_tune), 2 * se_d_tune), sprintf("%.4f ± %.4f", mean(d_test), 2 * se_d_test))) |>
+  setNames(c(" ", nice[pair[1]], nice[pair[2]], "difference ± 2 SE")) |>
+  kable(align = "lccc")
+```
+
+## Another method: resampling {.inverse}
+
+::: {.notes}
+Skip if behind. The bootstrap of the test rows, B = `r B`; for a mean it reproduces sd/sqrt(m). Retrieval: bagging's bootstrap samples.
+:::
+
+A program enrolls the 3% with the highest scores. Who is in the top 3% depends on every patient's score, so the share below is not a mean of per-patient losses: no $\mathrm{sd}/\sqrt m$
+
+**Bootstrap the test rows**: draw $m$ rows with replacement, recompute, repeat $B = `r B`$ times; each row keeps both models' predictions
+
+| Top 3% of the test rows (`r big(ceiling(0.03 * m_test))` patients) | `r nice[pair[1]]` | `r nice[pair[2]]` | difference |
+|---|:-:|:-:|:-:|
+| share with top-quarter cost | `r pct(prec[1])` | `r pct(prec[2])` | `r sprintf("%.1f", 100 * (prec[1] - prec[2]))` points |
+| 90% bootstrap interval | | | `r sprintf("%.1f", 100 * ci_prec[1])` to `r sprintf("%.1f", 100 * ci_prec[2])` |
+
+The interval contains 0: this number does not separate them
+
+## {.inverse .center}
+
+::: {.notes}
+Compress: a test set collected again; two deployments that met shifted data; a score is evidence about one distribution; under covariate shift reweight by p_test/p_train; under label shift move the intercept; other changes in p(y | x) need new outcomes.
+:::
+
+### Part 2: when test data shifts
+
+## CIFAR-10, collected again {minutes="2"}
+
+::: {.notes}
+QUESTION: one grid is the original CIFAR-10 test set, one a new test set made the same way; which is new?
+Recht et al. (2019), appendix B, Figure 3: two images per class, chosen at random. Their footnote: A is the new test set.
+:::
+
+CIFAR-10: small images in ten classes. Recht et al. (2019) collected a new test set by repeating the original procedure
+
+::: {.columns}
+::: {.column width="64%"}
+![](img/recht_cifar_grids.png){width="100%"}
+:::
+::: {.column width="36%"}
+::: {.ask}
+One grid is from the original test set, one from the new one. Which is new?
+:::
+
+::: {.fragment}
+A is new. Every model trained on CIFAR-10 scored lower on it
+:::
+:::
+:::
+
+## Scores that move {minutes="3"}
+
+::: {.notes}
+Adaptive drift, stated. What fails is Hoeffding for each adaptive model, not the union: given the model, its losses on the rows that chose it are not an unbiased sample of its risk. Recht et al. (2019), section 2 (the three gaps, written there for accuracy; they call the sampling term the generalization gap), section 3.3 and Table 1 (82.9 to 72.2).
+Checked through a reading of the arXiv text, not line by line.
+:::
+
+**Adaptive drift** (stated). If the candidates depend on earlier scores on the same rows (tune, look, tune again), Hoeffding's inequality no longer applies: each new model was chosen using those rows, so its losses on them are biased estimates of its risk. A test set scored once, for models fixed before, does not move
+
+Recht et al. (2019) built new test sets for CIFAR-10 and ImageNet to the original recipe. Accuracy fell for every model, many by about 10 points (the best ImageNet model from 82.9% to 72.2%), with the order of the models almost unchanged. They split the change into three gaps:
+
+$$
+\hat R_{\text{new}} - \hat R_{\text{old}} = \underbrace{\hat R_{\text{new}} - R_{\text{new}}}_{\text{sampling}} \;+\; \underbrace{R_{\text{new}} - R_{\text{old}}}_{\text{distribution}} \;+\; \underbrace{R_{\text{old}} - \hat R_{\text{old}}}_{\text{adaptivity}}
+$$
+
+and their evidence points to the distribution: slightly harder images
+
+## Shift in deployment: a pre-trial risk tool {minutes="2"}
+
+::: {.notes}
+Wang et al. (2024), section 3.3, for the PSA and the base rates. The arithmetic is an illustration with made-up rates: sensitivity 0.6, false positive rate 0.1, held fixed (label shift keeps p(x | y), so these stay put).
+:::
+
+The PSA tool was built on 1.5 million cases from about 300 US jurisdictions. In some places where it is used, violent re-arrest is more than 10 times rarer (Wang et al. 2024)
+
+An illustration with made-up rates: the tool flags 60% of those who will be re-arrested for violence and 10% of the others
+
+| Of 1,000 defendants | Base rate 10% | Base rate 1% |
+|---|:-:|:-:|
+| would be re-arrested for violence | 100 | 10 |
+| flagged and would be re-arrested | 60 | 6 |
+| flagged and would not | 90 | 99 |
+| **share of flagged who would be re-arrested** | **40%** | **6%** |
+
+Same tool, same thresholds. Where the base rate is low, 99 of every 105 people it flags, and a judge may hold in jail before trial, would not have been re-arrested for violence
+
+## Shift in deployment: a sepsis alarm in a pandemic {minutes="2"}
+
+::: {.notes}
+Wong et al. (2021), abstract and results: Michigan Medicine, 38,455 hospitalizations, 2018 to 2019. Finlayson et al. (2021): the April 2020 deactivation and the reason.
+:::
+
+The Epic Sepsis Model, in hundreds of US hospitals, alerts clinicians to patients who may be developing sepsis
+
+- At Michigan Medicine before the pandemic, it alerted on 18% of hospitalized patients; clinicians would need to check 8 patients to find one with sepsis, and it did not flag 67% of the patients who had sepsis (Wong et al. 2021)
+- In spring 2020, COVID-19 changed who was in hospital, and a fever said much less about bacterial sepsis: $p(y \mid x)$ moved. Alerts that pointed to no sepsis multiplied, and in April 2020 the hospital switched the model off (Finlayson et al. 2021)
+
+Each false alert takes a clinician's time; during a surge, there is less of it. Switching the model off left no automated warning at all
+
+## Kinds of distribution shift {minutes="2"}
+
+::: {.notes}
+In distribution: new rows from the distribution the model was scored on, which is what a test set measures. Out of distribution: anything else.
+:::
+
+A test set measures performance **in distribution**: new rows from $p_{\text{train}}(x, y)$. A deployed model meets rows from $p_{\text{test}}(x, y)$; if it differs, the model is **out of distribution** (OOD)
+
+Every joint distribution factors two ways: $\quad p(x, y) = p(x)\,p(y \mid x) = p(y)\,p(x \mid y)$
+
+| | Changes | Stays the same |
+|---|---|---|
+| **Covariate shift** | $p(x)$ | $p(y \mid x)$ |
+| **Label shift** | $p(y)$, and with it $p(x)$ and $p(y \mid x)$ | $p(x \mid y)$ |
+| **Other shift** | $p(y \mid x)$, in some other way | other assumptions needed |
+
+The new test images: a new collection, slightly harder images. The pre-trial tool: label shift. The sepsis alarm: $p(y \mid x)$ moved
+
+## Graphs of distribution shift types {minutes="2"}
+
+::: {.notes}
+Simulated, one input. Top row: the inputs in each population. Bottom row: P(Y = 1 | x).
+Label shift: p(x | y) fixed, so the mix of the two classes moves p(x), and the curve moves by a constant on the log-odds scale.
+:::
+
+```{r}
+#| label: shift-kinds
+#| fig-width: 13
+#| fig-height: 5.2
+xs <- seq(-4, 5, length.out = 400)
+kinds <- c("covariate shift\np(x) changes, p(y | x) fixed", "label shift\np(y) changes, p(x | y) fixed", "other shift\np(y | x) changes")
+mix <- function(x, q) (1 - q) * dnorm(x, -1) + q * dnorm(x, 1)   # p(x | 0) = N(-1, 1), p(x | 1) = N(1, 1)
+post <- function(x, q) plogis(2 * x + qlogis(q))                  # the posterior for that mixture
+pics <- bind_rows(
+  tibble(kind = kinds[1], x = xs, population = "training", px = dnorm(xs), py = post(xs, 0.25)),
+  tibble(kind = kinds[1], x = xs, population = "deployment", px = dnorm(xs, 1.5), py = post(xs, 0.25)),
+  tibble(kind = kinds[2], x = xs, population = "training", px = mix(xs, 0.25), py = post(xs, 0.25)),
+  tibble(kind = kinds[2], x = xs, population = "deployment", px = mix(xs, 0.5), py = post(xs, 0.5)),
+  tibble(kind = kinds[3], x = xs, population = "training", px = dnorm(xs), py = post(xs, 0.25)),
+  tibble(kind = kinds[3], x = xs, population = "deployment", px = dnorm(xs), py = plogis(0.6 * xs + 0.3))) |>
+  pivot_longer(c(px, py), names_to = "row", values_to = "value") |>
+  mutate(kind = factor(kind, levels = kinds),
+         row = factor(row, levels = c("px", "py"), labels = c("p(x)", "P(Y = 1 | x)")),
+         population = factor(population, levels = c("training", "deployment")))
+ggplot(pics, aes(x, value, colour = population, linetype = population)) +
+  geom_line(linewidth = 1.2) +
+  facet_grid(row ~ kind, scales = "free_y", switch = "y") +
+  scale_colour_manual(values = c(training = v_teal, deployment = m_pink), name = NULL) +
+  scale_linetype_manual(values = c(training = "solid", deployment = "dashed"), name = NULL) +
+  labs(x = "x", y = NULL) +
+  theme(strip.placement = "outside", legend.position = "bottom", axis.text.y = element_blank(),
+        panel.grid.minor = element_blank(), strip.text = element_text(size = 18), legend.text = element_text(size = 20))
+```
+
+## Two shifted populations of our patients {minutes="2"}
+
+::: {.notes}
+Both are built from the rows kept back, so we know what changed. `r big(length(i_cov))` and `r big(length(i_lab))` patients.
+Arrows: the change from the tuning rows; up is worse (a higher Brier score).
+:::
+
+From the `r big(length(i_res))` patients kept back, two populations where we know what changed:
+
+- **Sicker** (covariate shift): kept with a probability rising with last year's chronic conditions
+- **High cost twice as common** (label shift): every high-cost patient, a third of the others
+
+```{r}
+#| label: shift-pictures
+#| fig-width: 12
+#| fig-height: 2.9
+pops <- c("tuning rows", "sicker", "high cost twice as common")
+cond <- bind_rows(tibble(pop = pops[1], k = hs$gagne_sum_tm1[i_tune]), tibble(pop = pops[2], k = hs$gagne_sum_tm1[i_cov])) |>
+  mutate(k = pmin(k, 8)) |> count(pop, k) |> group_by(pop) |> mutate(share = n / sum(n)) |> ungroup()
+pa <- ggplot(cond, aes(k, share, fill = pop)) + geom_col(position = "dodge", width = 0.8) +
+  scale_fill_manual(values = c("tuning rows" = v_teal, "sicker" = m_pink), name = NULL) +
+  scale_x_continuous(breaks = 0:8, labels = c(0:7, "8+")) +
+  labs(x = "chronic conditions last year", y = "share") + theme(legend.position = "top")
+hi <- tibble(pop = factor(pops[c(1, 3)], levels = pops[c(1, 3)]), share = c(mean(y[i_tune]), mean(y[i_lab])))
+pb <- ggplot(hi, aes(pop, share, fill = pop)) + geom_col(width = 0.55) +
+  geom_text(aes(label = pct(share)), vjust = -0.3, size = 6) +
+  scale_fill_manual(values = c(v_teal, m_pink), guide = "none") +
+  scale_y_continuous(limits = c(0, 0.62)) + labs(x = NULL, y = "share with high cost")
+patchwork::wrap_plots(pa, pb, nrow = 1, widths = c(1.6, 1))
+```
+
+Winner's Brier score: `r f3(shift_tab$tune[shift_tab$model == lead])` tuning, `r f3(shift_tab$cov[shift_tab$model == lead])` sicker, `r f3(shift_tab$lab[shift_tab$model == lead])` high cost twice as common
+
+## Covariate shift {minutes="4"}
+
+::: {.notes}
+QUESTION: the new patients' outcomes are not known yet; what can we say about a model's risk on them?
+
+One line per step: tower property; the assumption that p(y | x) did not change; multiply and divide by p_train, which needs overlap; tower property back. Inverse propensity weighting: the same move.
+:::
+
+::: {.ask}
+The new patients' costs are not known yet. What is a model's risk on them?
+:::
+
+. . .
+
+$p_{\text{test}}$: where the model will be used. $r_{\text{test}}(x)$, $r_{\text{train}}(x)$: the expected loss $\mathbb E[\ell(Y, f(X)) \mid X = x]$ under each. $w(x) = p_{\text{test}}(x)/p_{\text{train}}(x)$
+
+$$
+\begin{alignedat}{2}
+R_{\text{test}}(f) &= \mathbb E_{\text{test}}\big[r_{\text{test}}(X)\big] &\quad& \color{gray}\small\text{tower property} \\[2pt]
+&\class{fragment}{{}= \mathbb E_{\text{test}}\big[r_{\text{train}}(X)\big]}
+&& \class{fragment}{\color{gray}\small\text{covariate shift: } p_{\text{test}}(y \mid x) = p_{\text{train}}(y \mid x)} \\[2pt]
+&\class{fragment}{{}= \textstyle\int r_{\text{train}}(x)\, w(x)\, p_{\text{train}}(x)\, dx}
+&& \class{fragment}{\color{gray}\small\text{needs } p_{\text{train}}(x) > 0 \text{ wherever } p_{\text{test}}(x) > 0} \\[2pt]
+&\class{fragment}{{}= \mathbb E_{\text{train}}\big[w(X)\, \ell(Y, f(X))\big]}
+&& \class{fragment}{\color{gray}\small\text{tower property again}}
+\end{alignedat}
+$$
+
+::: {.retrieval}
+Inverse propensity weighting: weight $1/\pi(Z)$, needing $0 < \pi(Z) < 1$
+:::
+
+## Reweighting the tuning rows {minutes="2"}
+
+::: {.notes}
+The weights are needed to evaluate a fixed model's risk on the new population; whether to fit with them is a separate question.
+w is known because we built the shift; in practice it is estimated, and that is the seminar's complication.
+Effective sample size of the weights: `r big(ess)` of `r big(m_tune)`.
+:::
+
+The covariate-shift identity on the tuning rows, $\frac1m\sum_j w(x_j)\,\ell_j$, estimates the score on the sicker population:
+
+```{r}
+#| label: reweight-dots
+#| fig-width: 11
+#| fig-height: 3.3
+rw <- shift_tab |> mutate(name = fct_reorder(name, -tune))
+rwl <- rw |> select(name, tune, weighted, cov) |> pivot_longer(-name, names_to = "kind", values_to = "brier") |>
+  mutate(kind = factor(kind, c("tune", "weighted", "cov"), c("tuning rows, unweighted", "tuning rows, reweighted (estimate)", "sicker population (truth)")))
+ggplot(rwl, aes(brier, name)) +
+  geom_segment(data = rw, aes(x = tune, xend = weighted, y = name, yend = name), colour = "grey70",
+               arrow = arrow(length = unit(0.1, "inches")), linewidth = 0.8) +
+  geom_errorbar(data = filter(rw, model == lead), aes(xmin = weighted - 2 * se_w, xmax = weighted + 2 * se_w, y = name),
+                inherit.aes = FALSE, width = 0.3, colour = m_pink, orientation = "y") +
+  geom_point(aes(colour = kind, shape = kind, size = kind), stroke = 1.6) +
+  scale_colour_manual(values = c("grey55", m_pink, v_teal), name = NULL) +
+  scale_shape_manual(values = c(16, 16, 1), name = NULL) + scale_size_manual(values = c(3, 3.5, 6), name = NULL) +
+  labs(x = "Brier score", y = NULL) + theme(legend.position = "right", legend.text = element_text(size = 14))
+```
+
+The weights add variance: for `r nice[lead]`, the reweighted score has standard error `r f4(se_w)`, against `r f4(lb$se[1])` unweighted
+
+## Label shift {minutes="3"}
+
+::: {.notes}
+Bayes' rule, odds form: the likelihood ratio p(x | 1)/p(x | 0) is what stays fixed. A calibrated score S that is not the posterior: the same identity, conditioning on S, since S given Y is unchanged.
+Here q_train = `r f3(q_train)`, q_test = `r f3(q_test)`; for c* = 1/2 the old score's threshold becomes `r f3(c_old)`.
+`r nice[lead]`, high cost twice as common: Brier `r f3(lab_fix[1])` as it stands, `r f3(lab_fix[2])` with the intercept moved; AUC `r f3(auc_tab["lab"])` against `r f3(auc_tab["tune"])` on the tuning rows.
+:::
+
+Write $q = P(Y = 1)$: $q_{\text{train}}$ in training, $q_{\text{test}}$ in deployment. If $p(x \mid y)$ is unchanged, Bayes' rule in odds changes only the last factor:
+
+$$
+\begin{aligned}
+\frac{P(Y = 1 \mid X = x)}{P(Y = 0 \mid X = x)} &= \frac{p(x \mid 1)}{p(x \mid 0)} \cdot \frac{q}{1 - q} \\[4pt]
+\operatorname{logit} P_{\text{test}}(Y = 1 \mid X = x) &= \operatorname{logit} P_{\text{train}}(Y = 1 \mid X = x) + \operatorname{logit} q_{\text{test}} - \operatorname{logit} q_{\text{train}}
+\end{aligned}
+$$
+
+- The fix: move the intercept (a recalibration with the slope kept at 1), with $q_{\text{test}}$ known or estimated
+- With unchanged costs, the optimal threshold on the correct deployment probability is still $c^\star$; the old score needs a new threshold. The order of patients by score does not change
+
+## Accuracy, calibration, and ranking under shift {minutes="3"}
+
+::: {.notes}
+Calibration of the leader, by deciles of its prediction. Under covariate shift it is roughly kept, worse at the top (calibration slope `r sprintf("%.2f", slope_tab["cov"])`, against `r sprintf("%.2f", slope_tab["tune"])` on the tuning rows), because the model is not exactly p(y | x). None of this is guaranteed.
+AUC is kept under label shift because the score's distribution within each class is fixed; precision in the top 3% still changes with prevalence.
+:::
+
+```{r}
+#| label: reliability
+#| fig-width: 11.5
+#| fig-height: 2.6
+#| fig-align: center
+rel |> mutate(panel = fct_inorder(panel)) |>
+  ggplot(aes(pred, obs)) +
+  geom_abline(colour = "grey60", linetype = "dashed") +
+  geom_line(colour = v_teal, linewidth = 0.9) + geom_point(colour = v_dark, size = 2.2) +
+  facet_wrap(~ panel, nrow = 1, labeller = label_wrap_gen(24)) +
+  coord_cartesian(xlim = c(0, 1), ylim = c(0, 1)) +
+  scale_x_continuous(breaks = c(0, 0.5, 1)) + scale_y_continuous(breaks = c(0, 0.5, 1)) +
+  labs(x = "predicted probability", y = "observed share") + theme(strip.text = element_text(size = 13))
+```
+
+::: {style="font-size: 0.72em"}
+| | Covariate shift | Label shift | Other shift |
+|---|---|---|---|
+| Risk | changes; reweight with $w(x)$ | changes | changes; old rows cannot estimate it |
+| Calibration | kept if the model is $p(y \mid x)$ | lost; move the intercept | lost; no fix from old rows |
+| Ranking by score (AUC) | can change with the mix of patients | kept | can change |
+| Split conformal coverage | not guaranteed | not guaranteed | not guaranteed |
+| Quantile regression interval coverage | kept if the quantile model is correct | lost | lost |
+| Variable importance | can change: it depends on the mix of inputs | can change | can change |
+:::
+
+## When the function itself has moved {.inverse}
+
+::: {.notes}
+Skip if behind.
+:::
+
+Label shift changes $p(y \mid x)$ by a factor we can compute once $q_{\text{test}}$ is known. If $p(y \mid x)$ changes in any other way (a new payment rule, a new treatment, a change in who gets care), the old rows alone do not identify the new risk: only new outcomes reveal it
+
+Deploying a model can be what moves it ([performative prediction](https://proceedings.mlr.press/v119/perdomo20a.html), Perdomo et al. 2020): a program that enrolls the predicted high-cost patients changes their costs, and next year's training rows record a world the model helped make
+
+## Causes and effects as inputs {.inverse}
+
+::: {.notes}
+Skip if behind. Nastl and Hardt (2024), sections 1.2, 2, 3, and 4.
+:::
+
+::: {style="font-size: 0.9em"}
+**Causal features**: the variables that directly cause $Y$. Theory: if a new domain changes the inputs but not the way $Y$ is produced from its causes, then $P(Y \mid \text{all causes})$ is the same in both domains, so a predictor of $Y$ from all its causes keeps its accuracy in the new domain
+
+Nastl and Hardt (2024): 16 tabular prediction tasks, each with data from several domains (income in different US regions, hospital mortality by type of insurance, ...). In every task, models using all available features were more accurate than models using only causal features, both in the training domain and in new domains
+
+Their limitations: which features are causal is a judgment; the data may not contain all the causes; tabular data only
+
+Why the two agree: the theory needs *all* the causes, measured. With only some of them, $P(Y \mid \text{those features})$ averages over the missing causes, and that average changes when their distribution changes. Extra features, causes or not, can stand in for missing causes
+:::
+
+## {.inverse .center}
+
+::: {.notes}
+Compress: a win shows that one model beats another, not that deploying it is right; MARA(s), condition by condition; the winner, read by health; objections to predictive optimization.
+:::
+
+### Part 3: prediction vs action
+
+## Outcome reasoning and model reasoning {minutes="3"}
+
+::: {.notes}
+Rodu and Baiocchi, sections 1.2, 2, 3.3, 4.1, 4.2, and 6, as numbered in the 2021 arXiv version. The four names are theirs; MARA(s).
+Their triage example: passes for the administrator, fails for one patient whose diagnosis it replaces.
+The optics slides near the end: Fermat against Ptolemy, model reasoning against outcome reasoning.
+:::
+
+Rodu and Baiocchi (2023): a competition justifies "Algorithm A performs better than Algorithm B", **not deployment**
+
+::: {.columns}
+::: {.column width="50%"}
+Two ways to trust a prediction:
+
+- **outcome reasoning**: measured performance
+- **model reasoning**: model structure fits with domain knowledge
+
+Only the second can be argued before use
+:::
+::: {.column width="50%"}
+Outcome reasoning is enough only if:
+
+- **measurement**: outcomes can be scored
+- **adaptability**: the model can be updated in time
+- **resilience**: accumulated errors are tolerable
+- **agnosis**: conflict with beliefs is tolerable
+:::
+:::
+
+Each depends on which stakeholders are asking
+
+## MARA(s): measurement {minutes="2"}
+
+::: {.notes}
+Rodu and Baiocchi, sections 3.1 to 3.5.
+:::
+
+**Measurement**: the outcomes of the predictions in use can be observed and scored
+
+::: {.columns}
+::: {.column width="50%"}
+Holds
+
+- Recommending products: each recommendation is accepted, rated, or ignored, and that is recorded
+- High-frequency trading: the firm sees whether its holdings gain value
+:::
+::: {.column width="50%"}
+Fails
+
+- Detention by risk score: those held have no outcome to observe
+- Triage that replaces a diagnosis: the diagnosis that would check it is never made
+:::
+:::
+
+
+## MARA(s): adaptability {minutes="2"}
+
+::: {.notes}
+Rodu and Baiocchi, 3.1 to 3.3; the cost score is our example, not theirs.
+:::
+
+**Adaptability**: the model can be updated faster than the problem changes, and using it does not change what it predicts
+
+::: {.columns}
+::: {.column width="50%"}
+Holds
+
+- Recommending products: retrained as tastes change, one more recommendation at a time
+- High-frequency trading: updated as the market moves
+:::
+::: {.column width="50%"}
+Fails
+
+- Triage, for the patient: one prediction, one patient; no chance to update for them
+- The cost score: enrolling the predicted high-cost patients in extra care changes their costs
+:::
+:::
+
+## MARA(s): resilience {minutes="2"}
+
+::: {.notes}
+Rodu and Baiocchi, 3.1, 3.2, 3.4; the sepsis alarm is from Wong et al. (2021).
+:::
+
+**Resilience**: the errors that pile up while the model is in use are tolerable
+
+::: {.columns}
+::: {.column width="50%"}
+Holds
+
+- Recommending products: missing one good product costs little, with many others to show
+- High-frequency trading, for a firm with large reserves
+:::
+::: {.column width="50%"}
+Fails
+
+- Detention by risk score: each error is a person held without need, or a crime not prevented
+- The sepsis alarm: two thirds of sepsis cases not flagged
+:::
+:::
+
+## MARA(s): agnosis {minutes="2"}
+
+::: {.notes}
+Rodu and Baiocchi, 3.1, 3.2, 3.4. Kiviat (2019) for insurance pricing.
+:::
+
+**Agnosis**: the people affected can accept a model whose workings may conflict with their beliefs, scientific or moral
+
+::: {.columns}
+::: {.column width="50%"}
+Holds
+
+- Recommending products: customers don't need to know why a product was shown
+- High-frequency trading, for a firm that cares only about returns
+:::
+::: {.column width="50%"}
+Fails
+
+- Trading for a family that wants to check the algorithm against its beliefs and ethics
+- Detention by risk score: the defendant must be told why they are held
+:::
+:::
+
+## Back to the patients {minutes="2"}
+
+::: {.notes}
+QUESTION: among those it selects, high cost is about as common in both groups; what could still be wrong?
+
+The setting of Obermeyer et al. (2019), p. 448: identified for enrollment above the 97th percentile, referred above the 55th. In the synthetic rows, `r pct(enrolled_top)` of those above the 97th percentile were enrolled. Our 3% rule is hypothetical.
+:::
+
+Recall the data from part 1: Obermeyer et al. (2019) studied a commercial algorithm that predicts patients' health care costs. Health systems used it to choose patients for a program of extra care; those above the 97th percentile of its score were identified for enrollment. Our competition's winner predicts a similar target, top-quarter cost. Suppose the 3% with the highest scores are enrolled
+
+Use the competition's winner, `r nice[lead]`. On the test patients at or above the 97th percentile of its score, the share with top-quarter cost is `r pct(cal_top$high[cal_top$race == "Black"])` for Black and `r pct(cal_top$high[cal_top$race == "White"])` for White patients
+
+::: {.ask}
+Among the patients it selects, high cost is about as common in both groups. What could still be wrong?
+:::
+
+## The same score, by health {minutes="3"}
+
+::: {.notes}
+Obermeyer et al. (2019), Figures 1A and 3A, here on the synthetic test rows. Their numbers at the 97th percentile: 4.8 against 3.8 conditions; $1,801 less a year at the same number of conditions (pp. 448, 450).
+:::
+
+```{r}
+#| label: by-health
+#| fig-width: 11.5
+#| fig-height: 2.9
+#| fig-align: center
+p_cal <- ggplot(bins, aes(pct, high, colour = race)) + geom_vline(xintercept = 97, linetype = "dashed", colour = "grey55") +
+  geom_line(linewidth = 0.9) + geom_point(size = 2) +
+  labs(x = "percentile of the score", y = "share high cost", colour = NULL)
+p_hlt <- ggplot(bins, aes(pct, cond, colour = race)) + geom_vline(xintercept = 97, linetype = "dashed", colour = "grey55") +
+  geom_line(linewidth = 0.9) + geom_point(size = 2) +
+  labs(x = "percentile of the score", y = "chronic conditions", colour = NULL)
+(p_cal | p_hlt) + plot_layout(guides = "collect") &
+  scale_colour_manual(values = c(Black = m_pink, White = v_teal)) & theme(legend.text = element_text(size = 15))
+```
+
+Left: what the score was trained for, similar in both groups. Right: at the same score, Black patients are sicker (top 3%: `r sprintf("%.1f", cond_top$cond[cond_top$race == "Black"])` against `r sprintf("%.1f", cond_top$cond[cond_top$race == "White"])` conditions)
+
+Why, in the study: at the same number of chronic illnesses, \$1,801 a year less was spent on Black patients (all synthetic rows: \$`r big(cost_gap)`, standard error \$`r big(cost_gap_se)`), so cost understates need
+
+## Against predictive optimization {minutes="2"}
+
+::: {.notes}
+Wang et al., section 2.1 and Table 1.
+:::
+
+Wang et al. (2024): **predictive optimization** is machine learning that predicts individuals' future outcomes, used to make decisions about them
+
+| System | Uses machine learning | Decides about individuals | Predicts their future | Predictive optimization |
+|---|:-:|:-:|:-:|:-:|
+| PredPol: where to send police | ✓ | ✗ places | ✓ | ✗ |
+| Indiana welfare eligibility | ✗ hand-coded rules | ✓ | ✗ | ✗ |
+| TOEFL essay grading | ✓ | ✓ | ✗ past graders' marks | ✗ |
+| Google Maps arrival times | ✓ | ✗ | ✓ route times | ✗ |
+| COMPAS pre-trial risk | ✓ | ✓ | ✓ | ✓ |
+
+The cost score that chooses patients for extra care is predictive optimization
+
+## Limits of predictive optimization {minutes="4"}
+
+::: {.notes}
+Wang et al., sections 2.2 and 3.1 to 3.7; the one left out is 3.5, disparate performance between groups. Their case for prediction (2.2): consistent, efficient decisions with a stated target, often more accurate than unaided judgment.
+Salganik et al. (2020), abstract: the Fragile Families Challenge, six outcomes at age 15. Kiviat (2019), abstract.
+:::
+
+Wang et al. (2024): six of their seven objections, each with a deployed case (shaded: new to us)
+
+```{=html}
+<table style="font-size: 0.68em; width: 100%; border-collapse: collapse">
+<thead><tr style="border-bottom: 1px solid #555"><th style="text-align:left; width: 24%">Objection</th><th style="text-align:left">Their case</th></tr></thead>
+<tbody>
+<tr style="border-bottom: 1px solid #ccc"><td>Acting changes the outcome</td><td>higher bail for those predicted to reoffend can itself raise reoffending</td></tr>
+<tr style="border-bottom: 1px solid #ccc"><td>Target is not construct</td><td>re-arrest depends on where police look; cost is not need</td></tr>
+<tr style="border-bottom: 1px solid #ccc"><td>Distribution shift</td><td>the PSA tool, in jurisdictions with far lower base rates</td></tr>
+<tr style="border-bottom: 1px solid #ccc"><td>Limits to prediction</td><td>a sepsis model: AUC 0.76 to 0.83 claimed, 0.63 measured; Fragile Families Challenge: the best of 160 teams' predictions of children's life outcomes only slightly beat a simple benchmark (Salganik et al. 2020)</td></tr>
+<tr style="border-bottom: 1px solid #ccc; background: #f6e1ec"><td><b>Contestability</b></td><td>to contest a decision, a person needs its reasons, their data, and a way to correct it. The Dutch welfare fraud scandal: an automated system, and 30,000 parents wrongly accused of fraud</td></tr>
+<tr style="border-bottom: 1px solid #ccc; background: #f6e1ec"><td><b>Strategic behavior</b></td><td>people change what the model sees once it matters (Goodhart's law): defendants can adapt their answers to COMPAS's questions</td></tr>
+</tbody></table>
+```
+
+Accurate and still objected to: pricing car insurance by credit score holds people accountable for what is not their fault (Kiviat 2019)
+
+## An absurdly abbreviated history of optics {minutes="2"}
+
+::: {.notes}
+Legacy slide, kept whole.
+Ptolemy's table is in Feynman's Lectures, vol. I, Table 26-1.
+:::
+
+- Ptolemy (100-170) measured refraction of light passing from air to water, altering measurements so they would fit to a quadratic curve (ancient "machine learning" or curve fitting)
+
+- Ibn Sahl (940-1000) described the correct law, which English speakers refer to as Snell's law
+
+- Fermat (1607-1665) proposed the more general "principle of least time" which can be used to derive Snell's law *and* solve other optical problems -- predict values in different settings
+
+## Ptolemy's curve in glass {minutes="2"}
+
+::: {.notes}
+Points: Ptolemy's table, air to water, within `r sprintf("%.1f", gap_water)` degrees of Snell's law with n = 1.33. In glass the quadratic is off by `r sprintf("%.1f", gap_glass[1])` degrees at 10 and `r sprintf("%.1f", gap_glass[2])` at 80; Snell's law changes one number, n = 1.5. Glass computed, not measured.
+The quadratic's second differences are all -1/2: exactly the table.
+:::
+
+::: {.columns}
+::: {.column width="60%"}
+```{r}
+#| label: optics-plot
+#| fig-width: 7.2
+#| fig-height: 4
+grid_i <- seq(0, 88, by = 1)
+opt <- bind_rows(
+  tibble(medium = "air to water", i = grid_i, Snell = snell(grid_i, 1.33), Ptolemy = quad(grid_i)),
+  tibble(medium = "air to glass", i = grid_i, Snell = snell(grid_i, 1.5), Ptolemy = quad(grid_i))) |>
+  pivot_longer(c(Snell, Ptolemy), names_to = "law", values_to = "r") |>
+  mutate(medium = fct_inorder(medium),
+         law = recode(law, Snell = "Snell's law", Ptolemy = "Ptolemy's quadratic"))
+ggplot(opt, aes(i, r, colour = law, linetype = law)) +
+  geom_line(linewidth = 1.2) +
+  geom_point(data = mutate(ptolemy, medium = factor("air to water", levels = levels(opt$medium))),
+             aes(i, r), inherit.aes = FALSE, size = 2.8, colour = "black") +
+  facet_wrap(~ medium) +
+  scale_colour_manual(values = c("Snell's law" = v_teal, "Ptolemy's quadratic" = m_pink), name = NULL) +
+  scale_linetype_manual(values = c("Snell's law" = "solid", "Ptolemy's quadratic" = "dashed"), name = NULL) +
+  labs(x = "angle in air (degrees)", y = "angle after refraction") +
+  theme(legend.position = "bottom", strip.text = element_text(size = 15))
+```
+:::
+::: {.column width="40%"}
+With theoretical understanding it's possible to predict in a new setting, before collecting training data
+:::
+:::
+
+## More warnings for data about humans {minutes="2"}
+
+::: {.notes}
+Legacy slide (links as in the legacy deck), with the Fragile Families numbers added. R² values from Salganik's slides of 3 June 2024 (NICHD Advisory Council), the paper's figure not opened. Salganik et al. (2020): 4,242 families, 12,942 variables from birth to age 9, six outcomes at age 15, about 160 teams.
+:::
+
+Social science is hard! Health is also (at least partially) social. It is very difficult to [predict life outcomes](https://www.pnas.org/content/117/15/8398), even with machine learning models and [big data](https://hdsr.mitpress.mit.edu/pub/uan1b4m9/release/3). Fragile Families Challenge: 4,242 families, 12,942 variables, about 160 teams; the best held-out $R^2$ was 0.23 for material hardship and 0.19 for GPA, and 0.06 or less for the other four outcomes
+
+Strategic/adversarial/adaptive behavior: [Goodhart's law / Campbell's law](https://twitter.com/CT_Bergstrom/status/1329175501882019841) / [Lucas critique](https://en.wikipedia.org/wiki/Lucas_critique) / [Friedman's thermostat](https://worthwhile.typepad.com/worthwhile_canadian_initi/2012/07/why-are-almost-all-economists-unaware-of-milton-friedmans-thermostat.html) / [Washback effect](https://en.wikipedia.org/wiki/Washback_effect) / [Performativity](https://en.wikipedia.org/wiki/Performativity) / [Reflexivity](https://en.wikipedia.org/wiki/Reflexivity_%28social_theory%29) / [Hammer's law](https://twitter.com/MCHammer/status/1363908982289559553)
+
+For these reasons, *when dealing with human data*:
+
+- Almost all variables correlate
+- Unconfoundedness assumptions are always wrong
+- Can't separate "normative vs scientific" (ethics always important)
+
+Remember: focus on what is **importantly wrong**
+
+## Put the "science" back in "data science"! {minutes="2"}
+
+::: {.notes}
+Legacy slide, kept whole. Feynman, Lectures, vol. I, section 26-3; "Cargo Cult Science" (1974).
+:::
+
+Feynman, [Lectures on Physics, Vol. 1](https://www.feynmanlectures.caltech.edu/I_26.html):
+
+> Now in the further development of science, we want more than just a formula. First we have an observation, then we have numbers that we measure, then we have a law which summarizes all the numbers. *But the real glory of science is that we can find a way of thinking such that the law is evident*.
+
+And from "Cargo Cult Science":
+
+> When you have put a lot of ideas together to make an **elaborate theory**, you want to make sure, when explaining what it fits, that *those things it fits are not just the things that gave you the idea for the theory*; but that the finished theory makes something else come out right, in addition.
+
+## Conclusion {.inverse}
+
+::: {.notes}
+Compress: pair, bound, open once; reweight or move the intercept when the data move; a win is evidence about one target on one distribution, and deploying is a further decision.
+:::
+
+#### The leaderboard
+
+Variability in scores can be reduced with larger test data size, but reusing test data introduces bias
+
+#### When test data shifts
+
+Covariate shift: reweight by $p_{\text{test}}/p_{\text{train}}$, where the supports overlap. Label shift: move the intercept. Any other change in $p(y \mid x)$ cannot be recovered from the old rows
+
+#### Prediction vs action
+
+A win shows that one model beats another, on one target and one distribution. Whether to deploy it, and whether the target is the right one, are questions the score does not answer
+
+## References (1 of 3) {.inverse minutes="0"}
+
+::: {.notes}
+Skip if behind: the works named on the slides, in full.
+:::
+
+::: {style="font-size: 0.68em"}
+- Feynman, R. P. (1974). Cargo cult science. *Engineering and Science* 37(7), 10--13.
+- Feynman, R. P., Leighton, R. B. and Sands, M. (1963). *The Feynman Lectures on Physics*, vol. I, chapter 26, Table 26-1 and section 26-3. [feynmanlectures.caltech.edu/I_26.html](https://www.feynmanlectures.caltech.edu/I_26.html)
+- Finlayson, S. G., Subbaswamy, A., Singh, K., Bowers, J., Kupke, A., Zittrain, J., Kohane, I. S. and Saria, S. (2021). The clinician and dataset shift in artificial intelligence. *New England Journal of Medicine* 385(3), 283--286. [doi:10.1056/NEJMc2104626](https://doi.org/10.1056/NEJMc2104626)
+- Hoeffding, W. (1963). Probability inequalities for sums of bounded random variables. *Journal of the American Statistical Association* 58(301), 13--30. [doi:10.1080/01621459.1963.10500830](https://doi.org/10.1080/01621459.1963.10500830)
+- Kiviat, B. (2019). The moral limits of predictive practices: the case of credit-based insurance scores. *American Sociological Review* 84(6), 1134--1158. [doi:10.1177/0003122419884917](https://doi.org/10.1177/0003122419884917)
+:::
+
+## References (2 of 3) {.inverse minutes="0"}
+
+::: {.notes}
+Skip if behind.
+:::
+
+::: {style="font-size: 0.68em"}
+- Nastl, V. Y. and Hardt, M. (2024). Do causal predictors generalize better to new domains? *Advances in Neural Information Processing Systems* 37, 31202--31315. [doi:10.52202/079017-0983](https://doi.org/10.52202/079017-0983)
+- Obermeyer, Z., Powers, B., Vogeli, C. and Mullainathan, S. (2019). Dissecting racial bias in an algorithm used to manage the health of populations. *Science* 366(6464), 447--453. [doi:10.1126/science.aax2342](https://doi.org/10.1126/science.aax2342). Synthetic data and code: [gitlab.com/labsysmed/dissecting-bias](https://gitlab.com/labsysmed/dissecting-bias)
+- Perdomo, J. C., Zrnic, T., Mendler-Dünner, C. and Hardt, M. (2020). Performative prediction. *Proceedings of the 37th International Conference on Machine Learning*, PMLR 119, 7599--7609. [proceedings.mlr.press/v119/perdomo20a.html](https://proceedings.mlr.press/v119/perdomo20a.html)
+- Recht, B., Roelofs, R., Schmidt, L. and Shankar, V. (2019). Do ImageNet classifiers generalize to ImageNet? *Proceedings of the 36th International Conference on Machine Learning*, PMLR 97, 5389--5400. [proceedings.mlr.press/v97/recht19a.html](https://proceedings.mlr.press/v97/recht19a.html)
+- Rodu, J. and Baiocchi, M. (2023). When black box algorithms are (not) appropriate: a principled prediction-problem ontology. *Observational Studies* 9(2), 79--101. [doi:10.1353/obs.2023.0018](https://doi.org/10.1353/obs.2023.0018). Sections as numbered in [arXiv:2001.07648v4](https://arxiv.org/abs/2001.07648v4).
+:::
+
+## References (3 of 3) {.inverse minutes="0"}
+
+::: {.notes}
+Skip if behind.
+:::
+
+::: {style="font-size: 0.68em"}
+- Salganik, M. J. et al. (2020). Measuring the predictability of life outcomes with a scientific mass collaboration. *Proceedings of the National Academy of Sciences* 117(15), 8398--8403. [doi:10.1073/pnas.1915006117](https://doi.org/10.1073/pnas.1915006117)
+- Wang, A., Kapoor, S., Barocas, S. and Narayanan, A. (2024). Against predictive optimization: on the legitimacy of decision-making algorithms that optimize predictive accuracy. *ACM Journal on Responsible Computing* 1(1), 1--45. [doi:10.1145/3636509](https://doi.org/10.1145/3636509). Sections as numbered in the draft of 16 February 2023.
+- Wong, A., Otles, E., Donnelly, J. P., Krumm, A., McCullough, J., DeTroyer-Cooley, O., Pestrue, J., Phillips, M., Konye, J., Penoza, C., Ghous, M. and Singh, K. (2021). External validation of a widely implemented proprietary sepsis prediction model in hospitalized patients. *JAMA Internal Medicine* 181(8), 1065--1070. [doi:10.1001/jamainternmed.2021.2626](https://doi.org/10.1001/jamainternmed.2021.2626)
+:::

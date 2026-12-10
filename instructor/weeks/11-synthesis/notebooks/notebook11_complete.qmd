@@ -1,0 +1,809 @@
+---
+title: "Week 11 seminar (complete)"
+author: "Joshua Loftus"
+format:
+  html:
+    toc: true
+    embed-resources: false
+execute:
+  echo: true
+  warning: false
+  message: false
+  error: false
+---
+
+<!-- Teacher version. Nothing in this file is addressed to the teacher except this
+comment. Boxes: blue "Hint 1, 2, ..." and green "Reveal solution/answer", all
+collapsed; click to open. Hints are revealed in order, after the room has had a few
+minutes, the answer last. Hints and answers carrying the class .answer are removed
+from the student file notebook11.qmd by _build_env/make_incomplete.py; hints without
+it (the pre-seminar exercises) stay in the student file, behind a warning not to open
+them early. Do not edit the student file by hand.
+
+The teacher shows the instructor notebook, notebook11_instructor, which the build
+makes from this file: the same questions, hints and solution code, with each full
+answer (class .full) replaced by its short twin (class .brief, hidden here), and
+without the parts between the "not in the instructor notebook" comments. Edit a full
+answer and its short twin together. The notebook with solutions, for students the
+week after, is this file without the short twins.
+
+How this seminar runs: students do exercises 1 to 3 at home. In the room: problems
+1 to 3 (about 30 minutes), which use ideas from the whole course, as short
+questions with short answers (problem 3 has more than one good answer, and the room
+ranks the answers it collects); then the coding part (about 10), the complication the
+lecture deferred, in a simulation, which is not optional. The teacher note has the
+minutes and the cut order. Everything headed "Optional, can be done at home" is outside
+the seminar. One seed, set where the coding part draws its data set: every student who
+runs the chunks in order sees the numbers in the teacher note; a forest re-run on its
+own gives slightly different numbers. -->
+
+```{r}
+#| label: setup
+library(tidyverse)      # should've already install.packages("tidyverse")
+library(gapminder)      # might need to install.packages("gapminder")
+library(randomForest)   # might need to install.packages("randomForest")
+theme_set(theme_minimal())
+rmse <- function(r) sqrt(mean(r^2))
+f2 <- function(v) sprintf("%.2f", v)
+f3 <- function(v) sprintf("%.3f", v)
+```
+
+## Before the seminar
+
+<!-- At home, before the seminar. -->
+
+Exercises 1 and 2 prove two claims from the lecture and its reading note: do them with the slides and the note closed. Exercise 3 is about kernels and features. Do all three on paper before the seminar.
+
+::: {.callout-warning title="Hints"}
+Each exercise has hints, collapsed below it. Do not open a hint unless you have been stuck for at least a few minutes, and open them in order. Solutions are shown in the seminar if you ask.
+:::
+
+**Exercise 1 (ridge, computed two ways).** $\mathbf X$ is $n \times p$, the vector $\mathbf y$ and the columns of $\mathbf X$ are centered, and $\lambda > 0$.
+
+(a) Show that $\mathbf X^T(\mathbf X\mathbf X^T + \lambda\mathbf I_n) = (\mathbf X^T\mathbf X + \lambda\mathbf I_p)\mathbf X^T$.
+
+(b) Show that $\mathbf X\mathbf X^T + \lambda\mathbf I_n$ and $\mathbf X^T\mathbf X + \lambda\mathbf I_p$ are invertible.
+
+(c) Deduce that $(\mathbf X^T\mathbf X + \lambda\mathbf I_p)^{-1}\mathbf X^T\mathbf y = \mathbf X^T(\mathbf X\mathbf X^T + \lambda\mathbf I_n)^{-1}\mathbf y$.
+
+(d) Write the prediction at a new input $x$ (centered at the training means) using the second form. Where do the inputs enter?
+
+(e) Now set $\lambda = 0$ and suppose $p > n$. Does either form still make sense?
+
+::: {.callout-note collapse="true" title="Hint 1"}
+(b) A square matrix $\mathbf A$ is invertible if $\mathbf A v = 0$ forces $v = 0$. If $\mathbf A v = 0$, what is $v^T\mathbf A v$?
+:::
+
+::: {.callout-note collapse="true" title="Hint 2"}
+(b) $v^T\mathbf X^T\mathbf X v = \|\mathbf X v\|^2$. (c) Which inverse goes on the left of (a), and which on the right?
+:::
+
+::: {.content-hidden .answer .brief title="Reveal solution"}
+(a) Both sides equal $\mathbf X^T\mathbf X\mathbf X^T + \lambda\mathbf X^T$.
+
+(b) If $(\mathbf X^T\mathbf X + \lambda\mathbf I)v = 0$ then $0 = v^T(\mathbf X^T\mathbf X + \lambda\mathbf I)v = \|\mathbf X v\|^2 + \lambda\|v\|^2$, so $v = 0$. The same with $\mathbf X^T$ in place of $\mathbf X$.
+
+(c) Multiply (a) on the left by $(\mathbf X^T\mathbf X + \lambda\mathbf I_p)^{-1}$ and on the right by $(\mathbf X\mathbf X^T + \lambda\mathbf I_n)^{-1}$, then apply to $\mathbf y$.
+
+(d) $\bar y + x^T\hat\beta_\lambda = \bar y + (\mathbf X x)^T(\mathbf X\mathbf X^T + \lambda\mathbf I_n)^{-1}\mathbf y$: only through $x_i^Tx_{i'}$ and $x_i^Tx$.
+
+(e) Neither: $\mathbf X^T\mathbf X$ has rank at most $n < p$, and $\mathbf X\mathbf X^T\mathbf 1 = 0$ because the columns are centered. Without centering, and with rows in general position (full row rank), the second form interpolates the training rows.
+:::
+
+::: {.callout-tip .answer .full collapse="true" title="Reveal solution"}
+(a) Multiply out: $\mathbf X^T(\mathbf X\mathbf X^T + \lambda\mathbf I_n) = \mathbf X^T\mathbf X\mathbf X^T + \lambda\mathbf X^T = (\mathbf X^T\mathbf X + \lambda\mathbf I_p)\mathbf X^T$.
+
+(b) Let $\mathbf A = \mathbf X^T\mathbf X + \lambda\mathbf I_p$, a square matrix. If $\mathbf A v = 0$, then
+$$
+0 = v^T\mathbf A v = v^T\mathbf X^T\mathbf X v + \lambda v^Tv = \|\mathbf X v\|^2 + \lambda\|v\|^2 \ge \lambda\|v\|^2,
+$$
+so $v = 0$, since $\lambda > 0$. A square matrix whose only null vector is 0 is invertible. The same argument with $\mathbf X^T$ in place of $\mathbf X$ (so $\|\mathbf X^Tv\|^2$) shows that $\mathbf X\mathbf X^T + \lambda\mathbf I_n$ is invertible. (Equivalently: both are positive semi-definite matrices plus $\lambda\mathbf I$, so every eigenvalue is at least $\lambda$.)
+
+(c) Multiply both sides of (a) on the left by $(\mathbf X^T\mathbf X + \lambda\mathbf I_p)^{-1}$ and on the right by $(\mathbf X\mathbf X^T + \lambda\mathbf I_n)^{-1}$:
+$$
+(\mathbf X^T\mathbf X + \lambda\mathbf I_p)^{-1}\mathbf X^T = \mathbf X^T(\mathbf X\mathbf X^T + \lambda\mathbf I_n)^{-1},
+$$
+and apply both sides to $\mathbf y$. The left side is the ridge estimate $\hat\beta_\lambda$ as usually written, which solves a $p \times p$ system; the right side solves an $n \times n$ one.
+
+(d) With $x$ centered at the training means, the prediction is
+$$
+\bar y + x^T\hat\beta_\lambda = \bar y + x^T\mathbf X^T(\mathbf X\mathbf X^T + \lambda\mathbf I_n)^{-1}\mathbf y = \bar y + (\mathbf X x)^T(\mathbf X\mathbf X^T + \lambda\mathbf I_n)^{-1}\mathbf y.
+$$
+The inputs enter only through inner products: $x_i^Tx_{i'}$, the entries of $\mathbf X\mathbf X^T$, and $x_i^Tx$, the entries of $\mathbf X x$. Replacing each inner product by a kernel gives kernel ridge.
+
+(e) Neither form makes sense as written. $\mathbf X^T\mathbf X$ is $p \times p$ with rank at most $n < p$, so it is not invertible. $\mathbf X\mathbf X^T$ is $n \times n$, but with centered columns $\mathbf X^T\mathbf 1 = 0$, so $\mathbf X\mathbf X^T\mathbf 1 = 0$ and it is not invertible either. Without centering, and with rows in general position, $\mathbf X\mathbf X^T$ is invertible and $\hat\beta = \mathbf X^T(\mathbf X\mathbf X^T)^{-1}\mathbf y$ satisfies $\mathbf X\hat\beta = \mathbf y$: it fits every training row exactly. It is the minimum-norm interpolant, the limit of ridge as $\lambda \to 0$.
+
+Common errors: "cancelling" $\mathbf X^T$ in (a), which is not square; assuming $\mathbf X^T\mathbf X$ is invertible in (b); in (e), missing that centering makes $\mathbf X\mathbf X^T$ singular.
+:::
+
+**Exercise 2 (the learners' errors in residual on residual).** In the partially linear model
+$$
+Y = \theta T + g(X) + \varepsilon_Y, \quad \mathbb E[\varepsilon_Y \mid T, X] = 0, \qquad T = m(X) + \varepsilon_T, \quad \mathbb E[\varepsilon_T \mid X] = 0,
+$$
+write $\ell(X) = \mathbb E[Y \mid X]$. Learners $\hat\ell$ and $\hat m$ were fitted on other rows, so on the row we score they are fixed functions of $X$, with errors $a = \hat\ell - \ell$ and $b = \hat m - m$. The score of one row at the true $\theta$ is
+$$
+\psi = \big(T - \hat m(X)\big)\big(Y - \hat\ell(X) - \theta\,(T - \hat m(X))\big),
+$$
+and $\hat\theta$ is the value of $\theta$ at which these sum to zero over the rows.
+
+(a) Suppose $a = b = 0$. Show that $Y - \ell(X) = \theta\,(T - m(X)) + \varepsilon_Y$ and that $\mathbb E[\psi] = 0$. Which assumption did you use?
+
+(b) In general, write $T - \hat m(X)$ and $Y - \hat\ell(X) - \theta\,(T - \hat m(X))$ in terms of $\varepsilon_T$, $\varepsilon_Y$, $a$, and $b$.
+
+(c) Show that $\mathbb E[\psi] = \mathbb E[ab] - \theta\,\mathbb E[b^2]$. For each term that vanishes, name the assumption it uses, and say where "fitted on other rows" was needed.
+
+(d) Two special cases. If $\hat m = m$ exactly, what is the population slope of the outcome's residual on the treatment's, whatever $\hat\ell$ is (even $\hat\ell = 0$)? If $\hat\ell = \ell$ exactly and $\hat m$ is off, what is the population slope of $Y - \ell(X)$ on $T - \hat m(X)$? Which learner's error can move the slope away from $\theta$ on its own?
+
+(e) If both learners' errors are halved, what happens to $\mathbb E[\psi]$?
+
+::: {.callout-note collapse="true" title="Hint 1"}
+(a), (c) The tower property: $\mathbb E[\varepsilon_T\,h(X)] = \mathbb E\big[h(X)\,\mathbb E[\varepsilon_T \mid X]\big]$ for any function $h$, and similarly for $\varepsilon_Y$ given $T$ and $X$.
+:::
+
+::: {.callout-note collapse="true" title="Hint 2"}
+(c) Expand the product from (b). There are six terms; four of them contain a noise.
+:::
+
+::: {.content-hidden .answer .brief title="Reveal solution"}
+(a) $Y - \ell(X) = \theta T + g + \varepsilon_Y - \theta m - g = \theta(T - m) + \varepsilon_Y$; $\mathbb E[\psi] = \mathbb E[\varepsilon_T\varepsilon_Y] = 0$ by $\mathbb E[\varepsilon_Y \mid T, X] = 0$.
+
+(b) $T - \hat m = \varepsilon_T - b$; $Y - \hat\ell - \theta(T - \hat m) = \varepsilon_Y - a + \theta b$.
+
+(c) $\psi = \varepsilon_T\varepsilon_Y - \varepsilon_T a + \theta\varepsilon_T b - b\varepsilon_Y + ab - \theta b^2$. The four noise terms vanish by the two assumptions, because $a$ and $b$ are fixed functions of $X$: that is where fitting on other rows is used.
+
+(d) $b = 0$: $\mathbb E[\psi] = 0$, so the population slope is $\theta$. $a = 0$: the population slope is $\theta\,\mathbb E[\varepsilon_T^2]/(\mathbb E[\varepsilon_T^2] + \mathbb E[b^2])$. The treatment's learner's error can move it on its own.
+
+(e) It is divided by 4.
+:::
+
+::: {.callout-tip .answer .full collapse="true" title="Reveal solution"}
+(a) Since $\ell(X) = \mathbb E[\theta T + g(X) + \varepsilon_Y \mid X] = \theta m(X) + g(X)$ (the noises have mean zero given $X$),
+$$
+Y - \ell(X) = \theta T + g(X) + \varepsilon_Y - \theta m(X) - g(X) = \theta\,(T - m(X)) + \varepsilon_Y.
+$$
+With $a = b = 0$ the score is $\psi = \varepsilon_T\,\varepsilon_Y$, and $\mathbb E[\varepsilon_T\varepsilon_Y] = \mathbb E\big[\varepsilon_T\,\mathbb E[\varepsilon_Y \mid T, X]\big] = 0$, because $\varepsilon_T = T - m(X)$ is a function of $T$ and $X$. So the regression through the origin of one residual on the other estimates $\theta$.
+
+(b) $T - \hat m(X) = T - m(X) - b = \varepsilon_T - b$. From (a), $Y - \hat\ell(X) = \theta\varepsilon_T + \varepsilon_Y - a$, so
+$$
+Y - \hat\ell(X) - \theta\,(T - \hat m(X)) = \theta\varepsilon_T + \varepsilon_Y - a - \theta(\varepsilon_T - b) = \varepsilon_Y - a + \theta b.
+$$
+
+(c) $\psi = (\varepsilon_T - b)(\varepsilon_Y - a + \theta b) = \varepsilon_T\varepsilon_Y - \varepsilon_T a + \theta\,\varepsilon_T b - b\,\varepsilon_Y + ab - \theta b^2$. Taking expectations over a new row, with the fitted learners held fixed:
+
+- $\mathbb E[\varepsilon_T\varepsilon_Y] = 0$, by $\mathbb E[\varepsilon_Y \mid T, X] = 0$, as in (a);
+- $\mathbb E[\varepsilon_T\,a(X)] = \mathbb E\big[a(X)\,\mathbb E[\varepsilon_T \mid X]\big] = 0$, by $\mathbb E[\varepsilon_T \mid X] = 0$; the same for $\mathbb E[\varepsilon_T\,b(X)]$;
+- $\mathbb E[b(X)\,\varepsilon_Y] = \mathbb E\big[b(X)\,\mathbb E[\varepsilon_Y \mid T, X]\big] = 0$.
+
+So $\mathbb E[\psi] = \mathbb E[ab] - \theta\,\mathbb E[b^2]$. Each vanishing term needs $a$ and $b$ to be functions of $X$ alone, fixed before the row is seen. A learner fitted on the same rows depends on each row's own noise, so $a(X_i)$ and $b(X_i)$ would be correlated with $\varepsilon_{T,i}$ and $\varepsilon_{Y,i}$, and those four terms need not vanish: cross-fitting is what makes them zero.
+
+(d) If $\hat m = m$, then $b = 0$ and $\mathbb E[\psi] = 0$ whatever $a$ is, so the population slope is $\theta$, even with $\hat\ell = 0$; a poor $\hat\ell$ leaves more noise in the outcome's residual and widens the interval. (A zero expected score gives the right population slope. The slope computed from $n$ rows is a ratio with a random denominator, so this does not make it exactly unbiased in a finite sample.) If $\hat\ell = \ell$ and $\hat m$ is off, the outcome's residual is $\theta\varepsilon_T + \varepsilon_Y$ and the treatment's is $\varepsilon_T - b$, so the population slope is
+$$
+\frac{\mathbb E[(\varepsilon_T - b)(\theta\varepsilon_T + \varepsilon_Y)]}{\mathbb E[(\varepsilon_T - b)^2]} = \frac{\theta\,\mathbb E[\varepsilon_T^2]}{\mathbb E[\varepsilon_T^2] + \mathbb E[b^2]},
+$$
+using $\mathbb E[\varepsilon_T b] = 0$ and $\mathbb E[b\,\varepsilon_Y] = 0$. The treatment's learner's error moves the slope toward 0 on its own, through $-\theta\,\mathbb E[b^2]$; the outcome's learner's error enters only multiplied by $b$. (Checked by simulation on $10^6$ rows: with $\mathbb E[\varepsilon_T^2] = 1$, an error with $\mathbb E[b^2] = 0.125$ gives 0.890 against $1/1.125 = 0.889$.)
+
+(e) $\mathbb E[ab] - \theta\,\mathbb E[b^2]$ is a sum of products of two errors, so halving both divides it by 4. This is why learners that are good, though slower than $n^{-1/2}$, can give an estimate whose bias is small compared with its standard error (Chernozhukov et al. 2018; CausalML, chapter 9).
+
+Common errors: dropping $-\theta\,\mathbb E[b^2]$ and saying that only "the product of the two errors" enters; forgetting that $a$ and $b$ are functions of $X$, which is what the tower property needs.
+:::
+
+**Exercise 3 (kernels and features).** A **kernel** $K(x, x')$ is symmetric and positive semi-definite: for every $n$, all inputs $x_1, \ldots, x_n$, and every $c \in \mathbb R^n$, $\sum_{i, i'} c_i c_{i'} K(x_i, x_{i'}) \ge 0$.
+
+(a) Show that for any feature map $\varphi$, $K(x, x') = \langle \varphi(x), \varphi(x')\rangle$ is a kernel.
+
+(b) For one input ($p = 1$), find $\varphi$ with $(1 + xx')^2 = \langle \varphi(x), \varphi(x')\rangle$. How many features does $(1 + xx')^d$ need when $p = 1$?
+
+(c) Is $K(x, x') = (x - x')^2$ a kernel?
+
+(d) A network has hidden units $h_1, \ldots, h_M$ whose weights are drawn at random and frozen, and output $\beta_0 + \sum_k \beta_k h_k(x)$. The output weights are fitted by ridge regression on $y$, which is not centered, with every weight penalized, $\beta_0$ included. What kernel does this network use?
+
+::: {.callout-note collapse="true" title="Hint 1"}
+(a) Write $\sum_{i, i'} c_i c_{i'}\langle \varphi(x_i), \varphi(x_{i'})\rangle$ as the squared length of one vector.
+:::
+
+::: {.callout-note collapse="true" title="Hint 2"}
+(c) Try two different inputs and a $c$ with one positive and one negative entry.
+:::
+
+::: {.callout-note collapse="true" title="Hint 3"}
+(d) Ridge predictions use the features only through their inner products. What are the features here?
+:::
+
+::: {.content-hidden .answer .brief title="Reveal solution"}
+(a) Symmetric because inner products are; $\sum_{i, i'} c_i c_{i'}\langle\varphi(x_i), \varphi(x_{i'})\rangle = \|\sum_i c_i\varphi(x_i)\|^2 \ge 0$.
+
+(b) $\varphi(x) = (1, \sqrt 2\,x, x^2)$; $d + 1$ features: $\varphi_j(x) = \sqrt{\binom{d}{j}}\,x^j$, $j = 0, \ldots, d$.
+
+(c) No: with $x_1 \ne x_2$ and $c = (1, -1)$ the sum is $-2(x_1 - x_2)^2 < 0$.
+
+(d) The features are $(1, h_1(x), \ldots, h_M(x))$, so $K(x, x') = 1 + \sum_k h_k(x)\,h_k(x')$.
+:::
+
+::: {.callout-tip .answer .full collapse="true" title="Reveal solution"}
+(a) $K(x, x') = \langle\varphi(x), \varphi(x')\rangle = \langle\varphi(x'), \varphi(x)\rangle = K(x', x)$, so $K$ is symmetric. For any $n$, inputs $x_1, \ldots, x_n$, and $c \in \mathbb R^n$, bilinearity of the inner product gives
+$$
+\sum_{i, i'} c_i c_{i'}\,\langle\varphi(x_i), \varphi(x_{i'})\rangle = \Big\langle \sum_i c_i\varphi(x_i), \sum_{i'} c_{i'}\varphi(x_{i'})\Big\rangle = \Big\|\sum_i c_i\varphi(x_i)\Big\|^2 \ge 0.
+$$
+
+(b) $(1 + xx')^2 = 1 + 2xx' + x^2x'^2 = \langle (1, \sqrt2\,x, x^2), (1, \sqrt2\,x', x'^2)\rangle$, so $\varphi(x) = (1, \sqrt 2\,x, x^2)$; the $\sqrt 2$ is needed. By the binomial theorem, $(1 + xx')^d = \sum_{j=0}^d \binom{d}{j}x^jx'^j$, so $\varphi_j(x) = \sqrt{\binom{d}{j}}\,x^j$ for $j = 0, \ldots, d$: $d + 1$ features. With $p$ inputs the count is $\binom{p + d}{d}$, which grows fast; the kernel costs one inner product and one power whatever $d$ is.
+
+(c) No. It is symmetric, but take $x_1 \ne x_2$ and $c = (1, -1)$: the matrix is $\begin{pmatrix} 0 & (x_1 - x_2)^2 \\ (x_1 - x_2)^2 & 0\end{pmatrix}$, and $c^T\mathbf K c = -2(x_1 - x_2)^2 < 0$. A squared distance measures how different two inputs are; a kernel measures how similar.
+
+(d) Ridge regression of $y$ on the features $(1, h_1(x), \ldots, h_M(x))$, every coefficient penalized. Its predictions depend on the features only through inner products, which for two inputs are
+$$
+K(x, x') = 1\cdot 1 + \sum_{k=1}^M h_k(x)\,h_k(x') = 1 + \sum_{k=1}^M h_k(x)\,h_k(x').
+$$
+So the frozen network is kernel ridge with this kernel, without centering $y$ (the 1 is the penalized intercept). Since the hidden weights are random, so is the kernel: these are random features (Rahimi and Recht 2007).
+
+Common errors: in (b), $\varphi(x) = (1, x, x^2)$, whose inner product is $1 + xx' + x^2x'^2$; in (d), leaving out the 1.
+:::
+
+## Problems
+
+<!-- In the room, about 30 minutes. Minutes for each problem are in its own comment. Hints are revealed in order after a few minutes, the answer last. Each answer is written to stand alone. -->
+
+These problems use ideas from the whole course. Problems 1 and 2 are short questions, each answered in a sentence or two: name the idea that applies, and give the reason. Problem 3 asks for similarities between topics, and has more than one good answer.
+
+**Problem 1 (true or false).** <!-- About 10 min. --> Say whether each statement is true or false, and give the reason in a sentence or two. A statement with two parts may be right in one and wrong in the other.
+
+(a) Gradient descent is started from two different sets of weights and run, with a small enough step size, until the gradient is zero. Both runs end at the same fitted model. This holds for logistic regression (when the classes are not perfectly separated), and it holds for a network with one hidden layer.
+
+(b) On the same training data, ridge regression with $\lambda > 0$ has a training error at least as large as that of least squares. So its risk is at least as large too.
+
+(c) Each tree of a random forest is fitted to a bootstrap sample of the $n$ training rows, which leaves out about 37% of them. So a forest can estimate its error on new rows without a separate set of tuning rows.
+
+(d) With more inputs than rows ($p > n$), least squares has no solution, and that is why a penalty is needed.
+
+(e) Under squared error, model A has risk $\mathbb E[\mathrm{Var}(Y \mid X)]$. So no model that uses the same inputs has a lower risk than A, however flexible it is.
+
+(f) A 90% split conformal interval was computed from held-out patients. So among new patients aged over 80, about 90% of the outcomes will fall inside their intervals.
+
+(g) The no free lunch theorem says that no method is better than any other, so comparing methods on held-out data is pointless.
+
+(h) A network with one hidden layer and enough hidden units can approximate any continuous function on a closed, bounded set (such as $[0, 1]^p$) as closely as we like. So, with enough hidden units, a network's risk is at least as low as any other method's.
+
+::: {.callout-note .answer collapse="true" title="Hint 1"}
+For each statement, name the result from the course that it is about. Then compare the statement with what that result concludes, and with the conditions under which it holds.
+:::
+
+::: {.callout-note .answer collapse="true" title="Hint 2"}
+(c) What is the probability that one draw misses a given row? That all $n$ draws miss it?
+:::
+
+::: {.content-hidden .answer .brief title="Reveal answer"}
+(a) True for logistic regression (a concave log-likelihood: zero gradient means the maximum). False for the network: its training loss is not convex, and different starts can end at different fits.
+
+(b) First part true, conclusion false: training error is not risk. Ridge accepts a little bias for less variance, and in the orthonormal design some $\lambda > 0$ always has lower mean squared error.
+
+(c) True: $(1 - 1/n)^n \approx e^{-1} = 0.37$, and each row can be predicted from the trees that did not have it (out of bag).
+
+(d) False: with rows in general position, infinitely many coefficient vectors have zero training error. The penalty chooses among them.
+
+(e) True: $R(f) = R(f^\star) + \mathbb E[(f^\star(X) - f(X))^2]$ and $R(f^\star) = \mathbb E[\mathrm{Var}(Y \mid X)]$.
+
+(f) False: the 90% is on average over patients like the held-out ones, and a group can be covered less. Computing the half-width from held-out patients over 80 would give that group its own guarantee.
+
+(g) False: no method is best on every distribution. On a given one, methods differ, and held-out data show which fits.
+
+(h) First part true, conclusion false: more units shrink the approximation error only. The estimation error can grow with the class, and the fit found need not be the best in it.
+:::
+
+::: {.callout-tip .answer .full collapse="true" title="Reveal answer"}
+(a) True for logistic regression, false for the network. The log-likelihood of logistic regression is concave, so a point where the gradient is zero is a maximizer, and when the inputs are not collinear and the classes are not perfectly separated there is only one. The training loss of a network is not convex in its weights: it has many points with zero gradient, and runs from different starting weights can end at different fits, with different risks.
+
+(b) The first sentence is true: least squares minimizes the training error over all coefficient vectors, ridge's included. The conclusion is false, because training error is not risk. Ridge shrinks the coefficients, which adds bias and removes variance. In the orthonormal design its mean squared error is $\sum_j(\lambda^2\beta_j^2 + \sigma^2)/(1 + \lambda)^2$, whose slope at $\lambda = 0$ is negative, so some $\lambda > 0$ has a lower mean squared error than least squares, whatever $\beta$ is.
+
+(c) True. A bootstrap sample is $n$ draws with replacement. One draw misses a given row with probability $1 - 1/n$, so all $n$ miss it with probability $(1 - 1/n)^n$, which is 0.368 for $n = 1{,}000$ and tends to $e^{-1}$. Each row can therefore be predicted from the trees that did not have it, about 37% of them, and the error of these out-of-bag predictions is a held-out error. (If it is then used to choose among many settings, the chosen setting's out-of-bag error is the best of several noisy scores, and is biased low.)
+
+(d) False. With $p > n$ and rows in general position, infinitely many coefficient vectors fit every training row exactly. Least squares has too many solutions, not none. A penalty, or the minimum-norm rule that ridge tends to as $\lambda \to 0$, chooses one of them. Zero training error says nothing about the risk of the one chosen.
+
+(e) True. By the optimal model theorem, $R(f) = R(f^\star) + \mathbb E[(f^\star(X) - f(X))^2] \ge R(f^\star)$ for every $f$, and $R(f^\star) = \mathbb E[(Y - \mathbb E[Y \mid X])^2] = \mathbb E[\mathrm{Var}(Y \mid X)]$. A model whose risk equals that has the predictions of $f^\star$. Only new inputs can lower it.
+
+(f) False. The guarantee is that at least 90% of new outcomes are covered on average over patients drawn like the held-out ones. Within a group the coverage can be lower: if the model's errors are larger for older patients, one half-width $C$ for everyone is too narrow for them and too wide for others. Without assumptions on the distribution, no method has a guarantee, from a finite sample, of coverage at every single value $x$ of continuous inputs, other than intervals too wide to be useful. A guarantee for a group is possible: compute $C$ from held-out patients aged over 80 only, if there are enough of them.
+
+(g) False. The theorem says that no method has the lowest error on every distribution, so a method does well only where its assumptions fit. On the distribution we have, methods do differ, and held-out data from it are how we find out which one fits.
+
+(h) The first sentence is true (it says that a good network exists). The conclusion is false. A fitted model's excess risk has two parts, $R(\hat f) - R(f^\star) = [R(\hat f) - R(f_{\mathcal F})] + [R(f_{\mathcal F}) - R(f^\star)]$: estimation and approximation. More hidden units shrink the second part. With the number of rows fixed, the first part can grow as the class grows, and gradient descent need not find the best weights, since a network's training loss is not convex.
+
+Common errors: (b) treating a lower training error as a lower risk; (c) 63%, the share of rows that a tree does include; (d) "no solution" for "too many solutions"; (f) reading a guarantee on average as a guarantee for each group; (g) "all methods are equally good"; (h) taking "can approximate" to mean "will be fitted".
+:::
+
+**Problem 2 (short answers).** <!-- About 10 min. --> Answer each part in a sentence or two.
+
+(a) A firm estimates the effect of a training course on productivity by regressing productivity on hours of training and on experience before the course. The course improves skills that a test taken after the course measures, and those skills affect productivity. An analyst proposes adding the test score to the regression, because it makes the regression predict productivity better. Should the firm add it?
+
+(b) A courier wants one prediction per parcel to plan the total driving time for 10,000 parcels, and another to tell each customer a time by which the parcel arrives with probability 0.9. Should the two predictions be the same number?
+
+(c) A score is calibrated, and people are sent for a follow-up test when it is above $c^\star = c_{FP}/(c_{FP} + c_{FN})$, where $c_{FP}$ and $c_{FN}$ are the costs of a false positive and of a false negative. Is this the best possible rule based on the inputs?
+
+(d) With twice as many training rows, would you expect the best number of neighbors $k$ for $k$-nearest neighbors to go up, go down, or stay the same?
+
+(e) In an observational study, a few treated units have estimated propensity scores near 0.001. What does this do to the inverse propensity weighting estimate of $\mathbb E[Y \mid do(T = 1)]$, and what does it say about the data?
+
+(f) Boosted trees of depth 1 (each tree a single split). Can the fitted model capture an effect of $x_1$ that exists only when $x_2 > 0$?
+
+(g) A network with one hidden layer is fitted twice: once with its first-layer weights drawn at random and frozen, and once with all its weights trained. When would you expect the trained network to do much better on new data?
+
+::: {.callout-note .answer collapse="true" title="Hint 1"}
+For each part, name the idea or result from the course that applies, then say what it implies here.
+:::
+
+::: {.callout-note .answer collapse="true" title="Hint 2"}
+(d) What happens to the distance from a point to its $k$-th nearest training input as the number of rows grows?
+:::
+
+::: {.content-hidden .answer .brief title="Reveal answer"}
+(a) No: the test score is a consequence of the training, so holding it fixed removes the part of the effect that passes through skills. Better prediction does not make a coefficient an effect.
+
+(b) No: the conditional mean for the total (expected times add up), the conditional 0.9-quantile for the promise.
+
+(c) Only among rules that use this score. The best rule from the inputs cuts $P(Y = 1 \mid X = x)$ at $c^\star$; giving everyone the overall rate is calibrated and ignores $x$.
+
+(d) Up: the neighbors are closer, so averaging more of them lowers the variance without much more bias; the $k$ that minimizes the course's bound grows like $n^{2/(p+2)}$.
+
+(e) Weights near 1,000: a few outcomes dominate and the variance is large. Treated units are rare at those inputs, so overlap nearly fails there.
+
+(f) No: each tree uses one input, so the sum is additive. An interaction needs depth 2 or more.
+
+(g) When $f^\star$ has structure the trained units can find, such as dependence on a few directions of the inputs. Without such structure, random features (a kernel method) can do as well.
+:::
+
+::: {.callout-tip .answer .full collapse="true" title="Reveal answer"}
+(a) No, not for the effect of the course. The test measures skills that the course changes and that affect productivity, so the score is a consequence of the training, on the path from training through skills to productivity. Comparing employees with the same test score removes the part of the effect that passes through skills. Reading what is left as the direct effect of the course would need further assumptions (for example, that no common cause of skills and productivity is left out). By the adjustment theorem, the regression adjusts for common causes of the treatment and the outcome (here, experience before the course) and for no consequence of the treatment. A better prediction of productivity says nothing about whether a coefficient is an effect.
+
+(b) No. Under squared error the best prediction is the conditional mean, and the expected total time of 10,000 parcels is the sum of their conditional means. For a time met with probability 0.9, the prediction is the conditional 0.9-quantile, the minimizer of the pinball loss with $\tau = 0.9$. The two can differ a lot, in either direction: if 95% of parcels take one hour and 5% take 50 hours, the 0.9-quantile is one hour and the mean is 3.45 hours. Using one for the other's job misstates the total, or gives a promise that is kept more or less often than nine times in ten.
+
+(c) It is the best rule among the rules that use only this score: given a score $s$, a person's probability of the condition is $s$, and the optimal threshold theorem says to act when $s > c^\star$. The best rule based on the inputs cuts $p(x) = P(Y = 1 \mid X = x)$ at $c^\star$, and a calibrated score can be far from $p(x)$. A score that gives everyone the overall rate is calibrated and ignores $x$ altogether; a score that separates people with the condition from people without it can do much better at the same threshold.
+
+(d) Up. With twice as many rows, the $k$ nearest training inputs to a point are closer to it, so a larger $k$ averages away more noise (the variance term is $\sigma^2/k$) while the neighbors stay close enough to keep the bias small. Balancing the two terms of the course's bound for a Lipschitz $f^\star$ gives a $k$ of order $n^{2/(p+2)}$, which grows with $n$, though more slowly than $n$. For a particular distribution and sample the best $k$ need not follow this rule exactly, which is why $k$ is tuned on held-out data.
+
+(e) Each such treated unit gets the weight $1/\hat\pi \approx 1{,}000$, so the estimate depends heavily on a few outcomes, its variance is large, and a small error in the estimated propensity changes it a lot. The scores say that at those inputs almost no one is treated, so the data hold little information about treated outcomes there: the overlap condition, that every unit has a probability of treatment strictly between 0 and 1, nearly fails. Possible responses: report the effect for a population restricted to inputs where both treatments occur, or trim the scores and say so.
+
+(f) No. A tree of depth 1 splits on one input, so each tree is a function of a single input, and a sum of them is an additive model, $f_1(x_1) + f_2(x_2) + \cdots$. An effect of $x_1$ that depends on $x_2$ is an interaction, which needs a tree with a split on $x_2$ followed by a split on $x_1$: depth 2 or more.
+
+(g) When $f^\star$ has structure that trained hidden units can find, for example when it depends on many inputs only through a few directions $v^T x$: training turns the units toward those directions, while random units almost never point that way. When there is no such structure, the frozen network is ridge regression on random features, a kernel method, and it can do as well as the trained one; another kernel method can do better (in the lecture's radial example, kernel ridge did best). Neither is better on every truth (no free lunch).
+
+Common errors: (a) adding any variable that improves prediction; (b) the median, or the mean, for both; (c) "calibrated, so optimal"; (d) "the same $k$, since the problem has not changed"; (e) saying only that the estimate is biased; (f) "boosting can approximate anything"; (g) "training always helps".
+:::
+
+**Problem 3 (similarities).** <!-- About 10 min. --> For each pair, explain a similarity in two or three sentences. More than one answer can be right.
+
+(a) Causality and distribution shift.
+
+(b) Cross-validation and cross-fitting.
+
+(c) Calibration and conformal prediction intervals.
+
+::: {.callout-note .answer collapse="true" title="Hint 1"}
+For each topic, say in one sentence what question it answers or what it guarantees, and under what condition. Then compare the two.
+:::
+
+::: {.content-hidden .answer .brief title="Reveal answer"}
+A stronger answer says what each topic is about, names a shared mechanism or assumption rather than a shared tool or word, gives an instance from each side, and says where the similarity stops. The complete notebook ranks more answers.
+
+(a) Strongest: an intervention is itself a shift: under $do(T = t)$ the distribution of $T$ given the adjusted variables $Z$ changes while, if $Z$ holds every common cause of $T$ and $Y$, that of $Y$ given $T$ and $Z$ does not; so it is covariate shift in $(T, Z)$, with the inverse propensity weight as the shift weight. Also strong: both need an assumption about what stays the same, which the training data cannot check. Next: both ask about a distribution other than the training one; an intervention changes the distribution from the observed one. Then: inverse propensity weighting is used in both (strong if it says why: the same reweighting by a ratio of probabilities, with the same overlap condition). Weak: "both can be drawn as DAGs".
+
+(b) Strongest: each row's prediction comes from a fit that did not use that row, so it does not depend on the row's own noise; a fit to the same rows absorbs part of that noise (training error underestimates the risk; residuals from fits to the same rows can bias the effect estimate $\hat\theta$). Also: both need independent rows (duplicates across folds, or a split that ignores time, break both). Weak: "both use $K$ folds" (says nothing of why); "both prevent overfitting" (imprecise: neither changes how a model is fitted).
+
+(c) Strongest: both hold on average over a population, not for each person or subgroup; or, both can hold for a useless model (the overall rate for everyone is calibrated; intervals around a poor model still cover, and are wide). Also: both are corrections made after fitting, on rows not used to fit. Next: both can fail under distribution shift. Weak: "both are about uncertainty".
+:::
+
+::: {.callout-tip .answer .full collapse="true" title="Reveal answer"}
+Answers to each part, from stronger to weaker, with the reason for each place. A stronger answer says what each topic is about, names a shared mechanism or assumption rather than a shared tool or word, gives an instance from each side, and says where the similarity stops.
+
+(a) Causality and distribution shift.
+
+1. *An intervention is itself a shift. Under $do(T = t)$ the distribution of $T$ given the adjusted variables $Z$ is replaced, while, if $Z$ holds every common cause of $T$ and $Y$ and no consequence of $T$, the distribution of $Y$ given $T$ and $Z$ stays the same. That is covariate shift with inputs $(T, Z)$, and for the treated units the shift weight $p_{\text{test}}/p_{\text{train}}$ is $1/\pi(Z)$, the inverse propensity weight.* This connects the two through the course's own results, with the condition under which they coincide.
+2. *Both need an assumption about what stays the same between two distributions, which the training data cannot check: under an intervention, that the adjusted variables hold every common cause of the treatment and the outcome, so that $Y$ given $T$ and $Z$ does not change; $p(y \mid x)$ under covariate shift; $p(x \mid y)$ under label shift.* This names the shared logical structure, with an instance from each side.
+3. *Both ask about a distribution other than the one the training data came from: the distribution under $do(T = t)$, or the deployment distribution. So held-out error on data like the training data answers neither question.* This names the shared question and says why prediction accuracy does not settle it.
+4. *An intervention can change the distribution from the observed one.* True, but it describes causality only and leaves the link to shift unstated; the first answer is its complete form.
+5. *Inverse propensity weighting can be used in both.* It names one tool, which works only under further assumptions (overlap, and a correct propensity or density ratio). It moves up if it says why the same weighting works in both: the observed data are reweighted to look like the target distribution by a ratio of probabilities, which needs overlap.
+6. *Neither can be fixed by collecting more data.* Partly right but overstated: more data from the same distribution make an estimate more precise, but cannot check the assumption or replace it, while data from the new distribution (an experiment, deployment data) can.
+7. *Both can be drawn as DAGs.* A drawing tool, not a similarity of substance.
+
+A strong answer: an intervention and a shift both ask about a distribution other than the one that generated the data, so accuracy on held-out data from the training distribution answers neither. Each can be answered only by assuming that some part of the process stays the same, which the training data cannot check: for an intervention, that $Z$ holds every common cause of $T$ and $Y$ (and no consequence of $T$), so the distribution of $Y$ given $T$ and $Z$ is unchanged; under covariate shift, $p(y \mid x)$. When that holds, an intervention is a covariate shift in $(T, Z)$, and both can use the same correction, reweighting by a ratio of probabilities, provided there is overlap.
+
+(b) Cross-validation and cross-fitting.
+
+1. *In both, each row's prediction comes from a model fitted without that row, so the prediction does not depend on the row's own noise. Training error underestimates the risk because a flexible fit absorbs part of each row's noise, and residuals from fits to the same rows can bias the effect estimate $\hat\theta$ from residual on residual for the same reason.* This names the mechanism and its consequence on each side.
+2. *Both use every row for fitting and for prediction, unlike a single split, by rotating which fold is held out.* True, and the reason both rotate folds, but secondary to the mechanism.
+3. *Both rely on the rows being independent: duplicated rows across folds, or a split that ignores time, break both.* A real shared condition.
+4. *Both split the data into $K$ folds.* True, but it describes the procedure without saying why.
+5. *Cross-fitting is cross-validation used for causal inference.* True of the procedure, but it leaves out the purposes: cross-validation estimates error in order to choose a model; cross-fitting produces residuals for an estimate. (The two meet when the learners are chosen by cross-fitted prediction error, which is the cross-validation error of the same out-of-fold predictions.)
+6. *Both prevent overfitting.* Imprecise: neither changes how one model is fitted. Cross-validation gives an error estimate that is used to choose a less overfitted model; cross-fitting keeps the overfitting out of $\hat\theta$.
+
+A strong answer is the first, with where the similarity stops: cross-validation gives an error estimate for choosing among models, while cross-fitting gives residuals for estimating $\theta$, which still needs good learners and a valid adjustment set.
+
+(c) Calibration and conformal prediction intervals.
+
+1. *Both hold on average over a population, not for each person: a calibrated score is right on average among everyone with that score, and a 90% conformal interval covers at least 90% of new outcomes on average over $x$ and over the held-out rows. Neither is guaranteed within a subgroup unless it is computed within that group.* A substantive shared property, with an instance from each side.
+2. *Both can hold for a useless model: a score that gives everyone the overall rate is calibrated, and conformal intervals around a poor model still cover, but are wide. Neither measures how much the model knows.* Also substantive; either this or the first, with an instance, is a strong answer.
+3. *Both are corrections made after fitting, on rows not used to fit, and work for any model: recalibration maps the score to the frequencies seen on those rows; split conformal sets the half-width from their residuals.* A real shared procedure. Where it stops: split conformal has a finite-sample guarantee; recalibration by a fitted curve has none.
+4. *Both can fail under distribution shift.* True: both rest on new data coming from the same distribution as the data used to fit or check them. (A score equal to $p(y \mid x)$ stays calibrated under covariate shift; conformal coverage is not guaranteed under any shift.)
+5. *Conformal intervals are calibrated.* True when explained: each is a stated probability that should match a frequency on fresh data (the share with the condition among people with score $s$; the share of outcomes inside 90% intervals). Without naming the two frequencies, it restates the question.
+6. *Both are checked on held-out data.* Partly right: conformal intervals need held-out data to be built; a calibration check needs them, but calibration itself is a property of the score.
+7. *Both are about uncertainty.* Too vague to be right or wrong.
+
+A strong answer gives the first or the second with an instance from each side, and says where the similarity stops: calibration holds among the people who share a score value, while conformal coverage holds on average over everyone; and calibration is a property a score may lack, while split conformal coverage is a theorem. It may also say what addresses the gap: a guarantee within groups (computing the half-width within the group; multicalibration, which asks for calibration within each group of a given collection) for the first, and judging the sharpness of the score or the width of the intervals separately for the second.
+
+Common errors: naming a shared word or tool (folds, DAGs, held-out data) without saying why it is shared; giving a difference instead of a similarity; claims that are too strong ("neither can be fixed with more data", "both prevent overfitting").
+:::
+
+## Coding
+
+<!-- In the room, about 10 minutes. Skeleton lines in comments are scaffolds: the statistical operation is what you write. -->
+
+### The same rows
+
+<!-- About 10 minutes: question 1 about 5, question 2 about 5. The complication the lecture deferred, in a simulation; not optional. -->
+
+A simulation, so that the effect is known: $\theta = 1$. There are five inputs; the treatment depends on some of them, and the outcome on the treatment and on some of the inputs.
+$$
+T = m(X) + \varepsilon_T, \qquad Y = \theta T + g(X) + \varepsilon_Y,
+$$
+with $\varepsilon_T$ and $\varepsilon_Y$ standard normal. Two learners predict a variable `v` from the inputs: linear regression and a random forest. Each takes the training inputs `X` and outcomes `v`, and the inputs `Xnew` at which to predict. `crossfit()` predicts each of the five folds from a learner fitted to the other four. `slope_ci()` returns the slope through the origin of one residual on another, with a 95% interval whose standard error allows unequal variances.
+
+```{r}
+#| label: simulation
+theta <- 1
+sim <- function(n) {
+  X <- matrix(rnorm(n * 5), n, dimnames = list(NULL, paste0("x", 1:5)))
+  T <- X[, 1] + X[, 2] / 2 + rnorm(n)
+  Y <- theta * T + 2 * sin(X[, 1]) + X[, 2]^2 + X[, 1] * X[, 3] + rnorm(n)
+  list(X = X, T = T, Y = Y)
+}
+pred_linear <- function(X, v, Xnew) drop(cbind(1, Xnew) %*% coef(lm(v ~ X)))
+pred_forest <- function(X, v, Xnew) predict(randomForest(X, v, ntree = 100), Xnew)
+crossfit <- function(learner, X, v, fold) {   # each fold predicted from the other four
+  out <- numeric(length(v))
+  for (f in 1:5) out[fold == f] <- learner(X[fold != f, ], v[fold != f], X[fold == f, ])
+  out
+}
+slope_ci <- function(ry, rt) {   # residual on residual, with a 95% interval
+  est <- sum(rt * ry) / sum(rt^2)
+  se <- sqrt(sum(rt^2 * (ry - est * rt)^2)) / sum(rt^2)
+  c(est = est, lo = est - 1.96 * se, hi = est + 1.96 * se)
+}
+
+set.seed(310)   # change this number: a different data set, and different numbers below
+d <- sim(500)
+fold <- sample(rep(1:5, length.out = 500))   # five folds
+coef(lm(Y ~ T, data = d))   # the slope of Y on T, no adjustment
+```
+
+The slope of $Y$ on $T$ is `r f2(coef(lm(Y ~ T, data = d))[2])`, not 1: the inputs move both. By cross-fitted prediction error, the forest is the better of the two learners for $Y$, and linear regression for $T$.
+
+**Question 1.** Compute the residuals of $Y$ from the forest and of $T$ from linear regression in two ways: cross-fitted, and with each learner fitted to all 500 rows and predicting those same rows. Give $\hat\theta$ and its interval each way. The chunk after it compares the size of the forest's residuals in the two cases. Explain the second estimate.
+
+```{r}
+#| eval: false
+# ry <- d$Y - ____       # the forest's residuals for Y, cross-fitted
+# rt <- d$T - ____       # linear regression's residuals for T, cross-fitted
+# ry_in <- d$Y - ____    # the same learner, fitted to all rows, predicting the same rows
+# rt_in <- d$T - ____
+# est <- rbind(`cross-fitted` = ____, `same rows` = ____)
+# est
+# ...
+```
+
+::: {.callout-tip .answer collapse="true" title="Reveal solution"}
+```{r}
+ry <- d$Y - crossfit(pred_forest, d$X, d$Y, fold)
+rt <- d$T - crossfit(pred_linear, d$X, d$T, fold)
+ry_in <- d$Y - pred_forest(d$X, d$Y, d$X)
+rt_in <- d$T - pred_linear(d$X, d$T, d$X)
+est <- rbind(`cross-fitted` = slope_ci(ry, rt), `same rows` = slope_ci(ry_in, rt_in))
+est
+```
+:::
+
+Checkpoint, then the size of the forest's residuals on its own rows and cross-fitted:
+
+```{r}
+#| eval: !expr exists("ry_in") && exists("ry")
+stopifnot(length(ry) == 500, length(ry_in) == 500, rmse(ry_in) < rmse(ry))
+round(c(same_rows = rmse(ry_in), cross_fitted = rmse(ry), ratio = rmse(ry_in) / rmse(ry)), 2)
+```
+
+::: {.content-hidden .answer .brief title="Reveal answer"}
+Cross-fitted: `r f3(est[1, "est"])` (`r f3(est[1, "lo"])` to `r f3(est[1, "hi"])`). Same rows: `r f3(est[2, "est"])` (`r f3(est[2, "lo"])` to `r f3(est[2, "hi"])`), an interval that excludes 1. The forest's residuals on its own rows are `r f2(rmse(ry_in) / rmse(ry))` of their cross-fitted size, below the noise's standard deviation, 1.41: the forest has fitted part of each row's own noise, including part of $\theta\varepsilon_T$, the part the slope is estimated from. Linear regression absorbs almost none of $\varepsilon_T$, so the slope falls, here to about half.
+:::
+
+::: {.callout-tip .answer .full collapse="true" title="Reveal answer"}
+Cross-fitted, $\hat\theta = `r f3(est[1, "est"])`$ with interval `r f3(est[1, "lo"])` to `r f3(est[1, "hi"])`, which covers $\theta = 1$. With the same learners fitted to the rows they predict, $\hat\theta = `r f3(est[2, "est"])`$ with interval `r f3(est[2, "lo"])` to `r f3(est[2, "hi"])`: about half of $\theta$, and the interval is narrow and excludes 1.
+
+On its own rows the forest's residuals have root mean squared error `r f2(rmse(ry_in))`, against `r f2(rmse(ry))` cross-fitted, a ratio of `r f2(rmse(ry_in) / rmse(ry))`. No learner can predict a new row's $Y$ from $X$ with an error below the standard deviation of $\theta\varepsilon_T + \varepsilon_Y$, which is $\sqrt 2 = 1.41$, so a value below that shows that the forest has fitted part of each row's own noise. The slope is estimated from the part $\theta\varepsilon_T$ of that noise, the part that moves with the treatment's residual. Linear regression, with 6 coefficients for 500 rows, absorbs almost none of $\varepsilon_T$, so the treatment's residual keeps nearly all of it, while the outcome's residual keeps only part of $\theta\varepsilon_T$. With a treatment learner that absorbs almost nothing, the slope is roughly $\theta$ times one minus the weight the forest gives each row's own outcome (for $k$-nearest neighbors, that weight is $1/k$); here it came out near one half. The ratio of root mean squared errors shows that the forest fitted part of the rows' own noise, but it does not measure that weight, since it also contains the forest's ordinary error.
+
+Common errors: `predict()` on a forest with no new inputs, which gives out-of-bag predictions (a built-in cross-fit) and an estimate near 1, which is why the learners here take `Xnew`; `fold == k` for the fitting rows.
+:::
+
+**Question 2.** One data set could be unlucky. `one_run()` draws a new data set and returns three estimates: cross-fitted; the same rows; and the same rows with the forest as the learner for both $Y$ and $T$. Fill in its same-rows lines, then run it on 100 data sets (about 40 seconds). The table gives each version's mean and standard deviation, and how often its interval covers $\theta$. Describe the first two rows. Why is the third version nearly unbiased? Would you use it?
+
+```{r}
+#| eval: false
+# one_run <- function() {
+#   d <- sim(500)
+#   fold <- sample(rep(1:5, length.out = 500))
+#   ry <- ____                        # as in question 1
+#   rt <- ____
+#   ry_in <- ____
+#   rt_in <- ____
+#   rt_in_forest <- ____              # the forest for T, on the same rows
+#   bind_rows(`cross-fitted` = slope_ci(ry, rt), `same rows` = slope_ci(ry_in, rt_in),
+#             `same rows, forest for both` = slope_ci(ry_in, rt_in_forest), .id = "version")
+# }
+# ...
+```
+
+::: {.callout-tip .answer collapse="true" title="Reveal solution"}
+```{r}
+one_run <- function() {
+  d <- sim(500)
+  fold <- sample(rep(1:5, length.out = 500))
+  ry <- d$Y - crossfit(pred_forest, d$X, d$Y, fold)
+  rt <- d$T - crossfit(pred_linear, d$X, d$T, fold)
+  ry_in <- d$Y - pred_forest(d$X, d$Y, d$X)
+  rt_in <- d$T - pred_linear(d$X, d$T, d$X)
+  rt_in_forest <- d$T - pred_forest(d$X, d$T, d$X)
+  bind_rows(`cross-fitted` = slope_ci(ry, rt), `same rows` = slope_ci(ry_in, rt_in),
+            `same rows, forest for both` = slope_ci(ry_in, rt_in_forest), .id = "version")
+}
+```
+:::
+
+```{r}
+#| label: ablation
+#| eval: !expr exists("one_run")
+#| fig-width: 8
+#| fig-height: 3
+runs <- map_dfr(1:100, function(r) one_run(), .id = "data_set")
+ablation <- runs |> group_by(version) |>
+  summarize(mean = mean(est), sd = sd(est), covers = sum(lo < theta & theta < hi))
+ablation
+ggplot(runs, aes(est, version)) +
+  geom_vline(xintercept = theta, linetype = "dashed") +
+  geom_jitter(width = 0, height = 0.15, alpha = 0.5, colour = "#31688e") +
+  labs(x = "estimate of theta, one per simulated data set", y = NULL)
+```
+
+::: {.content-hidden .answer .brief title="Reveal answer"}
+Cross-fitted: mean `r f3(ablation$mean[ablation$version == "cross-fitted"])`, covers `r ablation$covers[ablation$version == "cross-fitted"]` of 100. Same rows: mean `r f3(ablation$mean[ablation$version == "same rows"])`, covers `r ablation$covers[ablation$version == "same rows"]`: question 1 was not bad luck. Forest for both: mean `r f3(ablation$mean[ablation$version == "same rows, forest for both"])`, close to $\theta$ here: the noise the two forests absorb nearly cancels in the ratio. Do not use it: nothing guarantees that it cancels (equal shares of each row's noise are not enough), nothing in real data would show it ($\theta$ is unknown), and the forest is the worse learner for $T$.
+:::
+
+::: {.callout-tip .answer .full collapse="true" title="Reveal answer"}
+Over the 100 data sets, the cross-fitted estimates have mean `r f3(ablation$mean[ablation$version == "cross-fitted"])` and standard deviation `r f3(ablation$sd[ablation$version == "cross-fitted"])`, and the interval covers $\theta$ in `r ablation$covers[ablation$version == "cross-fitted"]` of 100. With the same learners on the same rows the mean is `r f3(ablation$mean[ablation$version == "same rows"])` and the interval covers $\theta$ in `r ablation$covers[ablation$version == "same rows"]`: a bias of about half of $\theta$, many times the standard deviation, so the intervals are narrow and miss $\theta$. Question 1's estimate was not bad luck.
+
+With the forest for both, the mean is `r f3(ablation$mean[ablation$version == "same rows, forest for both"])` and the coverage `r ablation$covers[ablation$version == "same rows, forest for both"]` of 100. Here the noise the two forests absorb from each row happens to nearly cancel in the ratio, as it cancels exactly when two learners weight the rows in the same way (the same $k$-nearest neighbors for both). Do not rely on it. Two forests fitted to different outcomes weight the rows differently, and equal shares of each row's own noise are not enough for the cancellation (with different neighbors, the slope can be far from $\theta$). Nothing guarantees it, and nothing in the data shows it, since $\theta$ is unknown in practice. And the forest is the worse learner for $T$ ($m$ is linear in this simulation), chosen here only because its same-rows errors happen to cancel. Cross-fitting removes this bias whichever learners are used.
+
+All three versions were run on the same 100 data sets, so the comparison is paired: the differences from the cross-fitted estimate have mean `r f3(mean(runs$est[runs$version == "same rows"] - runs$est[runs$version == "cross-fitted"]))` (standard error `r f3(sd(runs$est[runs$version == "same rows"] - runs$est[runs$version == "cross-fitted"]) / 10)`) for the same rows and `r f3(mean(runs$est[runs$version == "same rows, forest for both"] - runs$est[runs$version == "cross-fitted"]))` (`r f3(sd(runs$est[runs$version == "same rows, forest for both"] - runs$est[runs$version == "cross-fitted"]) / 10)`) for the forest for both.
+
+Common errors: reading the third version as evidence that cross-fitting is unnecessary with trees; comparing versions on different simulated data sets.
+:::
+
+<!-- not in the instructor notebook: from here -->
+
+### Optional, can be done at home
+
+**Weighted averages of outcomes.** The training data are $y_i = f^\star(x_i) + \varepsilon_i$, $i = 1, \ldots, n$, with the inputs fixed and the $\varepsilon_i$ independent, each with mean 0 and variance $\sigma^2$. A new outcome at $x_0$ is $Y_0 = f^\star(x_0) + \varepsilon_0$, where $\varepsilon_0$ has mean 0 and variance $\sigma^2$ and is independent of the training data. A method predicts $\hat f(x_0) = \sum_i w_i y_i$, with weights that sum to 1 and depend only on the inputs.
+
+(a) Prove that
+$$
+\mathbb E\big[(Y_0 - \hat f(x_0))^2\big] = \sigma^2 + \Big(f^\star(x_0) - \sum_i w_i f^\star(x_i)\Big)^2 + \sigma^2\sum_i w_i^2 .
+$$
+
+(b) What are the weights of $k$-nearest neighbors, and what does (a) become?
+
+(c) One input, $x_0 = 0$, $\sigma^2 = 1$, and near $x_0$ the truth is $f^\star(x) = 2x$. The three training inputs nearest to $x_0$ are 0.1, 0.2, and 0.6. Compute the three terms of (a) for: the nearest neighbor alone; the average of the three; and the weights 0.6, 0.3, and 0.1, the nearest first. Which has the smallest expected squared error? Which would have the smallest if $\sigma^2$ were 0.04?
+
+(d) A regression tree predicts at $x_0$ by the average of the training outcomes in the leaf that holds $x_0$, which is also of the form $\sum_i w_i y_i$. Why does your proof in (a) not apply to it?
+
+::: {.callout-note collapse="true" title="Hint 1"}
+(a) Write $Y_0 - \hat f(x_0)$ as a sum of three pieces: the new noise, a constant, and a weighted sum of the training noise.
+:::
+
+::: {.callout-note collapse="true" title="Hint 2"}
+(a) Which of the three pieces have mean 0, and which pairs are independent?
+:::
+
+::: {.callout-note collapse="true" title="Hint 3"}
+(d) What do the tree's weights depend on?
+:::
+
+::: {.callout-tip .answer collapse="true" title="Reveal answer"}
+(a) Since $\sum_i w_i y_i = \sum_i w_i f^\star(x_i) + \sum_i w_i\varepsilon_i$,
+$$
+Y_0 - \hat f(x_0) = \varepsilon_0 + b - v, \qquad b = f^\star(x_0) - \sum_i w_i f^\star(x_i), \quad v = \sum_i w_i\varepsilon_i .
+$$
+Here $b$ is a constant, because the inputs and the weights are fixed. $\varepsilon_0$ and $v$ have mean 0, and they are independent, because $\varepsilon_0$ is independent of the training data. Squaring and taking expectations,
+$$
+\mathbb E\big[(\varepsilon_0 + b - v)^2\big] = \mathbb E[\varepsilon_0^2] + b^2 + \mathbb E[v^2] + 2b\,\mathbb E[\varepsilon_0] - 2b\,\mathbb E[v] - 2\,\mathbb E[\varepsilon_0]\,\mathbb E[v] = \sigma^2 + b^2 + \mathrm{Var}(v),
+$$
+and $\mathrm{Var}(v) = \sum_i w_i^2\,\mathrm{Var}(\varepsilon_i) = \sigma^2\sum_i w_i^2$, because the $\varepsilon_i$ are independent. The three terms are the noise of the new outcome, the squared bias, and the variance of the prediction. (The proof does not use that the weights sum to 1. That is what makes the bias 0 when $f^\star$ is constant.)
+
+(b) $w_i = 1/k$ for the $k$ training inputs nearest to $x_0$ and 0 for the others, so $\sum_i w_i^2 = k \times 1/k^2 = 1/k$, and (a) becomes $\sigma^2 + \big[f^\star(x_0) - \frac1k\sum_l f^\star(x_{(l)})\big]^2 + \sigma^2/k$: the bias--variance decomposition for $k$-nearest neighbors.
+
+(c) $f^\star(x_0) = 0$, and $f^\star$ at the three inputs is 0.2, 0.4, and 1.2.
+
+| | $\sum_i w_i f^\star(x_i)$ | bias$^2$ | $\sum_i w_i^2$ | total, $\sigma^2 = 1$ | total, $\sigma^2 = 0.04$ |
+|---|---:|---:|---:|---:|---:|
+| nearest alone | 0.2 | 0.04 | 1 | 2.04 | 0.12 |
+| average of three | 0.6 | 0.36 | 0.333 | 1.693 | 0.413 |
+| weights 0.6, 0.3, 0.1 | 0.36 | 0.130 | 0.46 | 1.590 | 0.188 |
+
+Each total is $\sigma^2 + \text{bias}^2 + \sigma^2\sum_i w_i^2$. With $\sigma^2 = 1$ the weighted average is best: it has less bias than the plain average, because the far point at 0.6 counts for little, and less variance than the nearest neighbor alone. With $\sigma^2 = 0.04$ there is little noise to average away, the bias is the larger term, and the nearest neighbor alone is best. How much to average depends on the noise and on how fast $f^\star$ changes, which is why $k$ or a bandwidth is tuned on held-out data.
+
+(d) A tree's weights are $1/(\text{number of training rows in the leaf})$ for the rows in the leaf of $x_0$, and the leaves were chosen by splits that looked at the outcomes. A split is placed where it best separates high outcomes from low ones, noise included, so the weights depend on the $\varepsilon_i$. The proof needed fixed weights twice: for $\mathbb E[\sum_i w_i\varepsilon_i] = 0$ and for $\mathrm{Var}(\sum_i w_i\varepsilon_i) = \sigma^2\sum_i w_i^2$. Neither holds when $w_i$ and $\varepsilon_i$ are dependent. The same is true of $k$-nearest neighbors once $k$ has been chosen on the same outcomes. Choosing the leaves on one half of the rows and averaging the other half's outcomes within them makes the weights fixed again, given the first half: the same idea as cross-fitting.
+
+Common errors: leaving out the first $\sigma^2$, the new outcome's own noise; $\sum_i w_i$ in place of $\sum_i w_i^2$ in the variance; in (d), saying the formula fails because the weights are unequal, or because a tree is not linear in $x$.
+:::
+
+**Kernel ridge at its limits.** Kernel ridge with $\mathbf y$ centered predicts
+$$
+\hat f(x) = \bar y + \mathbf k(x)^T(\mathbf K + \lambda\mathbf I)^{-1}\mathbf y, \qquad \mathbf K_{ii'} = K(x_i, x_{i'}), \quad \mathbf k(x)_i = K(x, x_i),
+$$
+with the Gaussian kernel $K(x, x') = \exp(-\|x - x'\|^2/2h^2)$ and distinct training inputs.
+
+(a) What does $\hat f$ tend to as $\lambda \to \infty$?
+
+(b) As $h \to 0$, what do $\mathbf K$ and $\mathbf k(x)$ tend to? What is the fit at a training input $x_i$, and between training inputs?
+
+(c) As $h \to \infty$, what does $\mathbf K$ tend to? What is the fit?
+
+(d) Which of the limits in (b) and (c) resembles $k$-nearest neighbors with $k = 1$, and which with $k = n$? How does each differ from them?
+
+(e) Which system would you solve: the $n \times n$ system of the kernel, or the system of the explicit features? (i) $n = 1{,}000$ rows, $p = 100$ inputs, the polynomial kernel of degree 4, with $\binom{104}{4} = 4{,}598{,}126$ features. (ii) $n = 10^6$ rows, $p = 20$ inputs, the polynomial kernel of degree 2. (iii) $n = 10^6$ rows, the Gaussian kernel.
+
+::: {.callout-note collapse="true" title="Hint 1"}
+(b) $K(x_i, x_{i'}) = \exp(-\|x_i - x_{i'}\|^2/2h^2)$: what happens to it as $h \to 0$ when $i = i'$, and when $i \ne i'$?
+:::
+
+::: {.callout-note collapse="true" title="Hint 2"}
+(c) $\mathbf y$ is centered, so $\mathbf 1\mathbf 1^T\mathbf y = 0$: what is $(\mathbf 1\mathbf 1^T + \lambda\mathbf I)\,\mathbf y$?
+:::
+
+
+::: {.callout-tip .answer collapse="true" title="Reveal answer"}
+(a) $(\mathbf K + \lambda\mathbf I)^{-1}\mathbf y \approx \mathbf y/\lambda \to 0$, so $\hat f(x) \to \bar y$ everywhere: infinite shrinkage leaves only the mean.
+
+(b) For $i = i'$, $K = 1$; for $i \ne i'$, $\|x_i - x_{i'}\| > 0$ and $K \to 0$. So $\mathbf K \to \mathbf I$ and $(\mathbf K + \lambda\mathbf I)^{-1}\mathbf y \to \mathbf y/(1 + \lambda)$. At a training input $x_i$, $\mathbf k(x_i) \to e_i$ (1 in place $i$, 0 elsewhere), so $\hat f(x_i) \to \bar y + (y_i - \bar y)/(1 + \lambda)$, written with the centered $y_i - \bar y$. At any other $x$, $\mathbf k(x) \to 0$ and $\hat f(x) \to \bar y$. The fit is a spike at each training point, on a flat line at $\bar y$.
+
+(c) Every entry of $\mathbf K$ tends to 1, so $\mathbf K \to \mathbf 1\mathbf 1^T$, and $\mathbf k(x) \to \mathbf 1$. Since $\mathbf 1^T\mathbf y = 0$, $(\mathbf 1\mathbf 1^T + \lambda\mathbf I)\mathbf y = \lambda\mathbf y$, so $(\mathbf 1\mathbf 1^T + \lambda\mathbf I)^{-1}\mathbf y = \mathbf y/\lambda$ and $\hat f(x) \to \bar y + \mathbf 1^T\mathbf y/\lambda = \bar y$ everywhere.
+
+(d) The limit in (b) resembles $k = 1$ at the training inputs (each predicted by its own outcome), but shrunk toward $\bar y$ by the factor $1/(1 + \lambda)$, and between the training inputs it returns to $\bar y$ instead of copying the nearest outcome. The limit in (c) resembles $k = n$: every prediction is the mean. In between, the bandwidth plays the part of $k$.
+
+(e) (i) The kernel's $n \times n$ system, $1{,}000 \times 1{,}000$, instead of a system with 4.6 million unknowns. (ii) The features: the degree-2 polynomial features of 20 inputs number $\binom{22}{2} = 231$, a $231 \times 231$ system, while the kernel's has $10^6 \times 10^6 = 10^{12}$ entries. (iii) The Gaussian kernel has infinitely many features, and its $n \times n$ system is too large to store or solve. Neither works as is: approximate the kernel with a few hundred random features and solve their system (as in a network with a frozen first layer), or fit on a subset of rows.
+
+Common errors: in (b), $\hat f(x_i) \to y_i$ (forgetting $\lambda$); in (c), dividing by $\mathbf 1\mathbf 1^T + \lambda\mathbf I$ entrywise.
+:::
+
+**Kernel ridge on the countries.** Life expectancy against log GDP per capita for the countries in 2007, with the input centered.
+
+```{r}
+#| label: gapminder
+gm <- gapminder |> filter(year == 2007) |> mutate(lgdp = log10(gdpPercap))
+x <- gm$lgdp - mean(gm$lgdp)   # log10 GDP per capita, centered
+y <- gm$lifeExp
+yc <- y - mean(y)              # y centered
+n <- length(y)
+grid <- seq(min(x) - 0.1, max(x) + 0.1, length.out = 200)   # inputs at which to predict
+lambda <- 1
+```
+
+(a) Compute ridge regression with the polynomial kernel of degree 2, $K(x, x') = (1 + xx')^2$, in two ways: on the explicit features $\varphi(x)$ whose inner products give this kernel, solving the features' system; and with the kernel, solving the $n \times n$ system. Compare the two sets of predictions on `grid`. How large is each system here, and when would the other one be the cheaper?
+
+```{r}
+#| eval: false
+# phi <- function(x) cbind(____)                # the features of each input, as columns
+# beta <- solve(____, crossprod(phi(x), yc))    # ridge on the features
+# poly_kernel <- function(a, b) ____            # the matrix of K(a_i, b_j)
+# alpha <- solve(____, yc)                      # the n x n system
+# pred_features <- mean(y) + drop(phi(grid) %*% beta)
+# pred_kernel <- mean(y) + drop(poly_kernel(grid, x) %*% alpha)
+```
+
+::: {.callout-tip .answer collapse="true" title="Reveal solution"}
+```{r}
+phi <- function(x) cbind(1, sqrt(2) * x, x^2)
+beta <- solve(crossprod(phi(x)) + lambda * diag(3), crossprod(phi(x), yc))
+poly_kernel <- function(a, b) (1 + outer(a, b))^2
+alpha <- solve(poly_kernel(x, x) + lambda * diag(n), yc)
+pred_features <- mean(y) + drop(phi(grid) %*% beta)
+pred_kernel <- mean(y) + drop(poly_kernel(grid, x) %*% alpha)
+```
+:::
+
+Checkpoint: the two ways give the same predictions, up to rounding.
+
+```{r}
+#| eval: !expr exists("pred_features") && exists("pred_kernel")
+max(abs(pred_features - pred_kernel))
+stopifnot(max(abs(pred_features - pred_kernel)) < 1e-8)
+```
+
+
+::: {.callout-tip .answer collapse="true" title="Reveal answer"}
+The largest difference between the two sets of predictions is `r format(signif(max(abs(pred_features - pred_kernel)), 1))`, rounding error: the same ridge fit, computed two ways. The features $\varphi(x) = (1, \sqrt2\,x, x^2)$ give a $3 \times 3$ system; the kernel gives a $`r n` \times `r n`$ one, one row and column per country. With one input and degree 2 the features are far cheaper. The kernel's system is the cheaper one when the features outnumber the rows: with many inputs and a high degree ($\binom{p + d}{d}$ features), or with a kernel such as the Gaussian, whose features are infinitely many and cannot be listed. The kernel's cost then depends on $n$ alone, about $n^3$ operations to solve.
+
+Common errors: $\varphi(x) = (1, x, x^2)$, whose inner products are $1 + xx' + x^2x'^2$ (the checkpoint fails); comparing with `glmnet` or `MASS::lm.ridge`, which standardize the inputs and do not penalize the constant, so they solve a different problem.
+:::
+
+(b) Now the Gaussian kernel, $K(x, x') = \exp(-(x - x')^2/2h^2)$. Write `kr_fit(h, lambda, xnew)`, which fits kernel ridge to all the countries with bandwidth `h` and penalty `lambda`, and returns the predictions at the inputs `xnew`. The chunk after it draws the fits for three bandwidths and gives their training errors. Describe the three fits. Which resembles $k$-nearest neighbors with a small $k$? What does each predict for a country far beyond the data, at log GDP per capita 6? Could the training error choose $h$?
+
+```{r}
+#| eval: false
+# gauss_kernel <- function(a, b, h) ____        # the matrix of K(a_i, b_j)
+# kr_fit <- function(h, lambda, xnew) {
+#   alpha <- ____
+#   ____                                         # the predictions at xnew
+# }
+```
+
+::: {.callout-tip .answer collapse="true" title="Reveal solution"}
+```{r}
+gauss_kernel <- function(a, b, h) exp(-outer(a, b, "-")^2 / (2 * h^2))
+kr_fit <- function(h, lambda, xnew) {
+  alpha <- solve(gauss_kernel(x, x, h) + lambda * diag(n), yc)
+  mean(y) + drop(gauss_kernel(xnew, x, h) %*% alpha)
+}
+```
+:::
+
+```{r}
+#| label: kr-plot
+#| eval: !expr exists("kr_fit")
+#| fig-width: 8
+#| fig-height: 4
+hs <- c(0.02, 0.15, 0.5)
+fits <- map_dfr(hs, function(h) tibble(x = grid, fit = kr_fit(h, lambda, grid), h = paste("h =", h)))
+ggplot() +
+  geom_point(aes(x, y), colour = "grey60") +
+  geom_line(data = fits, aes(x, fit, colour = h), linewidth = 1) +
+  scale_colour_viridis_d(end = 0.85) +
+  labs(x = "log10 GDP per capita, centered", y = "life expectancy", colour = NULL)
+far <- 6 - mean(gm$lgdp)   # log10 GDP per capita 6, centered
+tibble(h = hs, training_rmse = sapply(hs, function(h) rmse(y - kr_fit(h, lambda, x))),
+       prediction_at_6 = sapply(hs, function(h) kr_fit(h, lambda, far)))
+```
+
+
+::: {.callout-tip .answer collapse="true" title="Reveal answer"}
+With $h = 0.02$ the fit jumps toward each country's own outcome and back toward the mean between countries: one narrow bump per country, like $k$-nearest neighbors with a small $k$. With $h = 0.15$ it follows the rise of life expectancy with GDP, with some wiggles, and turns down past the richest countries; with $h = 0.5$ it is smoother and flattens at the top. Far from the data every kernel value is near 0, so at log GDP per capita 6, a richer country than any in the data, the three predict `r f2(kr_fit(0.02, 1, far))`, `r f2(kr_fit(0.15, 1, far))`, and `r f2(kr_fit(0.5, 1, far))`, against $\bar y = `r f2(mean(y))`$ (the widest kernel still gives the richest countries a little weight): kernel ridge returns to the mean where it has no data, whatever the trend says.
+
+The training RMSEs are `r f2(rmse(y - kr_fit(0.02, 1, x)))`, `r f2(rmse(y - kr_fit(0.15, 1, x)))`, and `r f2(rmse(y - kr_fit(0.5, 1, x)))` for $h$ = 0.02, 0.15, and 0.5 (the standard deviation of life expectancy is `r f2(sd(y))`). The smallest bandwidth fits the training countries best, and as $h \to 0$ the fit tends to spikes at the training points: training error underestimates the risk, so it cannot choose $h$. Choose $h$ and $\lambda$ on held-out rows (cross-validation), as for $k$.
+
+Common errors: `outer(a, b)` without `"-"`, which multiplies instead of subtracting; forgetting `mean(y)` in the prediction.
+:::
+
+**Choosing the learners.** The chunk below adds a third learner, the mean, and computes each learner's cross-fitted root mean squared error for $Y$ and for $T$ on the data set of question 1. Which learner would you choose for each, before computing any estimate of $\theta$? What is the smallest root mean squared error any learner could reach for each? Then compute $\hat\theta$ for each of the nine pairs (learner for $Y$, learner for $T$). Which learner's error can bias the estimate on its own, and which mainly widens the interval?
+
+```{r}
+#| label: learner-errors
+pred_mean <- function(X, v, Xnew) rep(mean(v), nrow(Xnew))
+learners <- list(mean = pred_mean, linear = pred_linear, forest = pred_forest)
+res_y <- sapply(learners, function(L) d$Y - crossfit(L, d$X, d$Y, fold))   # one column per learner
+res_t <- sapply(learners, function(L) d$T - crossfit(L, d$X, d$T, fold))
+round(rbind(Y = apply(res_y, 2, rmse), T = apply(res_t, 2, rmse)), 2)
+```
+
+::: {.callout-tip .answer collapse="true" title="Reveal solution"}
+```{r}
+pairs <- expand_grid(Y_learner = colnames(res_y), T_learner = colnames(res_t)) |>
+  mutate(ci = map2(Y_learner, T_learner, \(a, b) slope_ci(res_y[, a], res_t[, b]))) |>
+  unnest_wider(ci)
+pairs |> mutate(across(est:hi, \(v) round(v, 2)))
+```
+
+Cross-fitted root mean squared errors, for the mean, linear regression, and the forest: `r f2(rmse(res_y[, "mean"]))`, `r f2(rmse(res_y[, "linear"]))`, and `r f2(rmse(res_y[, "forest"]))` for $Y$; `r f2(rmse(res_t[, "mean"]))`, `r f2(rmse(res_t[, "linear"]))`, and `r f2(rmse(res_t[, "forest"]))` for $T$. Choose the forest for $Y$ and linear regression for $T$: each task has its own best learner. The choice is made on prediction error alone, before any estimate of $\theta$ is seen, so it cannot be tuned toward an answer we like. The smallest possible error for $T$ is the standard deviation of $\varepsilon_T$, 1, since nothing in $X$ predicts the noise; linear regression is at that floor. For $Y$, the best predictor from $X$ alone is $\ell(X) = \mathbb E[Y \mid X]$, whose error is $\theta\varepsilon_T + \varepsilon_Y$, with standard deviation $\sqrt{\theta^2 + 1} = \sqrt 2 = 1.41$; the forest is well above that floor.
+
+For the nine pairs: with linear regression for $T$, whose error $b = \hat m - m$ is near 0, every learner for $Y$ gives an interval that covers 1, even the mean, which ignores $X$ altogether; the worse the learner for $Y$, the wider the interval. With the mean or the forest for $T$, the estimates range from `r f2(min(pairs$est[pairs$T_learner != "linear"]))` to `r f2(max(pairs$est[pairs$T_learner != "linear"]))`, and depend on the learner for $Y$ as well. The expected score at the true $\theta$ is $\mathbb E[ab] - \theta\,\mathbb E[b^2]$, where $a$ and $b$ are the errors of the learners for $Y$ and for $T$ (exercise 2). A good learner for $T$ makes $b$ small, and then both terms are small whatever $a$ is; with a poor learner for $T$, the bias depends on both errors and can go either way. So a good learner for $T$ keeps the bias small whatever the learner for $Y$, while the learner for $Y$ mainly sets the width of the interval. With a poor learner for $T$ the bias depends on both errors, and it can even vanish (when $a = \theta b$), which nothing in the data would show. Cross-fitting does not repair a poor learner for $T$.
+
+Common errors: choosing the pair by the value of $\hat\theta$; reading the mean's interval, which covers 1, as showing that the learner for $Y$ does not matter.
+:::
+
+<!-- not in the instructor notebook: to here -->
+
+## References
+
+- CausalML: Chernozhukov, V., Hansen, C., Kallus, N., Spindler, M. and Syrgkanis, V. (2024). *Applied Causal Inference Powered by ML and AI*. [causalml-book.org](https://causalml-book.org/); [arXiv:2403.02467](https://doi.org/10.48550/arXiv.2403.02467). Chapter 9.
+- Chernozhukov, V., Chetverikov, D., Demirer, M., Duflo, E., Hansen, C., Newey, W. and Robins, J. (2018). Double/debiased machine learning for treatment and structural parameters. *The Econometrics Journal* 21(1), C1--C68. [doi:10.1111/ectj.12097](https://doi.org/10.1111/ectj.12097)
+- Rahimi, A. and Recht, B. (2007). Random features for large-scale kernel machines. *Advances in Neural Information Processing Systems* 20, 1177--1184. [papers.nips.cc/paper/3182](https://papers.nips.cc/paper/3182-random-features-for-large-scale-kernel-machines)
