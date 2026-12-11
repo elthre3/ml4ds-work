@@ -15,278 +15,143 @@ ISLR, ESL, PPA, CausalML, and IML are the books under "references" in the menu, 
 
 Notes: [lecture notes](weeks/01-introduction-foundations/lecture-notes.html)
 
-### Machine learning and supervised learning
+### Supervised learning and the best function
 
-In this course machine learning means the theory and general methods, a field with one lineage in statistics and one in computer science. Each observation is a point $X = (X_1, \ldots, X_p)$ in $\mathbb R^p$. **Supervised learning** gives one more variable $Y$ the status of an outcome, or response, and predicts it from $X$. The task is **regression** when $Y$ is numeric and **classification** when $Y$ is categorical. The course starts with regression, where the math is simpler, and regression often underlies the other cases. Binary classification can be done by thresholding a numeric **score**, and the same score gives a ranking.
+Each observation is a point $X = (X_1, \ldots, X_p)$ in $\mathbb R^p$. **Supervised learning** gives one more variable $Y$ the status of an outcome, or response, and predicts it from $X$. The task is **regression** when $Y$ is numeric and **classification** when $Y$ is categorical. Assume that a probability distribution models the data. The **best function** $f^\star$ minimizes $\mathbb E\{[Y - f(X)]^2\}$ over all $f$. Assume also that the data are sampled independently. The **plug-in principle** estimates $f^\star$ by an $\hat f$ that solves the same problem on the dataset, minimizing $\sum_{i=1}^n [y_i - \hat f(x_i)]^2$. Independent sampling from one distribution (i.i.d.) justifies generalization. Later in the course $f^\star(x)$ is shown to be the conditional mean $\mathbb E[Y \mid X = x]$.
 
-Additional reading: ISLR chapter 1 and 2.1; PPA chapter 1.
+Additional reading: ISLR chapter 1, 2.1, and 2.2; PPA chapter 1.
 
-### Best function and the plug-in principle
+### Held-out data and test error
 
-A function has one value at each input, so no function fits two observations that share an input and differ in outcome. Measurements are also uncertain. For any $f$, write the error as $\varepsilon = y - f(x)$, and look for an $f$ with small errors. Assume that a probability distribution models the data. The **best function** $f^\star$ minimizes $\mathbb E\{[Y - f(X)]^2\}$ over all $f$. Assume also that the data are sampled independently. The **plug-in principle** estimates $f^\star$ by an $\hat f$ that solves the same problem on the dataset, minimizing $\sum_{i=1}^n [y_i - \hat f(x_i)]^2$. Squared error makes the math simpler, and independent sampling from one distribution (i.i.d.) justifies generalization. Later in the course $f^\star(x)$ is shown to be the conditional mean $\mathbb E[Y \mid X = x]$.
-
-Additional reading: ISLR 2.1 and 2.2.
-
-### Prediction competitions and the common task framework
-
-In a **prediction competition**, every competitor gets the same curated data and submits a model that predicts $y$ from $x$ for units nobody has seen. The models are scored by an agreed rule on an evaluation dataset that the competitors cannot see, and the best score wins. This recipe is called the **common task framework**. It goes back to a DARPA speech-recognition program begun in 1986, in which every funded group worked on the same task with shared data and one automatic score. From 1987 an outside referee ran the tests. Kaggle and the yearly ImageNet challenge both started in 2010.
-
-### Training data, test data, and test error
-
-The **training data** are $n$ units $(x_i, y_i)$, with inputs and outcomes both known. The **test data** are $m$ more units, held out, of which the competitors see only the inputs. A **predictor** $\hat f$ is built from the training data alone. A **loss** scores one prediction, and here it is the squared error $\ell(y, \hat y) = (y - \hat y)^2$. The **test error** is the average loss over the test data, $\widehat{\text{Err}} = \frac{1}{m}\sum_{j=1}^m \ell\big(y_j^{\text{test}}, \hat f(x_j^{\text{test}})\big)$, and it is the number on the leaderboard. An input may be used only if it would be available at the moment the prediction is needed. A house's list price is a fair input for predicting its sale price. A discharge letter written after a readmission cannot be used to predict that readmission.
+In the **common task framework**, every competitor gets the same data and submits a model, and the models are scored by an agreed rule on an evaluation dataset that the competitors cannot see. The **training data** are $n$ units $(x_i, y_i)$, with inputs and outcomes both known. The **test data** are $m$ more units, held out, of which the competitors see only the inputs. A **predictor** $\hat f$ is built from the training data alone. A **loss** scores one prediction, and here it is the squared error $\ell(y, \hat y) = (y - \hat y)^2$. The **test error** is the average loss over the test data, $\widehat{\text{Err}} = \frac{1}{m}\sum_{j=1}^m \ell\big(y_j^{\text{test}}, \hat f(x_j^{\text{test}})\big)$. An input may be used only if it would be available at the moment the prediction is needed.
 
 Additional reading: ISLR 2.2.
 
-### $k$ nearest neighbors
+### $k$ nearest neighbors and the bias--variance decomposition
 
-To predict at a new input $x_0$, **$k$ nearest neighbors** ($k$-NN) finds the $k$ training inputs closest to $x_0$ and averages their outcomes, $\hat f_k(x_0) = \frac{1}{k}\sum_{l=1}^k y_{(l)}$. With one input, the closest training inputs are those with the smallest $|x_i - x_0|$. The method has no formula and no parameters, and its one choice is $k$. With $k = 1$ the prediction copies the nearest training point. With $k = n$ it is the mean of all the training outcomes, whatever $x_0$ is. The idea goes back to a 1951 report by Fix and Hodges, which classified a new case by looking at the cases nearest to it.
+To predict at a new input $x_0$, **$k$ nearest neighbors** ($k$-NN) finds the $k$ training inputs closest to $x_0$ and averages their outcomes, $\hat f_k(x_0) = \frac{1}{k}\sum_{l=1}^k y_{(l)}$. Its one choice is $k$. With $k = 1$ the prediction copies the nearest training point, and with $k = n$ it is the mean of all the training outcomes. At $k = 1$ the **training error** is exactly zero when the inputs are distinct, and that zero says nothing about the test error. Let the training inputs be fixed, $y_i = f^\star(x_i) + \varepsilon_i$ for $i = 1, \ldots, n$, and $Y_0 = f^\star(x_0) + \varepsilon_0$, with the noise terms $\varepsilon_0, \varepsilon_1, \ldots, \varepsilon_n$ independent, each with mean $0$ and variance $\sigma^2$. The **bias--variance decomposition** says that $\mathbb E\big[(Y_0 - \hat f_k(x_0))^2\big] = \sigma^2 + \big[f^\star(x_0) - \frac{1}{k}\sum_{l=1}^k f^\star(x_{(l)})\big]^2 + \sigma^2/k$, which is noise plus squared bias plus variance. The variance always falls as $k$ grows. The bias typically grows with $k$ but need not be monotonic.
 
-Additional reading: ISLR 2.2.
-
-### Training error and test error across $k$
-
-For $k$-NN the **mean squared error** (MSE) can be computed on the training data and on the held-out data for each $k$. At $k = 1$ the **training error** is exactly zero when the inputs are distinct. Every training point is its own nearest neighbor, so the prediction there is that point's own outcome, whatever the outcomes are. The zero says nothing about the test error. When life expectancy is predicted from GDP per capita, the held-out error is highest at $k = 1$, falls as $k$ grows, and then rises again. At a training point $\hat f_1(x_0)$ contains that point's own noise, so the training error is a different quantity from the one in the bias--variance decomposition.
-
-Additional reading: ISLR 2.2.
-
-### Bias--variance decomposition
-
-Let the training inputs be fixed, $y_i = f^\star(x_i) + \varepsilon_i$ for $i = 1, \ldots, n$, and $Y_0 = f^\star(x_0) + \varepsilon_0$, with the noise terms $\varepsilon_0, \varepsilon_1, \ldots, \varepsilon_n$ independent, each with mean $0$ and variance $\sigma^2$. The **bias--variance decomposition** says that $\mathbb E\big[(Y_0 - \hat f_k(x_0))^2\big] = \sigma^2 + \big[f^\star(x_0) - \frac{1}{k}\sum_{l=1}^k f^\star(x_{(l)})\big]^2 + \sigma^2/k$, which is noise plus squared bias plus variance. The variance always falls as $k$ grows. The bias compares $f^\star$ at $x_0$ with its average over the neighbors. It typically grows with $k$ but need not be monotonic, and a constant $f^\star$ keeps it at zero for every $k$. The proof uses independence twice, between $\varepsilon_0$ and the training noise and among the neighbors' noise terms.
-
-Additional reading: ISLR 2.2.2.
+Additional reading: ISLR 2.2 and 2.2.2.
 
 ### Curse of dimensionality
 
-Let the inputs be uniform on the unit cube $[0,1]^d$. An axis-aligned cube of edge length $e$ inside it holds the fraction $e^d$ of the population, so holding a fraction $r$ needs the edge length $e = r^{1/d}$. For $d = 10$ and $r = 0.01$ the edge is about $0.63$. A cube with 1% of the population then spans 63% of each axis, and that is not local. A nearest-neighbor set is a ball around the query and the calculation changes near the boundary, but the conclusion holds. In high dimension the nearest neighbors are far away and $f^\star$ can change over that distance, so dimension enters the decomposition through its bias term. This is the **curse of dimensionality**.
-
-### Distance concentration
-
-In high dimension the distances from one point to all the others are nearly equal. Let $X$ and $X'$ be independent $N(0, I_d)$ vectors. Then $\|X - X'\|^2/(2d)$ is an average of $d$ independent terms, and it has mean $1$ and variance $2/d$. By Chebyshev's inequality, $\Pr\big(\big|\|X - X'\|^2/(2d) - 1\big| > \varepsilon\big) \le 2/(d\varepsilon^2)$ for every tolerance $\varepsilon > 0$. This is **distance concentration**. For a query point and $n - 1$ other points, all independent $N(0, I_d)$, a union bound shows that with probability at least $1 - 2(n-1)/(d\varepsilon^2)$ every squared distance from the query lies between $2d(1 - \varepsilon)$ and $2d(1 + \varepsilon)$. So for $n$ fixed as $d$ grows, the nearest neighbor is about as far as the farthest.
+Let the inputs be uniform on the unit cube $[0,1]^d$. An axis-aligned cube inside it that holds a fraction $r$ of the population needs the edge length $r^{1/d}$, which is about $0.63$ for $d = 10$ and $r = 0.01$. In high dimension the nearest neighbors are far away and $f^\star$ can change over that distance, so dimension enters the decomposition through its bias term. This is the **curse of dimensionality**. The distances from one point to all the others are also nearly equal. Let $X$ and $X'$ be independent $N(0, I_d)$ vectors. Then $\|X - X'\|^2/(2d)$ has mean $1$ and variance $2/d$. By Chebyshev's inequality, $\Pr\big(\big|\|X - X'\|^2/(2d) - 1\big| > \varepsilon\big) \le 2/(d\varepsilon^2)$ for every tolerance $\varepsilon > 0$. This is **distance concentration**. A union bound extends it to the distances from a query point to $n - 1$ other points, all independent $N(0, I_d)$. So for $n$ fixed as $d$ grows, the nearest neighbor is about as far as the farthest.
 
 ### Also worth studying
 
-- **Lineages of the field:** statistics gave least squares (Legendre and Gauss), regression, and likelihood. Computer science gave the perceptron and learning theory. Breiman called them the two cultures.
-- **Applications and scope:** much of the value of an application comes from work specific to it, such as gathering and processing the data and acting on the output.
-- **Artificial intelligence:** as the term is used in this course, tools that turn images, text, and other data without mathematical structure into vectors. A word embedding makes each word a vector.
-- **Special cases of supervised learning:** a binary outcome with rare cases (anomaly detection), a time to an event (survival analysis), and multi-class or hierarchical classes.
-- **Netflix prize:** two teams tied on the hidden test set and the earlier submission won. The winning algorithm was never implemented, and the sequel was canceled after users were re-identified.
 - **Baseline:** a competitor that predicts one number for everyone, the mean outcome of the training data.
-- **Standard error of a score:** the standard error of a test MSE over $m$ units is the standard deviation of the $m$ losses divided by $\sqrt m$, treating the losses as independent.
-- **Reading a leaderboard:** a gap smaller than either score's standard error is not established. Whether two competitors differ depends on the difference of their losses on the same units.
+- **Standard error of a score:** the standard deviation of the $m$ test losses divided by $\sqrt m$, treating them as independent. A gap smaller than either score's standard error is not established.
 - **Kernel-weighted average:** $\hat f_h(x_0) = \sum_i K\big(\frac{x_i - x_0}{h}\big) y_i \big/ \sum_i K\big(\frac{x_i - x_0}{h}\big)$ with $K(u) = e^{-u^2/2}$. The bandwidth $h > 0$ sets how fast the weights fall off with distance.
-- **One nearest neighbor in classification:** Cover and Hart showed that as $n \to \infty$ its error is within a factor of two of the best possible error.
-- **Looseness of the Chebyshev bound:** the bound uses nothing but the variance. Simulated distances are already nearly equal at $d = 100$, far below the dimension where the bound is informative.
-- **Testing on the same units at another time:** countries change slowly, so a low error on the same countries in another year shows a stable relationship. Predicting an unseen country is a separate question.
 
 ## Week 2: linear regression
 
 Notes: [lecture notes](weeks/02-regression/lecture-notes.html)
 
-### Least squares and Gauss's reason for squared errors
+### Least squares and orthogonality
 
-Piazzi first observed Ceres in 1801 and then lost it. Almost a year later it was found again using the predictions of Gauss. With more observations than unknown quantities an exact agreement is impossible, because the observations are not perfectly accurate. One then seeks the best possible agreement by making the errors $r_i$ small. **Least squares** minimizes the sum of squared errors $\sum_i r_i^2$. Gauss listed the alternatives: the sum of absolute errors $\sum_i |r_i|$, any even power, and the maximum error $\max_i |r_i|$. He chose squares because that principle is the simplest, and the others lead to the most complicated calculations.
-
-### Residuals and orthogonality
-
-With one predictor, least squares chooses $(\hat\alpha, \hat\beta)$ to minimize $\sum_i (y_i - \alpha - \beta x_i)^2$, and the **residuals** are $r_i = y_i - \hat\alpha - \hat\beta x_i$. Setting both partial derivatives to zero gives $\sum_i r_i = 0$ and $\sum_i x_i r_i = 0$. The second equation is **orthogonality**: the vector of residuals is orthogonal to the vector of the $x_i$. Together the two equations give $\mathrm{cor}(x, r) = 0$. Correlation measures linear dependence. If a different loss function left residuals that were correlated with $x$, a linear pattern would remain in the residuals, which is bias.
+**Least squares** minimizes the sum of squared errors $\sum_i r_i^2$. The sum of absolute errors $\sum_i |r_i|$ and the maximum error $\max_i |r_i|$ are alternatives, and squares lead to the simplest calculations. With one predictor, least squares chooses $(\hat\alpha, \hat\beta)$ to minimize $\sum_i (y_i - \alpha - \beta x_i)^2$, and the **residuals** are $r_i = y_i - \hat\alpha - \hat\beta x_i$. Setting both partial derivatives to zero gives $\sum_i r_i = 0$ and $\sum_i x_i r_i = 0$. The second equation is **orthogonality**: the vector of residuals is orthogonal to the vector of the $x_i$. Together the two equations give $\mathrm{cor}(x, r) = 0$.
 
 Additional reading: ISLR 3.1.
 
-### Probability models and conditional distributions
+### Risk and the optimal model theorem
 
-Assume a joint distribution $p_{X,Y}(x, y)$ for the predictor and the outcome. Least squares on the data minimizes $\frac1n\sum_{i=1}^n (y_i - \alpha - \beta x_i)^2$, and the corresponding problem for the distribution minimizes $\mathbb E[(Y - \alpha - \beta X)^2]$. By the **plug-in principle**, a problem defined for the distribution is solved on the dataset, with the average over the data in place of the expectation. Supervised learning is broadly about modeling the conditional distribution of the outcome given the features, $p_{Y|X}(y|x) = p_{X,Y}(x, y)/p_X(x)$. Some methods try to learn this entire distribution. Others learn a summary of it, such as the conditional expectation $\mathbb E[Y \mid X]$ or a conditional quantile $Q_{Y|X}(\tau)$.
+For a given **loss function** $\ell(y, \hat y)$, the **risk** of a function $f$ is its expected loss, $R(f) = \mathbb E[\ell(Y, f(X))]$, and the optimal regression function is $f^\star = \arg\min_f R(f)$. The **training error**, or empirical risk, is the average loss over the data used for fitting, $\hat R_n(f) = \frac1n\sum_{i=1}^n \ell(y_i, f(x_i))$. **Empirical risk minimization** (ERM) minimizes $\hat R_n$ in place of $R$, by the **plug-in principle**. Take squared loss, $\ell(y, \hat y) = (y - \hat y)^2$, and allow any function of $X$ as a predictor. The **conditional expectation function** (CEF) is $f^\star(x) = \mathbb E[Y \mid X = x]$. The **optimal model theorem** says that if $\mathbb E Y^2 < \infty$, then for every $f$ with $\mathbb E f(X)^2 < \infty$, $R(f) = R(f^\star) + \mathbb E[(f^\star(X) - f(X))^2]$. The second term is never negative, so no such $f$ has a smaller risk than the conditional mean, and it is the **excess risk** $R(f) - R(f^\star)$. The loss determines the target. For absolute loss the target is the conditional median.
 
 Additional reading: PPA chapter 2, "Modeling knowledge" and "Prediction via optimization"; ESL 2.4.
 
-### Loss, risk, and empirical risk minimization
+### Multiple regression, the normal equations, and projection
 
-For a given **loss function** $\ell(y, \hat y)$, the **risk** of a function $f$ is its expected loss, $R(f) = \mathbb E[\ell(Y, f(X))]$. The optimal regression function is $f^\star = \arg\min_f R(f)$. This **population risk** is an expectation over new data, and it is the quantity we want small. The **training error**, or empirical risk, is the same average over the data used for fitting, $\hat R_n(f) = \frac1n\sum_{i=1}^n \ell(y_i, f(x_i))$. **Empirical risk minimization** (ERM) minimizes $\hat R_n$ in place of $R$, which is the plug-in principle again. The **test error** of a fitted predictor $\hat f$ is its average loss over held-out data, $\widehat{\text{Err}} = \frac1m\sum_{j=1}^m \ell\big(y_j^{\text{test}}, \hat f(x_j^{\text{test}})\big)$.
+Linear regression assumes that the CEF is linear, or can be adequately approximated as linear, $f^\star(x) = \beta_0 + \beta_1 x_1 + \cdots + \beta_p x_p$. For all $n$ observations the model is $\mathbf y = \mathbf X\boldsymbol\beta + \boldsymbol\varepsilon$, where $\mathbf X$ has $n$ rows and $p + 1$ columns, one of them a column of ones for the intercept. At a stationary point of the sum of squared errors the **normal equations** $\mathbf X^T\mathbf X\hat{\boldsymbol\beta} = \mathbf X^T\mathbf y$ hold. They say that the residual $\mathbf r = \mathbf y - \mathbf X\hat{\boldsymbol\beta}$ is orthogonal to every column of $\mathbf X$. When $\mathbf X$ has **full column rank**, meaning that no column is a linear combination of the others, $\mathbf X^T\mathbf X$ is invertible and $\hat{\boldsymbol\beta} = (\mathbf X^T\mathbf X)^{-1}\mathbf X^T\mathbf y$. Full column rank is impossible if $p \ge n$, and without it the coefficients are not unique. The predictions are $\hat{\mathbf y} = \mathbf H\mathbf y$, where $\mathbf H = \mathbf X(\mathbf X^T\mathbf X)^{-1}\mathbf X^T$ is the **hat matrix**. It is symmetric with $\mathbf H^2 = \mathbf H$, and for any $n$-vector $\mathbf v$, $\mathbf H\mathbf v$ is the orthogonal projection of $\mathbf v$ onto the **column space** $\mathrm{col}(\mathbf X)$. The matrix $\mathbf M = \mathbf I - \mathbf H$ is symmetric with $\mathbf M^2 = \mathbf M$ and $\mathbf M\mathbf X = \mathbf 0$, and the residual vector is $\mathbf r = \mathbf M\mathbf y$.
 
-Additional reading: PPA chapter 2, "Prediction via optimization".
+Additional reading: ISLR 3.2, especially 3.2.1, and the lab in 3.6; ISLR 3.3.3; ESL 3.2.
 
-### Optimal model theorem
+### Partialling out and omitted-variable bias
 
-Take squared loss, $\ell(y, \hat y) = (y - \hat y)^2$, and allow any function of $X$ as a predictor. The **conditional expectation function** (CEF) is $f^\star(x) = \mathbb E[Y \mid X = x]$. The **optimal model theorem** says that if $\mathbb E Y^2 < \infty$, then for every $f$ with $\mathbb E f(X)^2 < \infty$, $R(f) = R(f^\star) + \mathbb E[(f^\star(X) - f(X))^2]$. The second term is never negative, so no such $f$ has a smaller risk than the conditional mean. The **excess risk** $R(f) - R(f^\star)$ of any $f$, fitted by any method, is $\mathbb E[(f^\star(X) - f(X))^2]$. The loss determines the target. For absolute loss the target is the conditional median.
-
-Additional reading: ESL 2.4; PPA chapter 2, "Prediction via optimization".
-
-### Linearity as a modeling assumption
-
-Linear regression rests on an additional modeling assumption. It assumes that the CEF is linear, or can be adequately approximated as linear, $f^\star(x) = \beta_0 + \beta_1 x_1 + \cdots + \beta_p x_p$. Sometimes this assumption works very well, sometimes it fails badly, and often it is somewhere in between. Machine learning relaxes it with flexible, non-linear models. It also has specialized methods for high-dimensional linear regression, where there are many predictors, possibly even $p > n$. And it can trade simplicity and interpretability for better prediction accuracy. Interpretability is an emphasis of the course.
-
-Additional reading: ISLR 3.3.3 and 3.5.
-
-### Multiple regression and the normal equations
-
-With $p > 1$ predictors, least squares fits the plane or hyperplane with the smallest sum of squared errors. For all $n$ observations the model is $\mathbf y = \mathbf X\boldsymbol\beta + \boldsymbol\varepsilon$, where $\mathbf X$ has $n$ rows and $p + 1$ columns, one of them a column of ones for the intercept. At a stationary point of the sum of squared errors the **normal equations** $\mathbf X^T\mathbf X\hat{\boldsymbol\beta} = \mathbf X^T\mathbf y$ hold. They say that the residual $\mathbf r = \mathbf y - \mathbf X\hat{\boldsymbol\beta}$ is orthogonal to every column of $\mathbf X$. When $\mathbf X$ has **full column rank**, meaning that no column is a linear combination of the others, $\mathbf X^T\mathbf X$ is invertible and $\hat{\boldsymbol\beta} = (\mathbf X^T\mathbf X)^{-1}\mathbf X^T\mathbf y$. Full column rank is impossible if $p \ge n$, and without it the coefficients are not unique.
-
-Additional reading: ISLR 3.2, especially 3.2.1, and the lab in 3.6; ESL 3.2.
-
-### Hat matrix and projection
-
-The predictions from the linear model are $\hat{\mathbf y} = \mathbf X\hat{\boldsymbol\beta} = \mathbf H\mathbf y$, where $\mathbf H = \mathbf X(\mathbf X^T\mathbf X)^{-1}\mathbf X^T$ is the **hat matrix**. The **column space** $\mathrm{col}(\mathbf X)$ is the set of all linear combinations of the columns of $\mathbf X$. The hat matrix is symmetric and it is a projection, $\mathbf H^2 = \mathbf H$. For any $n$-vector $\mathbf v$, $\mathbf H\mathbf v$ is the orthogonal projection of $\mathbf v$ onto $\mathrm{col}(\mathbf X)$. It is the point of $\mathrm{col}(\mathbf X)$ closest to $\mathbf v$ in Euclidean distance. The matrix $\mathbf M = \mathbf I - \mathbf H$ projects onto the orthogonal complement of $\mathrm{col}(\mathbf X)$. It is symmetric, $\mathbf M^2 = \mathbf M$, and $\mathbf M\mathbf X = \mathbf 0$. The residual vector is $\mathbf r = \mathbf M\mathbf y$.
-
-Additional reading: ESL 3.2.
-
-### Partialling-out theorem (Frisch--Waugh--Lovell)
-
-Split the columns as $\mathbf X = [\mathbf X_1 \;\; \mathbf x_2]$, where $\mathbf x_2$ is one column and $\mathbf X_1$ holds all the others, the intercept column among them. Let $\mathbf M_1 = \mathbf I - \mathbf X_1(\mathbf X_1^T\mathbf X_1)^{-1}\mathbf X_1^T$. Then $\tilde{\mathbf x}_2 = \mathbf M_1\mathbf x_2$ is the residual of $\mathbf x_2$ after regressing it on $\mathbf X_1$. The **partialling-out theorem** says that if $\mathbf X$ has full column rank, the coefficient on $\mathbf x_2$ in the least-squares regression of $\mathbf y$ on $\mathbf X$ is $\hat\beta_2 = (\tilde{\mathbf x}_2^T\mathbf y)/(\tilde{\mathbf x}_2^T\tilde{\mathbf x}_2)$. Regressing $\tilde{\mathbf y} = \mathbf M_1\mathbf y$ on $\tilde{\mathbf x}_2$, residual on residual, gives the same number. The proof uses the normal equations, full column rank, and the properties of $\mathbf M_1$, which is symmetric with $\mathbf M_1^2 = \mathbf M_1$ and $\mathbf M_1\mathbf X_1 = \mathbf 0$.
+Split the columns as $\mathbf X = [\mathbf X_1 \;\; \mathbf x_2]$, where $\mathbf x_2$ is one column and $\mathbf X_1$ holds all the others, the intercept column among them. Let $\mathbf M_1 = \mathbf I - \mathbf X_1(\mathbf X_1^T\mathbf X_1)^{-1}\mathbf X_1^T$, so that $\tilde{\mathbf x}_2 = \mathbf M_1\mathbf x_2$ is the residual of $\mathbf x_2$ after regressing it on $\mathbf X_1$. The **partialling-out theorem** (Frisch--Waugh--Lovell) says that if $\mathbf X$ has full column rank, the coefficient on $\mathbf x_2$ in the least-squares regression of $\mathbf y$ on $\mathbf X$ is $\hat\beta_2 = (\tilde{\mathbf x}_2^T\mathbf y)/(\tilde{\mathbf x}_2^T\tilde{\mathbf x}_2)$. Regressing $\tilde{\mathbf y} = \mathbf M_1\mathbf y$ on $\tilde{\mathbf x}_2$, residual on residual, gives the same number. Suppose two predictors matter, $\mathbf y = \beta_1\mathbf x_1 + \beta_2\mathbf x_2 + \boldsymbol\varepsilon$, with all vectors centered, the inputs fixed, and $\mathbb E\,\boldsymbol\varepsilon = \mathbf 0$. The short regression of $\mathbf y$ on $\mathbf x_1$ alone gives $\hat\beta_{\text{short}} = (\mathbf x_1^T\mathbf y)/(\mathbf x_1^T\mathbf x_1)$, with expectation $\beta_1 + \beta_2\hat\delta$, where $\hat\delta = (\mathbf x_1^T\mathbf x_2)/(\mathbf x_1^T\mathbf x_1)$ is the slope from regressing the omitted predictor on the kept one. The term $\beta_2\hat\delta$ is the **omitted-variable bias**, and it is zero when the two predictors are orthogonal. In the sample, $\hat\beta_{\text{short}} = \hat\beta_1 + \hat\beta_2\hat\delta$ holds with no expectation, where $\hat\beta_1$ and $\hat\beta_2$ are the coefficients from the regression on both predictors.
 
 Additional reading: ESL 3.2.3.
 
-### Omitted-variable bias
-
-Suppose two predictors matter, $\mathbf y = \beta_1\mathbf x_1 + \beta_2\mathbf x_2 + \boldsymbol\varepsilon$, with all vectors centered, the inputs fixed, and $\mathbb E\,\boldsymbol\varepsilon = \mathbf 0$. The short regression of $\mathbf y$ on $\mathbf x_1$ alone gives $\hat\beta_{\text{short}} = (\mathbf x_1^T\mathbf y)/(\mathbf x_1^T\mathbf x_1)$. Its expectation is $\beta_1 + \beta_2\hat\delta$, where $\hat\delta = (\mathbf x_1^T\mathbf x_2)/(\mathbf x_1^T\mathbf x_1)$ is the slope from regressing the omitted predictor on the kept one. The term $\beta_2\hat\delta$ is the **omitted-variable bias**, and it is zero when the two predictors are orthogonal. In the sample, $\hat\beta_{\text{short}} = \hat\beta_1 + \hat\beta_2\hat\delta$ holds with no expectation, where $\hat\beta_1$ and $\hat\beta_2$ are the coefficients from the regression on both predictors.
-
 ### Also worth studying
 
-- **Lessons from the rediscovery of Ceres:** Gauss predicted a new data point, a circular orbit was simpler to compute but missed Ceres, and the search depended on the heliocentric theory as well as on observation.
-- **Regression done badly:** convenient calculation also enables bad science, such as Quetelet's social physics, the eugenics that Galton promoted, and curve fitting to any available data with no scientific reason.
-- **Generative methods:** methods that use probability distributions explicitly model the data generation process, and can generate synthetic data by sampling.
-- **Quantile regression:** a conditional median minimizes $\mathbb E|Y - f(X)|$ over $f$, and a tilted absolute loss gives the other quantiles.
-- **Box's aphorism:** "All models are wrong, but some are useful." Since every model is wrong, the scientist has to watch for what is importantly wrong.
-- **Notational conventions:** bold for vectors, bold upper case for matrices, Greek letters for unknown parameters, and hats for estimates and predictions.
+- **Models as approximations:** every model is wrong, so the scientist has to watch for what is importantly wrong.
 - **Errors and residuals:** the errors $\varepsilon = y - \mathbf x^T\boldsymbol\beta$ are never observed, and the residuals $r = y - \mathbf x^T\hat{\boldsymbol\beta}$ are used as a proxy for them.
-- **Pseudoinverse:** $\mathbf X^\dagger = (\mathbf X^T\mathbf X)^{-1}\mathbf X^T$, so that $\hat{\boldsymbol\beta} = \mathbf X^\dagger\mathbf y$ and $\mathbf H = \mathbf X\mathbf X^\dagger$.
-- **Centering:** when $\mathbf X_1$ is the intercept column alone, partialling out is centering. The intercept column is sometimes omitted by assuming that $\mathbf y$ and every column of $\mathbf X$ are already centered.
-- **Frisch, Waugh, and Lovell:** Frisch and Waugh proved that detrending time series before a regression is the same as including time as a regressor. Lovell extended the result to seasonal adjustment.
+- **Centering:** when $\mathbf X_1$ is the intercept column alone, partialling out is centering, and the intercept column is sometimes omitted by assuming that $\mathbf y$ and every column of $\mathbf X$ are centered.
 - **Fitting to residuals:** additive models, boosting, and causal machine learning also fit to residuals, without the guarantee of the partialling-out theorem.
-- **Regression as a baseline:** more complex methods are often compared with regression. It is perhaps the most complex method still considered relatively interpretable, and interpreting it is trickier than most people understand.
 
 ## Week 3: classification, and causality (part 1)
 
 Notes: [lecture notes](weeks/03-classification-causality/lecture-notes.html)
 
-### Class probability and logistic regression
+### Logistic regression
 
-When the outcome takes the values 0 and 1, its conditional mean is the **class probability** $p(x) = P(Y = 1 \mid X = x)$. By the optimal model theorem it is the best predictor under squared loss. **Logistic regression** models the log-odds as a linear function of the inputs, $\log\big(p(x)/(1 - p(x))\big) = x^T\beta$, which keeps the fitted probability between 0 and 1. It is a **generalized linear model** with the logit link. It is fitted by maximum likelihood, and its **deviance** takes the place of the residual sum of squares.
+When the outcome takes the values 0 and 1, its conditional mean is the **class probability** $p(x) = P(Y = 1 \mid X = x)$. By the optimal model theorem it is the best predictor under squared loss. **Logistic regression** models the log-odds as a linear function of the inputs, $\log\big(p(x)/(1 - p(x))\big) = x^T\beta$, which keeps the fitted probability between 0 and 1. It is a **generalized linear model** with the logit link. It is fitted by maximum likelihood, and its **deviance** takes the place of the residual sum of squares. Raising $x_j$ by one unit with the other inputs fixed multiplies the odds $p/(1 - p)$ by $e^{\beta_j}$, the **odds ratio**. A label is predicted by comparing the estimated probability with a **threshold** $c$. Because the log-odds are linear in $x$, the **classification boundary**, where $\hat p(x) = c$, is a hyperplane for every threshold between 0 and 1.
 
 Additional reading: ISLR 4.1--4.3.
 
-### Odds ratios and the classification boundary
+### Error rates, the ROC curve, and the optimal threshold
 
-A logistic regression coefficient is on the log-odds scale. Raising $x_j$ by one unit with the other inputs fixed multiplies the odds $p/(1 - p)$ by $e^{\beta_j}$, the **odds ratio**. How far the probability moves depends on where it starts. A label is predicted by comparing the estimated probability with a **threshold** $c$. Because the log-odds are linear in $x$, the **classification boundary**, where $\hat p(x) = c$, is a hyperplane for every threshold between 0 and 1.
-
-Additional reading: ISLR 4.3.
-
-### Error rates and the ROC curve
-
-A threshold sorts the predictions into true positives, true negatives, false positives, and false negatives. Lowering the threshold raises both the **true positive rate** $\text{TP}/(\text{TP} + \text{FN})$ and the **false positive rate** $\text{FP}/(\text{FP} + \text{TN})$. **Accuracy** hides this split, and when positives are rare it can be high for a useless rule. The **ROC curve** plots the true positive rate against the false positive rate over all thresholds. The area under it, the **AUC**, is the probability that a random positive scores above a random negative. It measures the ranking and does not depend on the threshold.
-
-Additional reading: PPA chapter 2, "Types of errors and successes".
-
-### Optimal threshold theorem
-
-Let a false positive cost $c_{FP}$, a false negative cost $c_{FN}$, and a correct prediction cost nothing. The **optimal threshold theorem** says that the rule with the smallest expected cost predicts 1 exactly when $p(x) > c^\star = c_{FP}/(c_{FP} + c_{FN})$. Equal costs give $c^\star = 1/2$, and the rule that predicts the more probable class is the **Bayes classifier**. The model supplies the probability and the costs supply the threshold. With an estimate $\hat p$ in place of $p$, the rule is only as good as the estimate.
+A threshold sorts the predictions into true and false positives and negatives. Lowering it raises both the **true positive rate** $\text{TP}/(\text{TP} + \text{FN})$ and the **false positive rate** $\text{FP}/(\text{FP} + \text{TN})$. **Accuracy** hides this split, and when positives are rare it can be high for a useless rule. The **ROC curve** plots the true positive rate against the false positive rate over all thresholds. The area under it, the **AUC**, is the probability that a random positive scores above a random negative. Let a false positive cost $c_{FP}$, a false negative cost $c_{FN}$, and a correct prediction cost nothing. The **optimal threshold theorem** says that the rule with the smallest expected cost predicts 1 exactly when $p(x) > c^\star = c_{FP}/(c_{FP} + c_{FN})$. Equal costs give $c^\star = 1/2$, and the rule that predicts the more probable class is the **Bayes classifier**. With an estimate $\hat p$ in place of $p$, the rule is only as good as the estimate.
 
 Additional reading: PPA chapter 2, "Types of errors and successes" and "The Neyman--Pearson lemma".
 
-### Regression coefficients and causation
+### Causal graphs, confounders, and interventions
 
-A model that predicts well on held-out data describes units as they are. It need not say what happens when someone changes an input. A regression coefficient is often read **ceteris paribus**, as the change in the outcome when one input rises by one unit and the others are held fixed. That reading is usually wrong, because the other inputs are rarely held fixed in the world and the association need not be causal. Yule, who developed multiple regression, found that poverty and welfare were associated after adjusting for age. The regression alone cannot say which causes which.
+A model that predicts well need not say what happens when someone changes an input. A regression coefficient is often read **ceteris paribus**, as the effect of raising one input with the others held fixed. That reading is usually wrong, because the other inputs are rarely held fixed and the association need not be causal. A **causal graph** draws variables as nodes and causes as arrows, and with no cycles it is a **directed acyclic graph** (DAG). A **confounder** obscures the causal relationship between a treatment and an outcome. Adjusting for $Z$ helps when $Z$ is a **common cause** of both and hurts when $Z$ is a consequence of the treatment. A **structural model** gives each variable as a function of its parents and its own noise, with the noises independent. The **intervention** $do(T = t)$ replaces the equation for $T$ with $T = t$, and $\mathbb E[Y \mid do(T = t)]$ differs in general from $\mathbb E[Y \mid T = t]$. In the linear model $T = \alpha Z + \varepsilon_T$, $Y = \tau T + \beta Z + \varepsilon_Y$, the treated and untreated means of $Y$ differ by $\tau$ plus a **confounding gap** $\beta\big(\mathbb E[Z \mid T = 1] - \mathbb E[Z \mid T = 0]\big)$, which is omitted-variable bias read causally.
 
-Additional reading: PPA chapter 9, "The limitations of observation".
+Additional reading: PPA chapter 9, including "The limitations of observation" and "Confounding".
 
-### Causal graphs and confounders
+### Adjustment and inverse propensity weighting
 
-A **causal graph** draws variables as nodes and causes as arrows, and with no cycles it is a **directed acyclic graph** (DAG). A **confounder** is a variable that obscures the causal relationship between a treatment and an outcome, such as the severity of a disease, which affects both the dose given and the health outcome. Adjusting for a variable $Z$ helps when $Z$ is a **common cause** of the treatment and the outcome, and it hurts when $Z$ is a consequence of the treatment. The same association can come from either graph.
-
-Additional reading: PPA chapter 9, "Confounding".
-
-### Structural models and interventions
-
-A **structural model** gives each variable as a function of its parents in the graph and its own noise, with the noises independent. The **intervention** $do(T = t)$ deletes the equation for $T$, sets $T = t$, and leaves the other equations as they are. The mean $\mathbb E[Y \mid do(T = t)]$ is over the whole population set to $t$, and it differs in general from $\mathbb E[Y \mid T = t]$, the mean over the units that happened to have $T = t$. In the linear model $T = \alpha Z + \varepsilon_T$, $Y = \tau T + \beta Z + \varepsilon_Y$, the difference in mean outcome between treated and untreated units is $\tau$ plus a **confounding gap** $\beta\big(\mathbb E[Z \mid T = 1] - \mathbb E[Z \mid T = 0]\big)$. This is omitted-variable bias, read causally.
-
-Additional reading: PPA chapter 9.
-
-### Adjustment theorem
-
-Take the structural model $T = h(Z, \varepsilon_T)$, $Y = g(T, Z, \varepsilon_Y)$, with $Z$, $\varepsilon_T$, and $\varepsilon_Y$ independent, $Z$ observed, and $T$ discrete. The **adjustment theorem** says that if $P(T = t \mid Z) > 0$ with probability one, then $\mathbb E[Y \mid do(T = t)] = \mathbb E_Z\big[\mathbb E[Y \mid T = t, Z]\big]$. In practice, regress $Y$ on $T$ and $Z$, then average the fit at $T = t$ over $Z$. Here $Z$ must hold every common cause of $T$ and $Y$ and no consequence of $T$. When $T$ is randomized, the intervention mean is the ordinary conditional mean.
+Take the structural model $T = h(Z, \varepsilon_T)$, $Y = g(T, Z, \varepsilon_Y)$, with $Z$, $\varepsilon_T$, and $\varepsilon_Y$ independent, $Z$ observed, and $T$ discrete. The **adjustment theorem** says that if $P(T = t \mid Z) > 0$ with probability one, then $\mathbb E[Y \mid do(T = t)] = \mathbb E_Z\big[\mathbb E[Y \mid T = t, Z]\big]$. It is estimated by regressing $Y$ on $T$ and $Z$ and averaging the fit at $T = t$ over $Z$. When $T$ is randomized, the intervention mean is the ordinary conditional mean. For a binary treatment the **propensity score** $\pi(z) = P(T = 1 \mid Z = z)$ is a class probability, and logistic regression of $T$ on $Z$ estimates it. The **inverse propensity weighting theorem** says that in the same structural model, if $0 < \pi(Z) < 1$ with probability one, then $\mathbb E[Y \mid do(T = 1)] = \mathbb E[TY/\pi(Z)]$. When $\pi(Z)$ is near 0 or 1, a few units get huge weights and the estimate is unstable. Both results need $Z$ to hold every common cause of $T$ and $Y$ and no consequence of $T$.
 
 Additional reading: PPA chapter 9, "Confounding".
-
-### Propensity score and inverse propensity weighting
-
-For a binary treatment the **propensity score** $\pi(z) = P(T = 1 \mid Z = z)$ is a class probability, and logistic regression of $T$ on $Z$ estimates it. The **inverse propensity weighting theorem** says that in the same structural model, if $0 < \pi(Z) < 1$ with probability one, then $\mathbb E[Y \mid do(T = 1)] = \mathbb E[TY/\pi(Z)]$. Each treated unit stands in for $1/\pi(Z)$ units like it. When $\pi(Z)$ is near 0 or 1, a few units get huge weights and the estimate is unstable, so a more accurate classifier can give a worse estimate. A common cause left out of $Z$ breaks the result.
 
 ### Also worth studying
 
-- **Classification:** supervised learning with a categorical outcome, whose classes are fixed in advance.
-- **Separable classes:** if the classes can be separated perfectly, logistic regression has no finite maximum likelihood estimate. This is guaranteed when $p \ge n$ and the rows of the design matrix are linearly independent.
-- **Logistic regression in high dimension:** when $n/p$ tends to a constant, even one above 1, the maximum likelihood estimate is biased and its usual distribution fails.
-- **More than two classes:** fit binary problems and predict the class with the largest estimated probability.
-- **Fisher on smoking and lung cancer:** an association also allows reverse causation, and a common cause such as a genotype.
-- **Same slope, different causes:** in simulated worlds where $X$ causes $Y$, a hidden $U$ causes both, or $Y$ causes $X$, the regression slopes are about the same. Intervening on $X$ changes $Y$ only in the first.
+- **Logistic regression with many inputs:** separable classes give no finite maximum likelihood estimate, guaranteed when $p \ge n$ with linearly independent design rows. With Gaussian inputs, the estimate is biased when $n/p$ tends to a constant.
+- **Same slope, different causes:** the regression slope can be about the same when $X$ causes $Y$, a hidden $U$ causes both, or $Y$ causes $X$. Intervening on $X$ changes $Y$ only in the first.
 - **Experiments and observational studies:** experiments intervene while collecting data. Observational studies replace the intervention with assumptions.
 
 ## Week 4: optimization and model fitting
 
 Notes: [lecture notes](weeks/04-optimization/lecture-notes.html)
 
-### Maximum likelihood and the logistic score equations
+### Maximum likelihood for logistic regression
 
-Fisher's **maximum likelihood** chooses the parameter that makes the observed data most probable. For independent rows the log-likelihood is a sum over the rows, and least squares maximizes the Gaussian log-likelihood. In logistic regression, with $p_i(\beta) = 1/(1 + e^{-\mathbf x_i^T\beta})$, the log-likelihood is $\ell(\beta) = \sum_{i=1}^n [y_i \log p_i + (1 - y_i)\log(1 - p_i)]$ and its derivative is $\mathbf X^T(\mathbf y - \mathbf p(\beta))$. The maximum likelihood estimate $\hat\beta$ solves the **logistic score equations** $\mathbf X^T(\mathbf y - \mathbf p(\hat\beta)) = \mathbf 0$. As in the normal equations, the residual $\mathbf y - \hat{\mathbf p}$ is orthogonal to every column of $\mathbf X$. There is no closed form, because $\mathbf p(\beta)$ is not linear in $\beta$.
-
-### Concavity of the logistic log-likelihood
-
-The **Hessian** of the logistic log-likelihood, its matrix of second derivatives, is $-\sum_{i=1}^n w_i\,\mathbf x_i\mathbf x_i^T$ with $w_i = p_i(\beta)(1 - p_i(\beta)) > 0$. In any direction $v$ this gives $-\sum_{i=1}^n w_i(\mathbf x_i^T v)^2 \le 0$, so the log-likelihood curves downward or is flat in every direction. It is **concave**, and any finite solution of the score equations is its global maximum. Concavity does not give existence, and with separable classes there is no finite solution. A finite maximizer, when there is one, is unique if $\mathbf X$ has full column rank.
-
-### Newton-Raphson and iteratively reweighted least squares
-
-**Newton-Raphson** finds a root of a function by approximating the function by its tangent line and taking the root of the tangent as the next approximation. Applied to the score equations, the update is $\hat\beta_{t+1} = \hat\beta_t + (\mathbf X^T\mathbf W_t\mathbf X)^{-1}\mathbf X^T(\mathbf y - \hat{\mathbf p}_t)$, with $\hat{\mathbf p}_t = \mathbf p(\hat\beta_t)$ and $\mathbf W_t = \text{diag}[\hat{\mathbf p}_t(1 - \hat{\mathbf p}_t)]$. The same update can be computed as **iteratively reweighted least squares** (IRLS), in which each iteration is a weighted least-squares fit of a working response on $\mathbf X$ with weights $\mathbf W_t$. The weights are larger on observations with $\hat p$ closer to $1/2$, the most difficult to classify. Each step solves a $p \times p$ system, which is too costly when $p$ is in the millions.
+**Maximum likelihood** chooses the parameter that makes the observed data most probable, and least squares is the Gaussian case. In logistic regression, with $p_i(\beta) = 1/(1 + e^{-\mathbf x_i^T\beta})$, the log-likelihood is $\ell(\beta) = \sum_{i=1}^n [y_i \log p_i + (1 - y_i)\log(1 - p_i)]$. Its maximizer $\hat\beta$ solves the **logistic score equations** $\mathbf X^T(\mathbf y - \mathbf p(\hat\beta)) = \mathbf 0$. As in the normal equations, the residual is orthogonal to every column of $\mathbf X$. There is no closed form, because $\mathbf p(\beta)$ is not linear in $\beta$. The **Hessian** of $\ell$ is $-\sum_{i=1}^n w_i\,\mathbf x_i\mathbf x_i^T$ with $w_i = p_i(\beta)(1 - p_i(\beta)) > 0$. The log-likelihood is therefore **concave**, and any finite solution of the score equations is its global maximum. Concavity does not give existence, and with separable classes there is no finite solution. A finite maximizer is unique if $\mathbf X$ has full column rank. **Newton-Raphson** applied to the score equations has the update $\hat\beta_{t+1} = \hat\beta_t + (\mathbf X^T\mathbf W_t\mathbf X)^{-1}\mathbf X^T(\mathbf y - \hat{\mathbf p}_t)$, with $\hat{\mathbf p}_t = \mathbf p(\hat\beta_t)$ and $\mathbf W_t = \text{diag}[\hat{\mathbf p}_t(1 - \hat{\mathbf p}_t)]$. The same update is **iteratively reweighted least squares** (IRLS), a weighted least-squares fit with weights $\mathbf W_t$ at each iteration. Each step solves a $p \times p$ system.
 
 Additional reading: ESL 4.4.1 (optional).
 
-### Empirical risk minimization and gradient descent
+### Gradient descent and the step size
 
-A learning task can be posed as an optimization problem. For a **loss function** $\ell(y, f(x))$ and a probability model $(X, Y) \sim P$, the **risk** is $R(f) = \mathbb E_P[\ell(Y, f(X))]$. **Empirical risk minimization** (ERM) chooses a **function class** $\mathcal F$ and minimizes the **empirical risk** $\hat R_n(f) = \frac1n\sum_{i=1}^n \ell(y_i, f(x_i))$ over it. Linear regression uses squared loss, and a generalized linear model uses the negative log-likelihood. **Gradient descent** starts at a point $\beta_0$ and repeats the update $\beta_t = \beta_{t-1} - \gamma_t\nabla\hat R_n(\beta_{t-1})$ until a convergence criterion is satisfied. The **step size** $\gamma_t > 0$ is made small enough that the loss decreases. Gradient descent is a **first-order** method that needs only the gradient, while Newton-Raphson also needs the $p \times p$ Hessian.
-
-Additional reading: PPA chapter 5, "Optimization".
-
-### Step size and the quadratic case
-
-On the quadratic $f(\beta) = \tfrac12 a\beta^2$ with curvature $a > 0$, a gradient step gives $\beta_{t+1} = (1 - \gamma a)\beta_t$. The iterates converge if and only if $0 < \gamma < 2/a$, and $\gamma = 1/a$ reaches the minimum in one move. With curvatures $a_1 \ge \dots \ge a_d > 0$, and one step size, convergence needs $\gamma < 2/a_1$. For $\gamma \le 1/a_1$ the slowest direction shrinks like $(1 - \gamma a_d)^t$. The largest curvature sets the safe step size, and the ratio $a_1/a_d$ sets the speed. In a valley ten times steeper across than along, a small step size crawls, one near the limit zigzags across the valley, and one above the limit diverges. For least squares the $a_j$ are the eigenvalues of $2\mathbf X^T\mathbf X/n$.
+**Empirical risk minimization** (ERM) chooses a **function class** $\mathcal F$ and minimizes the empirical risk $\hat R_n$ over it. **Gradient descent** starts at a point $\beta_0$ and repeats the update $\beta_t = \beta_{t-1} - \gamma_t\nabla\hat R_n(\beta_{t-1})$ until a convergence criterion is satisfied, with the **step size** $\gamma_t > 0$ small enough that the loss decreases. It is a **first-order** method that needs only the gradient, while Newton-Raphson also needs the $p \times p$ Hessian. On the quadratic $f(\beta) = \tfrac12 a\beta^2$ with curvature $a > 0$ and a constant step size $\gamma$, the iterates converge if and only if $0 < \gamma < 2/a$. With curvatures $a_1 \ge \dots \ge a_d > 0$ and one step size, convergence needs $\gamma < 2/a_1$. The largest curvature sets the safe step size, and the ratio $a_1/a_d$ sets the speed. For least squares the $a_j$ are the eigenvalues of $2\mathbf X^T\mathbf X/n$.
 
 Additional reading: PPA chapter 5, "Optimization".
 
-### Stationary points and convergence diagnostics
+### The descent lemma and stationary points
 
-A point where the gradient is zero is a **stationary point**. A global minimum, a local minimum, and a **saddle point** are all stationary, and on a **plateau** the gradient is small and does not shrink. On a loss with several of these, where gradient descent ends depends on where it starts. Least squares and logistic regression are convex and have one valley, while a neural network, later in the course, does not. A flat training loss can mean convergence, a plateau, or a step size that has shrunk to nothing. The norm of the gradient tells these apart. It falls toward zero in a run that has converged, stays small and constant on a plateau, and stays large when only the step is small.
-
-### Lipschitz gradients and the descent lemma
-
-The gradient $\nabla f$ is **$L$-Lipschitz** if $\|\nabla f(x) - \nabla f(y)\| \le L\,\|x - y\|$ for all $x$ and $y$, so that the gradient changes at a rate of at most $L$. The **descent lemma** says that if $f$ is differentiable and $\nabla f$ is $L$-Lipschitz, then $f(x - \tfrac1L\nabla f(x)) \le f(x) - \|\nabla f(x)\|^2/(2L)$ for every $x$. The proof gives $f(x - \gamma\nabla f(x)) - f(x) \le -\gamma(1 - \tfrac12 L\gamma)\|\nabla f(x)\|^2$, so every step size $0 < \gamma < 2/L$ decreases $f$ unless the gradient is zero. The lemma needs no convexity. It does not say that the steps converge, and if they do, the limit can be any stationary point. A quadratic has $L = \max_j |a_j|$, and least squares has $L = 2\lambda_{\max}(\mathbf X^T\mathbf X)/n$.
+The gradient $\nabla f$ is **$L$-Lipschitz** if $\|\nabla f(x) - \nabla f(y)\| \le L\,\|x - y\|$ for all $x$ and $y$. The **descent lemma** says that if $f$ is differentiable and $\nabla f$ is $L$-Lipschitz, then $f(x - \tfrac1L\nabla f(x)) \le f(x) - \|\nabla f(x)\|^2/(2L)$ for every $x$. Under the same conditions, every step size $0 < \gamma < 2/L$ decreases $f$ unless the gradient is zero. Least squares has $L = 2\lambda_{\max}(\mathbf X^T\mathbf X)/n$. The lemma needs no convexity. It does not say that the steps converge, and if they do, the limit can be any **stationary point**, a point where the gradient is zero. Minima and a **saddle point** are stationary, and on a **plateau** the gradient is small and does not shrink. Least squares and logistic regression are convex. A neural network, later in the course, is not, and where gradient descent ends then depends on where it starts. A flat training loss can mean convergence, a plateau, or a step size that has shrunk to nothing, and the norm of the gradient tells these apart.
 
 Additional reading: PPA chapter 5, "Optimization", and optionally its section "Analysis of the stochastic gradient method".
 
-### Stochastic gradient descent
+### Stochastic gradient descent and early stopping
 
-Write $\ell_i(\beta)$ for the loss on row $i$, so that $\hat R_n(\beta) = \frac1n\sum_{i=1}^n \ell_i(\beta)$. **Stochastic gradient descent** (SGD) replaces the full gradient with $\nabla\ell_I(\beta)$ for one row $I$ drawn uniformly at random, or with the average over a random batch of rows (**mini-batch** SGD). With the data and $\beta$ held fixed, $\mathbb E_I[\nabla\ell_I(\beta)] = \nabla\hat R_n(\beta)$, so the stochastic gradient is unbiased for the full gradient. A batch of $b$ rows drawn independently with replacement is also unbiased, and the variance of each coordinate is that of one row's gradient divided by $b$. A step is not guaranteed to decrease the training loss, because the descent lemma is about the full gradient. The step sizes must shrink, with $\sum_t \gamma_t = \infty$ and $\sum_t \gamma_t^2$ finite.
+Write $\ell_i(\beta)$ for the loss on row $i$, so that $\hat R_n(\beta) = \frac1n\sum_{i=1}^n \ell_i(\beta)$. **Stochastic gradient descent** (SGD) replaces the full gradient with $\nabla\ell_I(\beta)$ for one row $I$ drawn uniformly at random, or with the average over a random batch of rows (**mini-batch** SGD). With the data and $\beta$ held fixed, $\mathbb E_I[\nabla\ell_I(\beta)] = \nabla\hat R_n(\beta)$, so the stochastic gradient is unbiased for the full gradient. A batch of $b$ rows drawn independently with replacement is also unbiased, with the variance of each coordinate equal to that of one row's gradient divided by $b$. A step is not guaranteed to decrease the training loss, and the step sizes must shrink, with $\sum_t \gamma_t = \infty$ and $\sum_t \gamma_t^2$ finite. **Early stopping** controls model complexity by stopping the algorithm before convergence. The number of steps is a tuning parameter, and diagnostics computed from the training loss do not show where to stop. If held-out rows are used to choose the step, their error at the chosen step is biased downward as an estimate of that model's error.
 
-Additional reading: PPA chapter 5, "Optimization", through "The SGD quick start guide", and optionally its section "Analysis of the stochastic gradient method".
-
-### Early stopping
-
-For many optimization algorithms the model fits closer to the training data the longer the algorithm runs, so optimization time acts as complexity. Examples are more steps of gradient descent with a flexible class, and more steps of forward stepwise. **Early stopping** controls model complexity by stopping the algorithm before convergence. In a simulated least-squares problem with many inputs, the training error falls at every step, while the error on new rows falls, turns after a few steps, and ends far above its minimum. Diagnostics computed from the training loss do not show where to stop. The number of steps is a tuning parameter, like $k$ for nearest neighbors. If held-out rows are used to choose the step, their error at the chosen step is biased downward as an estimate of that model's error.
+Additional reading: PPA chapter 5, "Optimization", through "The SGD quick start guide".
 
 ### Bias--variance decomposition for ERM, and no free lunch
 
-Let $f^\star$ minimize the risk $R$ over all predictors, $f_{\mathcal F}$ minimize $R$ over the class $\mathcal F$, and $\hat f$ minimize $\hat R_n$ over $\mathcal F$. The **bias--variance decomposition, ERM form**, is $R(\hat f) = R(f^\star) + [R(\hat f) - R(f_{\mathcal F})] + [R(f_{\mathcal F}) - R(f^\star)]$. The first bracket is the **estimation error** and the second is the **approximation error**, and both are $\ge 0$. The approximation error is fixed when the class is chosen, before the data. The estimation error depends on the sample and can include bias as well as variance. **No free lunch** says that no method has lower error than every other on every distribution, so choosing a method is an assumption about the world. It does not say that all methods are equally good.
+Let $f^\star$ minimize the risk $R$ over all predictors, $f_{\mathcal F}$ minimize $R$ over the class $\mathcal F$, and $\hat f$ minimize $\hat R_n$ over $\mathcal F$. The **bias--variance decomposition, ERM form**, is $R(\hat f) = R(f^\star) + [R(\hat f) - R(f_{\mathcal F})] + [R(f_{\mathcal F}) - R(f^\star)]$. The first bracket is the **estimation error** and the second is the **approximation error**, and both are $\ge 0$. The approximation error is fixed when the class is chosen. The estimation error depends on the sample and can include bias as well as variance. **No free lunch** says that no method has lower error than every other on every distribution, so choosing a method is an assumption about the world. It does not say that all methods are equally good.
 
 ### Also worth studying
 
-- **Intercept and fitted probabilities:** with an intercept column, the first score equation makes the fitted probabilities average to the observed proportion of 1s on the training rows.
-- **Fisher scoring in `glm`:** `glm` fits by IRLS, which is Newton with the expected Hessian and equals Newton for the default links. It fails mostly when there is no finite maximum likelihood estimate.
+- **Intercept and fitted probabilities:** with an intercept column, the fitted probabilities average to the observed proportion of 1s on the training rows.
 - **Zero curvature:** a direction with $a_j = 0$, as in least squares with $p > n$, never moves under gradient descent.
-- **A saddle point:** $f(u, v) = (u^2 - 1)^2 + v^2$ has zero gradient at $(0, 0)$, curving down in $u$ and up in $v$. Gradient descent started on $u = 0$ stays there.
-- **Curvature at a stationary point:** positive Hessian eigenvalues give a strict local minimum, a negative one rules out a minimum, and zeros with none negative are inconclusive.
-- **Shrinking step sizes near stationary points:** the loss stays flat until a coordinate with negative curvature has grown. With shrinking step sizes this can take hundreds of steps and look converged.
-- **Exploding and vanishing gradients:** in deep networks the chain rule can make gradients explode or vanish.
-- **Cost per step:** the least-squares formula costs about $np^2 + p^3$ operations once, a full gradient step about $np$, and a step on a random batch of $b$ rows about $bp$.
-- **Epoch:** one pass through the rows, which is $n$ single-row steps.
-- **ImageNet 2012:** the winning entry was an ensemble of seven networks with about 60 million parameters each, fitted by SGD. No theorem said the descent would find anything good.
+- **Curvature at a stationary point:** all-positive Hessian eigenvalues give a strict local minimum, a negative one rules out a minimum, and zeros with none negative are inconclusive.
+- **Cost per step:** the least-squares formula costs about $np^2 + p^3$ operations once, a full gradient step $np$, and a step on $b$ rows $bp$. An epoch is $n$ single-row steps.
 - **Constant functions as the class:** with squared loss and $\hat f = \bar y$ from an i.i.d. sample, the approximation error is $\mathrm{Var}(f^\star(X))$ and the expected estimation error is $\mathrm{Var}(Y)/n$.
-- **No free lunch for binary classification:** for any method and training size $n$, on a domain with more than $2n$ points some distribution has a perfect predictor and gives the method expected 0--1 error at least $1/4$.
+- **No free lunch for binary classification:** for any method and training size $n$, some distribution on a domain of more than $2n$ points has a perfect predictor and gives expected 0--1 error at least $1/4$.
 
 ## Week 5: functional structures
 
@@ -294,146 +159,78 @@ Notes: [lecture notes](weeks/05-validation/lecture-notes.html)
 
 ### Training, selection, and test sets
 
-The data are split once, at random, before looking at them. The **training set** is for fitting. The **selection set**, which books call the validation set, is for choosing among fits: a method, or the value of its **tuning parameter**. A tuning parameter, or knob, sets how closely the fit follows the data. The **test set** is reserved and used once, to give one number for the chosen model with its standard error. A row can score a model only if nothing about the model was chosen on it. The chosen model is refitted on the training and selection rows before the test set is opened. The standard error of an MSE on $m$ rows is the standard deviation of the $m$ squared errors, divided by $\sqrt m$.
+The data are split once, at random, before looking at them. The **training set** is for fitting. The **selection set**, which books call the validation set, is for choosing among fits: a method, or the value of its **tuning parameter**, which sets how closely the fit follows the data. The **test set** is reserved and used once, to give one number for the chosen model with its standard error. A row can score a model only if nothing about the model was chosen on it. The chosen model is refitted on the training and selection rows before the test set is opened.
 
-### Ridge regression
+### Ridge regression and the lasso
 
-**Penalized regression** adds a penalty $\mathcal P_\lambda(\beta)$ to the least squares objective. The estimator is **regularized**, or shrunk toward values that decrease the penalty. **Ridge regression** minimizes $\|\mathbf y - \mathbf X\beta\|_2^2 + \lambda\|\beta\|^2$, with $\|\beta\|^2 = \sum_{j=1}^p \beta_j^2$ and $\lambda > 0$. It shrinks the coefficients toward 0, and larger coefficients are penalized more. Setting the gradient to zero gives the **ridge estimator** $\hat\beta_\lambda = (\mathbf X^T\mathbf X + \lambda I)^{-1}\mathbf X^T\mathbf y$. The matrix $\mathbf X^T\mathbf X + \lambda I$ is invertible for every $\lambda > 0$, because $\mathbf X^T\mathbf X$ is positive semidefinite and adding $\lambda I$ adds $\lambda$ to every eigenvalue. So there is one solution, even when $p > n$. As $\lambda \to 0$ the estimator tends to least squares, when that exists, and as $\lambda \to \infty$ it tends to $\mathbf 0$.
-
-Additional reading: ISLR 6.2.1--6.2.2.
-
-### The lasso and solution paths
-
-The **lasso** uses the 1-norm $\|\beta\|_1 = \sum_{j=1}^p |\beta_j|$ where ridge uses the squared 2-norm. It minimizes $\frac{1}{2n}\|\mathbf y - \mathbf X\beta\|_2^2$ subject to $\|\beta\|_1 \le t$, or in Lagrangian form it minimizes $\frac{1}{2n}\|\mathbf y - \mathbf X\beta\|_2^2 + \lambda\|\beta\|_1$. The two forms give the same family of solutions as $t$ and $\lambda$ vary. The lasso often gives estimates with many coefficients set to exactly zero. A **solution path** shows every coefficient of $\hat\beta_\lambda$ as $\lambda$ varies. Lasso coefficients are exactly zero over whole ranges of $\lambda$, and they enter one at a time as $\lambda$ falls. Ridge coefficients are all near zero at large $\lambda$, but no ridge path stays at zero over a range of $\lambda$.
+**Penalized regression** adds a penalty $\mathcal P_\lambda(\beta)$ to the least squares objective. The estimator is **regularized**, or shrunk toward values that decrease the penalty. **Ridge regression** minimizes $\|\mathbf y - \mathbf X\beta\|_2^2 + \lambda\|\beta\|^2$, with $\|\beta\|^2 = \sum_{j=1}^p \beta_j^2$ and $\lambda > 0$. The **ridge estimator** is $\hat\beta_\lambda = (\mathbf X^T\mathbf X + \lambda I)^{-1}\mathbf X^T\mathbf y$. The matrix $\mathbf X^T\mathbf X + \lambda I$ is invertible for every $\lambda > 0$, because $\mathbf X^T\mathbf X$ is positive semidefinite, so there is one solution, even when $p > n$. As $\lambda \to 0$ the estimator tends to least squares, when that exists, and as $\lambda \to \infty$ it tends to $\mathbf 0$. The **lasso** uses the 1-norm $\|\beta\|_1 = \sum_{j=1}^p |\beta_j|$ where ridge uses the squared 2-norm. It minimizes $\frac{1}{2n}\|\mathbf y - \mathbf X\beta\|_2^2$ subject to $\|\beta\|_1 \le t$, or in Lagrangian form it minimizes $\frac{1}{2n}\|\mathbf y - \mathbf X\beta\|_2^2 + \lambda\|\beta\|_1$. The two forms give the same family of solutions as $t$ and $\lambda$ vary. A **solution path** shows every coefficient of $\hat\beta_\lambda$ as $\lambda$ varies. Lasso coefficients are exactly zero over whole ranges of $\lambda$, and no ridge path stays at zero over a range of $\lambda$.
 
 Additional reading: ISLR 6.2.1--6.2.2.
 
-### Regression splines and the basis size
+### Splines and additive models
 
-With one input, a curve can be estimated by averaging nearby points, as $k$-nearest neighbors does, or by fitting a basis. A **basis** is a set of fixed functions $b_1(x), \ldots, b_J(x)$ of one input, combined by least squares as $f(x) = \beta_0 + \sum_{j=1}^J \beta_j\, b_j(x)$. The model is linear in $\beta$, so it is a regression on $J$ new columns. A **natural cubic spline** is cubic between points called **knots**, joined at each knot with two continuous derivatives, and linear beyond the end knots. The basis size $J$ is the tuning parameter. With small $J$ the fit is a gentle curve. With large $J$ the curve follows the points, and at $J = n$ it passes through every point, with training error zero. $J$ is chosen on the selection set.
+A **basis** is a set of fixed functions $b_1(x), \ldots, b_J(x)$ of one input, combined by least squares as $f(x) = \beta_0 + \sum_{j=1}^J \beta_j\, b_j(x)$, a regression on $J$ new columns. A **natural cubic spline** is cubic between points called **knots**, joined at each knot with two continuous derivatives, and linear beyond the end knots. The basis size $J$ is the tuning parameter, and at $J = n$ the curve passes through every point. For a link function $g$, **linearity** gives each predictor a coefficient, and **additivity** gives each a function, $g(\mathbb E[\mathbf y \mid \mathbf X]) = \beta_0 + f_1(\mathbf x_1) + \cdots + f_p(\mathbf x_p)$. Only the sum is determined, so each $f_j$ is centered. When each $f_j$ is a spline with $J$ basis functions and $g$ is the identity, the model is one least squares fit on $pJ$ columns and an intercept. With a link it is the **generalized additive model** (GAM). An additive model cannot represent a relationship between one input and the outcome that depends on another input.
 
-Additional reading: ISLR 7.3--7.4; skim 7.6.
+Additional reading: ISLR 7.3--7.4; skim 7.6; ISLR 7.7, and the GAM part of the lab in 7.8.
 
-### Additive models
+### Trees, random forests, and neural networks
 
-For a link function $g$, the **linearity** assumption gives each predictor a coefficient, $g(\mathbb E[\mathbf y \mid \mathbf X]) = \beta_0 + \beta_1\mathbf x_1 + \cdots + \beta_p\mathbf x_p$. The **additivity** assumption gives each predictor a function, $g(\mathbb E[\mathbf y \mid \mathbf X]) = \beta_0 + f_1(\mathbf x_1) + \cdots + f_p(\mathbf x_p)$. Only the sum is determined, so each $f_j$ is centered and the level is in $\beta_0$. When each $f_j$ is a spline with $J$ basis functions and $g$ is the identity, the whole model is one least squares fit on $pJ$ columns and an intercept. With a link it is the **generalized additive model** (GAM). An additive model cannot represent a relationship between one input and the outcome that depends on another input.
+A **regression tree** is a sequence of yes-or-no questions, each about one input, ending in a **leaf** that predicts the mean outcome of its training rows. Each leaf is a rectangle, so the prediction is a step function. A tree is grown by **recursive splitting** to a maximum depth, the tuning parameter here, and the procedure is **greedy**: no split looks ahead. A tree has high variance. A **random forest** averages hundreds of trees, each grown on a resample of the training rows with a random subset of the inputs offered at each split. It can nearly reproduce its training rows. In a **neural network** with one hidden layer, **hidden unit** $k$ is a logistic regression of the inputs, $h_k(x) = g^{-1}(w_{k0} + w_k^T x)$ with $g$ the logit link. The output is a linear regression on the $M$ hidden units, $f(x) = \beta_0 + \sum_{k=1}^M \beta_k\, h_k(x)$. The hidden units are a basis fitted to the data along with the coefficients, by gradient-based optimization of a loss that is not convex. $M$ is the tuning parameter.
 
-Additional reading: ISLR 7.7, and the GAM part of the lab in 7.8.
+Additional reading: ISLR 8.1.1; skim 8.1.2--8.1.4; ISLR 8.2.1--8.2.2.
 
-### Regression trees
+### Functional structure and the optimism theorem
 
-A **regression tree** is a sequence of yes-or-no questions, each about one input, with a predicted value at each end, a **leaf**. The value is the mean outcome of the training rows that reach the leaf. Each leaf is a rectangle with one value, so the prediction is a step function. The best split on one input is found by trying every cutoff, predicting each side's mean, and keeping the cutoff with the smallest training MSE. A tree is grown by **recursive splitting**. Each step finds the predictor and cutoff with the best improvement, and the same step is applied to the data on each side until a **stopping rule** prevents more splitting. Here the rule is a maximum depth, the tree's tuning parameter. The procedure is **greedy**: no split looks ahead.
-
-Additional reading: ISLR 8.1.1; skim 8.1.2--8.1.4.
-
-### Tree instability and random forests
-
-A tree has high variance. When the data are resampled with replacement and a tree is fitted to each resample, the cutoffs and the steps change from one resample to the next, while spline fits barely move. The average of several such trees is smoother than any one of them. A **random forest** grows hundreds of trees, each on a resample of the training rows, with a random subset of the inputs offered at each split, and averages them. Why the resampling and the random subsets help comes later in the course. A forest can nearly reproduce its training rows, so its training error can be far below its error on new rows.
-
-Additional reading: ISLR 8.2.1--8.2.2.
-
-### Neural network with one hidden layer
-
-In a **neural network** with one hidden layer, **hidden unit** $k$ is a logistic regression of the inputs, $h_k(x) = g^{-1}(w_{k0} + w_k^T x)$ with $g$ the logit link. The output is a linear regression on the $M$ hidden units, $f(x) = \beta_0 + \sum_{k=1}^M \beta_k\, h_k(x)$, or a logistic regression for a label. This is a GLM whose inputs are $M$ GLMs, and iterating again gives a deep network. The hidden units are a basis like the spline basis, except that they are fitted to the data along with the coefficients, and each unit uses every input. All $M(p + 1) + M + 1$ weights are fitted at once, by gradient-based optimization of a loss that is not convex. $M$ is the tuning parameter.
-
-### Functional structure and the four dimensions of a problem
-
-Each family of models has a **functional structure**, the shape its predictors can take: a plane, a sum of curves, a set of rectangles. Each is a bet on the shape of $f^\star$. A problem can be wide or tall (how $p$ compares with $n$), sparse or dense (how many inputs matter), smooth or discontinuous (how $f^\star$ moves with each input), and additive or interactive (whether inputs act separately). These are four separate questions, and there is no single scale from simple to complex. Least squares needs full column rank for one fit, while ridge and the lasso fit at any $p$. The lasso assumes that few inputs matter. Splines, $k$-nearest neighbors, and networks assume smoothness, and trees assume steps. Trees, forests, $k$-nearest neighbors, and networks allow interactions.
-
-### Optimism theorem
-
-For a loss $\ell$, the risk of $f$ is $R(f) = \mathbb E\,\ell(Y, f(X))$ and its training error is $\hat R_n(f) = \frac1n\sum_{i=1}^n \ell(y_i, f(x_i))$. Let the training data be i.i.d. draws from the population and $\mathcal F$ a class fixed before the data are seen. Let $f_{\mathcal F}$ have the smallest risk in $\mathcal F$, and let $\hat f$ be the **empirical risk minimizer** over $\mathcal F$. Assume the risks are finite and both minimizers exist. The **optimism theorem** says that $\mathbb E[\hat R_n(\hat f)] \le R(f_{\mathcal F}) \le \mathbb E[R(\hat f)]$, with the expectations over the training data. Training error underestimates the risk on average. The theorem covers least squares, regression on a spline basis with knots fixed in advance, and ridge or the lasso in constrained form with a fixed bound $t$.
+Each family of models has a **functional structure**, the shape its predictors can take, and each is a bet on the shape of $f^\star$. A problem can be wide or tall, sparse or dense, smooth or discontinuous, and additive or interactive, which are four separate questions. The lasso assumes that few inputs matter. Splines, $k$-nearest neighbors, and networks assume smoothness, trees assume steps, and trees, forests, $k$-nearest neighbors, and networks allow interactions. By the **no free lunch theorem**, no method has lower error than every other on every distribution. Let the training data be i.i.d. draws from the population and $\mathcal F$ a class fixed before the data are seen. Let $f_{\mathcal F}$ have the smallest risk in $\mathcal F$ and $\hat f$ be the **empirical risk minimizer** over $\mathcal F$, with finite risks and both minimizers existing. The **optimism theorem** says that $\mathbb E[\hat R_n(\hat f)] \le R(f_{\mathcal F}) \le \mathbb E[R(\hat f)]$, with the expectations over the training data. Training error underestimates the risk on average. The theorem covers least squares, regression on a spline basis with knots fixed in advance, and ridge or the lasso in constrained form with a fixed bound $t$.
 
 Additional reading: PPA chapter 6, "Generalization gap" (optional).
 
 ### Also worth studying
 
-- **Conventions for a penalty:** the intercept is not penalized, and the columns of $\mathbf X$ are standardized first, since a penalty on $\beta_j$ depends on the units of input $j$.
-- **Scale of $\lambda$:** the lasso objective has the factor $\frac{1}{2n}$ and the ridge objective above has none, so the two $\lambda$ are on different scales.
-- **Sparse linear truth:** in a simulation with $p = 10$, least squares and the lasso are at the noise variance. With $p = 200$ and 100 training rows the lasso is far ahead.
-- **Overfitting by a network:** in that wide simulation, a network with over 3,000 weights for 150 rows has training MSE near zero and does worse than predicting the mean.
-- **Additive smooth truth:** the additive fit is near the noise variance. A forest can bend, with rectangles, but needs many of them for a smooth curve. A plane cannot bend at all.
-- **A step in two inputs at once:** with $f^\star(x) = 4 \cdot \mathbf 1\{x_1 > 0,\ x_2 > 0\}$ the tree is near the noise variance. A sum of one-input functions holds two thirds of the signal at best.
-- **Curse of dimensionality:** $k$-nearest neighbors was last on the sparse linear and additive smooth truths, with seven idle inputs of ten and 300 training rows.
-- **No free lunch theorem:** no method has lower error than every other on every distribution. No family won every simulated truth, and none can.
-- **Reading a leaderboard:** each bar is one method's own standard error. The standard error of a difference comes from paired losses, for a pair chosen before the test set is opened.
-- **Out-of-bag score:** a forest's error with each row predicted only by the trees that did not use it. On the Spotify tracks it was 475, against a training score of 86.
-- **Where the optimism theorem does not apply:** ridge or the lasso penalized at a fixed $\lambda$, a greedy tree, a forest, $k$-nearest neighbors, a network as fitted, and any knob chosen on the data.
-- **Selection score of the winner:** choosing a knob on the selection set minimizes an empirical risk over the candidates, so the winner's selection score underestimates its risk on average.
+- **Conventions for a penalty:** the intercept is not penalized, columns are standardized first, and the factor $\frac{1}{2n}$ puts the lasso's $\lambda$ on a different scale from ridge's.
+- **Three simulated truths:** on sparse linear, additive smooth, and two-input step truths, the family with the matching structure (lasso, additive fit, tree) was near the noise variance.
+- **Where the optimism theorem does not apply:** ridge or the lasso penalized at a fixed $\lambda$, a greedy tree, a forest, $k$-nearest neighbors, a fitted network, and any tuning parameter chosen on the data.
+- **Selection score of the winner:** a tuning parameter chosen on the selection set minimizes an empirical risk over the candidates, so the winner's selection score underestimates its risk on average.
 
 ## Week 7: tuning and regularization
 
 Notes: [lecture notes](weeks/07-regularization-highdim/lecture-notes.html)
 
-### K-fold cross-validation
+### Cross-validation
 
-A knob such as $\lambda$ can be chosen on a selection set, which is common when one fit is expensive. This wastes rows, because some are never fitted on and the others are never scored on. **$K$-fold cross-validation** (CV) splits the data into $K$ disjoint **folds**. Each fold is held out once and used $K - 1$ times for fitting. With $\hat f^{(k)}_\lambda$ the model fitted without fold $k$ and $\hat R_k$ its error on that fold, $\hat\lambda$ minimizes $\hat R_{K\text{-cv}}(\lambda) = \frac1K\sum_{k=1}^K \hat R_k\big(\hat f^{(k)}_\lambda\big)$. The model is then refit at $\hat\lambda$ on the entire dataset. Every row is scored once, by a fit that did not use it, and the final model is none of the $K$ fits.
+A tuning parameter such as $\lambda$ can be chosen by **$K$-fold cross-validation** (CV), which splits the data into $K$ disjoint **folds** and holds each out once. With $\hat f^{(k)}_\lambda$ the model fitted without fold $k$ and $\hat R_k$ its error on that fold, $\hat\lambda$ minimizes $\hat R_{K\text{-cv}}(\lambda) = \frac1K\sum_{k=1}^K \hat R_k\big(\hat f^{(k)}_\lambda\big)$. The model is then refit at $\hat\lambda$ on the entire dataset. The entire model-building pipeline goes inside each fold, including standardizing, selecting inputs, and tuning. Refining a model many times against one test set is **training on the testing data**, after which the test error underestimates the true test error. Each fit uses the share $(K-1)/K$ of the rows, so the score is pessimistic. A larger $K$ gives lower bias and more variance, and often $K = 5$ or $10$. The bars that software draws on a CV curve are a heuristic, because the folds share fitting rows. The **one-standard-error rule** chooses the largest $\lambda$ whose CV error is within one bar of the minimum. The CV error at the minimum is biased low, because the minimum is chosen on the same rows.
 
-Additional reading: ISLR 5.1.
+Additional reading: ISLR 5.1 and 6.2.3; ESL 7.2 and 7.10.2; PPA chapter 8, "Datasets".
 
-### Standard errors and the one-standard-error rule
+### The nearest-neighbor rate
 
-With the fitted $\hat f$ fixed and $m$ held-out rows, the losses $L_j = \ell(y_j, \hat f(x_j))$ are independent, and the held-out score, their mean, has **standard error** $\text{sd}(L)/\sqrt m$. The bars that software draws on a CV curve apply this formula to the $K$ fold scores, with $m = K$. Those bars are a heuristic, because the formula needs independent terms and the folds share fitting rows. The **one-standard-error rule** chooses the largest $\lambda$ whose CV error is within one bar of the minimum. In `cv.glmnet` this is `lambda.1se`, and `lambda.min` is the minimizer. Where the bottom of the curve is flat, it prefers the simpler model. The CV error at the minimum is biased low, because the minimum is chosen among many candidate values on the same rows.
-
-Additional reading: ISLR 6.2.3.
-
-### Common cross-validation errors and the number of folds
-
-Cross-validation is a way to choose model complexity. Refining a model many times over, with each change checked against one test set, is called **training on the testing data**. If a test set is opened repeatedly to pick the model with the smallest test error, that error underestimates the true test error of the model picked. So the entire model-building pipeline is cross-validated, with standardizing, selecting inputs, and tuning all inside each fold. It is done once, or at least not many times. A larger $K$ gives $\hat R_{K\text{-cv}}$ lower bias and more variance. Each fit uses the share $(K-1)/K$ of the rows, and a fit on fewer rows predicts worse, so the score is pessimistic, most of all for small $K$. Often $K = 5$ or $10$.
-
-Additional reading: ISLR 5.1; ESL 7.2 and 7.10.2; PPA chapter 8, "Datasets".
-
-### Bias and variance of k-nearest neighbors
-
-A rate is a formula for how the best $k$ and its error depend on $n$ and on the number of inputs $p$. Fix the inputs, and let $y_i = f^\star(x_i) + \varepsilon_i$ with independent noise of mean $0$ and variance $\sigma^2$. The estimate $\hat f_k(x_0)$ is the mean of the outcomes at the $k$ nearest training inputs, so its variance is $\sigma^2/k$. Its bias can be bounded only by an assumption on $f^\star$. Assume $f^\star$ is **$L$-Lipschitz**, $|f^\star(x) - f^\star(x')| \le L\,\|x - x'\|$ for all $x, x'$, and write $r_k(x_0)$ for the distance from $x_0$ to its $k$th nearest training input. Then the bias is at most $L\,r_k(x_0)$, and the **$k$-NN rate** bound is $\mathbb E\big[(\hat f_k(x_0) - f^\star(x_0))^2 \mid \text{inputs}\big] \le L^2 r_k(x_0)^2 + \sigma^2/k$.
-
-Additional reading: ISLR 3.5.
-
-### Nearest-neighbor distance and the rate
-
-Let the inputs be i.i.d. uniform on $[0, 1]^p$. A ball around $x_0$ holding $k$ of the $n$ points has volume about $k/n$, so its radius is about $(k/n)^{1/p}$. The **nearest-neighbor distance lemma** says that for $x_0$ away from the boundary, $\mathbb E\big[r_k(x_0)^2\big] \le C_p (k/n)^{2/p}$, with $C_p$ depending on $p$ only. With the noise independent of the inputs, the expected squared error is then at most $C_p L^2 (k/n)^{2/p} + \sigma^2/k$. The first term grows with $k$ and the second shrinks. They balance at $k = c\,n^{2/(p+2)}$, where the error is at most $C\,n^{-2/(p+2)}$, with $c$ and $C$ not depending on $n$. The **minimax rate** result says that no estimator has a faster rate than $n^{-2/(p+2)}$ uniformly over all $L$-Lipschitz $f^\star$ in $p$ dimensions.
+Fix the inputs, let $y_i = f^\star(x_i) + \varepsilon_i$ with independent noise of mean $0$ and variance $\sigma^2$, and assume $f^\star$ is **$L$-Lipschitz**, $|f^\star(x) - f^\star(x')| \le L\,\|x - x'\|$ for all $x, x'$. With $r_k(x_0)$ the distance from $x_0$ to its $k$th nearest training input, the **$k$-NN rate** bound for the $k$-nearest-neighbor estimate $\hat f_k$ is $\mathbb E\big[(\hat f_k(x_0) - f^\star(x_0))^2 \mid \text{inputs}\big] \le L^2 r_k(x_0)^2 + \sigma^2/k$. For $p$ inputs, i.i.d. uniform on $[0, 1]^p$, and $x_0$ away from the boundary, the **nearest-neighbor distance lemma** says $\mathbb E\big[r_k(x_0)^2\big] \le C_p (k/n)^{2/p}$, with $C_p$ depending on $p$ only. With the noise independent of the inputs, the two terms balance at $k = c\,n^{2/(p+2)}$, where the error is at most $C\,n^{-2/(p+2)}$, for $c$ and $C$ not depending on $n$. By the **minimax rate** result, no estimator has a faster rate uniformly over all $L$-Lipschitz $f^\star$ in $p$ dimensions. As in the **no free lunch theorem**, a faster rate needs a stronger assumption. Up to constants, under **additivity** (a sum of a fixed number of Lipschitz one-input curves, with design conditions) the rate is $n^{-2/3}$, and under **sparsity** (linear with $s$ nonzero coefficients among $p$, with design and noise conditions) the lasso's prediction error is at most about $s\log p/n$.
 
 Additional reading: ISLR 3.5; ESL 2.5.
 
-### Rates under stronger assumptions
+### Shrinkage in the identity design
 
-With smoothness alone, an $L$-Lipschitz function of $p$ inputs, the squared error is of order $n^{-2/(p+2)}$, with $p$ in the exponent. Nearest neighbors, a tree, and a network assume no more than this. Under **additivity**, where $f^\star$ is a sum of a fixed number of Lipschitz one-input curves and design conditions hold, the rate is the one-input rate $n^{-2/3}$. Additive splines, with no interactions, are the matching family. Under **sparsity**, where $f^\star$ is linear with $s$ nonzero coefficients among $p$ and design and noise conditions hold, the lasso's prediction error is at most about $s\log p/n$. The rates are up to constants. This is the **no free lunch theorem** with numbers. A faster rate needs a stronger assumption, and the Lipschitz condition is already an assumption.
-
-### Ridge and the lasso in the identity design
-
-Ridge minimizes $\|\mathbf y - \mathbf X\beta\|_2^2 + \lambda\|\beta\|_2^2$, and the lasso minimizes $\|\mathbf y - \mathbf X\beta\|_2^2 + \lambda\|\beta\|_1$. Ridge's estimates are dense, with every coefficient nonzero in general. The lasso's are exactly zero over whole ranges of $\lambda$. In the **identity design** $\mathbf X = I$, so $n = p$, $\mathbf y = \beta + \boldsymbol\varepsilon$, and least squares gives $\hat\beta = \mathbf y$. The objective splits into one problem per coefficient. Ridge gives $\hat\beta_{\lambda,j} = y_j/(1 + \lambda)$, the same factor for every coefficient. The lasso gives $\hat\beta_{\lambda,j} = \mathrm{sign}(y_j)\big(|y_j| - \tfrac{\lambda}{2}\big)_+$, where $(u)_+ = \max(u, 0)$. This is **soft thresholding**. Each $y_j$ is moved toward zero by $\lambda/2$, and the estimate is exactly zero whenever $|y_j| \le \lambda/2$.
+Ridge minimizes $\|\mathbf y - \mathbf X\beta\|_2^2 + \lambda\|\beta\|_2^2$, and the lasso minimizes $\|\mathbf y - \mathbf X\beta\|_2^2 + \lambda\|\beta\|_1$, with no factor on the squared error. In the **identity design** $\mathbf X = I$, so $n = p$, $\mathbf y = \beta + \boldsymbol\varepsilon$, least squares gives $\hat\beta = \mathbf y$, and each objective splits into one problem per coefficient. Ridge gives $\hat\beta_{\lambda,j} = y_j/(1 + \lambda)$. The lasso gives **soft thresholding**, $\hat\beta_{\lambda,j} = \mathrm{sign}(y_j)\big(|y_j| - \tfrac{\lambda}{2}\big)_+$ with $(u)_+ = \max(u, 0)$, which is exactly zero whenever $|y_j| \le \lambda/2$. With a factor $\tfrac12$ on the squared error the threshold would be $\lambda$. With independent noise of mean $0$ and variance $\sigma^2 > 0$, ridge has bias $-\lambda\beta_j/(1 + \lambda)$ and variance $\sigma^2/(1 + \lambda)^2$ per coefficient. The **bias--variance decomposition, ridge form** is $\mathrm{MSE}(\lambda) = \mathbb E\|\hat\beta_\lambda - \beta\|^2 = \sum_{j=1}^p \big(\lambda^2\beta_j^2 + \sigma^2\big)/(1 + \lambda)^2$. Its slope at $\lambda = 0$ is $-2p\sigma^2 < 0$, so for every $\beta$ some $\lambda > 0$ has smaller MSE than least squares. This can fail for large $\lambda$. The best $\lambda$ is noise over signal, $\sigma^2/\big(\frac1p\sum_{j=1}^p \beta_j^2\big)$, which is unknown because $\beta$ and $\sigma^2$ are.
 
 Additional reading: ISLR 6.2.1--6.2.2, including "A simple special case for ridge regression and the lasso"; ISLR 6.4; ESL 3.4.1--3.4.3.
 
-### Bias--variance decomposition, ridge form
-
-Keep the identity design, with independent noise of mean $0$ and variance $\sigma^2 > 0$. Least squares is unbiased, with variance $\sigma^2$ per coefficient. Ridge has bias $-\lambda\beta_j/(1 + \lambda)$ and variance $\sigma^2/(1 + \lambda)^2$ per coefficient. The **bias--variance decomposition, ridge form** is $\mathrm{MSE}(\lambda) = \mathbb E\|\hat\beta_\lambda - \beta\|^2 = \sum_{j=1}^p \big(\lambda^2\beta_j^2 + \sigma^2\big)/(1 + \lambda)^2$. Its slope at $\lambda = 0$ is $-2p\sigma^2 < 0$, so for every $\beta$ some $\lambda > 0$ has smaller MSE than least squares. This is true of some $\lambda > 0$ and can fail for large ones. As $\lambda \to \infty$ the MSE tends to $\|\beta\|^2$, which exceeds $p\sigma^2$ when the signal is strong. The best $\lambda$ is noise over signal, $\sigma^2/\big(\frac1p\sum_{j=1}^p \beta_j^2\big)$, which is unknown because $\beta$ and $\sigma^2$ are.
-
 ### The smoothing penalty
 
-A spline can be tuned without choosing its number $J$ of basis functions. Take a large $J$ as a ceiling and penalize **wiggliness**, minimizing $\sum_{i=1}^n \big(y_i - f(x_i)\big)^2 + \lambda\int f''(x)^2\,dx$. At $\lambda = 0$ this is the unpenalized fit with $J$ basis functions. As $\lambda \to \infty$ it forces $f'' = 0$, a straight line. In practice $\lambda$ is chosen by **generalized cross-validation** (GCV), an approximation to leave-one-out cross-validation ($K = n$). In a basis that is orthonormal and makes the penalty diagonal, the penalized coefficient is the unpenalized one divided by $1 + \lambda w_j$, where $w_j \ge 0$ is the wiggliness of basis function $j$. The straight line has $w = 0$ and is never shrunk. This is ridge's formula from the identity design, with a weight.
+A spline can be tuned without choosing its number $J$ of basis functions. Take a large $J$ as a ceiling and penalize **wiggliness**, minimizing $\sum_{i=1}^n \big(y_i - f(x_i)\big)^2 + \lambda\int f''(x)^2\,dx$. At $\lambda = 0$ this is the unpenalized fit with $J$ basis functions, and as $\lambda \to \infty$ it forces $f'' = 0$, a straight line. In practice $\lambda$ is chosen by **generalized cross-validation** (GCV), an approximation to leave-one-out cross-validation ($K = n$). In an orthonormal basis that makes the penalty diagonal, the penalized coefficient is the unpenalized one divided by $1 + \lambda w_j$, where $w_j \ge 0$ is the wiggliness of basis function $j$. This is ridge's formula from the identity design, with a weight. The straight line has $w = 0$ and is never shrunk.
 
 Additional reading: ISLR 7.5.1--7.5.2.
 
 ### Double descent
 
-In the bias--variance trade-off, expected test error against flexibility is a U. Past the **interpolation threshold**, where the training error reaches zero, the test error can fall again. This is **double descent**. In a simulation with splines of $J$ basis functions fitted to $n$ points, there are many fits with zero training error beyond $J = n$. The one used has the smallest $\|\beta\|$, ridge's limit as $\lambda \to 0$. Its test error is a U up to $J = n$, spikes just past it, and then descends a second time. Ridge with $\lambda$ chosen by cross-validation never interpolates and has no spike. Double descent does not contradict the trade-off. The bias--variance decomposition always holds, and past $J = n$ more basis functions do not mean more flexibility.
+In the bias--variance trade-off, expected test error against flexibility is a U. Past the **interpolation threshold**, where the training error reaches zero, the test error can fall again. This is **double descent**. For splines with $J$ basis functions fitted to $n$ points, there are many fits with zero training error beyond $J = n$, and the one used has the smallest $\|\beta\|$, ridge's limit as $\lambda \to 0$. In a simulation its test error is a U up to $J = n$, spikes just past it, and then descends a second time. Ridge with $\lambda$ chosen by cross-validation never interpolates and has no spike. The bias--variance decomposition always holds, and past $J = n$ more basis functions do not mean more flexibility.
 
 Additional reading: ISLR 10.8; PPA chapter 6, "Generalization gap" and "Overparameterization: empirical phenomena"; Belkin, Hsu, Ma, and Mandal (2019).
 
 ### Also worth studying
 
-- **Cross-validation on the Spotify tracks:** ten-fold CV with the same folds gives a curve for the lasso, $k$-nearest neighbors, and a tree. Each fold's fit standardizes the inputs on its own fitting rows.
-- **How cross-validation goes wrong:** the same track on both sides of a fold, a random split against a split in time, and inputs chosen on all the rows before cross-validating.
-- **Curse of dimensionality:** in $p = 10$ with $k/n = 1/100$, the radius $(k/n)^{1/p}$ is about $0.63$ of the side of the cube. In many dimensions, the nearest $1\%$ of the data is not near.
-- **Scaling the data:** halving the bound takes $2^{(p+2)/2}$ times the data, $64$ times in $p = 10$. Either scaling fails or the problems have structure that the rate does not assume.
-- **A particular $f^\star$:** the minimax rate is over all $L$-Lipschitz functions. A particular $f^\star$, a constant say, does better.
-- **Errors in the three rates:** they bound different quantities, the squared error at a point, the squared $L_2$ error of the curve, and the prediction error $\frac1n\|\mathbf X(\hat\beta - \beta)\|^2$.
-- **Stein's paradox:** Stein discovered in the 1950s that the sample mean of $N(\mu, \sigma^2 I)$ data is inadmissible if $p > 2$. The James--Stein estimator shrinks it toward a point chosen in advance.
-- **Bias after Stein:** statisticians had emphasized unbiasedness. Bias is not always bad, and most machine learning methods use bias this way.
-- **The threshold $\lambda/2$:** it comes from an objective with no factor $\tfrac12$ on the squared error. For $\tfrac12(z - b)^2 + \lambda|b|$ the threshold is $\lambda$.
-- **High-dimensional example:** in a simulation with $p > n$ and a sparse truth, ridge's coefficients are all nonzero and small. The lasso's zeros are exact and mostly where the truth is zero.
-- **Lasso selection and instability:** the lasso selects variables as it fits. Across the CV fits on the tracks, the inputs kept at `lambda.min` change from fold to fold, and at `lambda.1se` they agree.
+- **How cross-validation goes wrong:** duplicate rows on both sides of a fold, a random split against a split in time, and inputs chosen on all the rows before cross-validating.
+- **Reading the rates:** the minimax rate is a worst case over all $L$-Lipschitz functions, and a particular $f^\star$ can do better. The three rates bound different quantities.
+- **Stein's paradox:** the sample mean of $N(\mu, \sigma^2 I)$ data is inadmissible if $p > 2$. The James--Stein estimator shrinks it toward a point chosen in advance, and bias is not always bad.
 - **A fixed $\lambda$ and a data-chosen $\hat\lambda$:** the two lasso estimates differ in general, and results about the first, such as the sparse rate, may not apply to the second.
 
 ## Week 8: additivity vs interactions, and ensembles
@@ -442,283 +239,155 @@ Notes: [lecture notes](weeks/08-additive/lecture-notes.html)
 
 ### Additive models and backfitting
 
-An **additive model** has one curve per input, $\hat f(x_1, \ldots, x_p) = \hat\beta_0 + \hat f_1(x_1) + \cdots + \hat f_p(x_p)$. There is no single slope per input, and a plot of each fitted curve takes the place of a coefficient. The **backfitting algorithm** fits the curves one at a time. Start with $\hat\beta_0 = \bar y$ and every curve at zero. For each $j$ in turn, compute the **partial residual**, which is $\mathbf y$ minus $\hat\beta_0$ and the latest fits of the other curves. Set $\hat f_j$ to a one-input smoother of it on $\mathbf x_j$, such as a spline, centered to mean zero. Repeat until the fitted values barely change. Centering keeps the constants from drifting between the components, since only their sum is determined.
+In an **additive model**, a plot of each fitted curve takes the place of a coefficient. The **backfitting algorithm** fits the curves one at a time, starting with $\hat\beta_0 = \bar y$ and every curve at zero. For each $j$ in turn, compute the **partial residual**, which is $\mathbf y$ minus $\hat\beta_0$ and the latest fits of the other curves. Set $\hat f_j$ to a one-input smoother of it on $\mathbf x_j$, centered to mean zero, and repeat until the fitted values barely change. Centering keeps the constants from drifting between the components, since only their sum is determined. With centered inputs and a line for each component, the fixed point satisfies the normal equations, so it is the least-squares fit that the partialling-out theorem describes. Backfitting is slow when inputs are strongly related.
 
 Additional reading: ISLR 7.7.1; ESL 9.1.1 (optional).
 
-### Backfitting and partialling out
+### Interactions, partial dependence, and mediators
 
-Take two centered inputs and a line for each component, $\hat f_j(x) = \hat\beta_j x$. Each backfitting update fits one slope to its partial residual by one-input least squares, using the latest value of the other slope. The slopes stop changing only where $\mathbf x_j^T\big(\mathbf y - \hat\beta_1 \mathbf x_1 - \hat\beta_2 \mathbf x_2\big) = 0$ for $j = 1, 2$. These are the normal equations, so the fixed point is the least-squares fit. By the partialling-out theorem, the least-squares coefficient on $\mathbf x_2$ is also the slope of $\mathbf y$ on the residual of $\mathbf x_2$ regressed on $\mathbf x_1$. Backfitting does this with smooth curves instead of lines. It is slow when inputs are strongly related.
+For an additive fit, the partial dependence on $x_j$ is $\hat f_j$ plus a constant, so the fitted curves are the model's **partial dependence plots**. Two inputs **interact** when the relationship between the average of $Y$ and $x_j$ varies with the value of another input $x_k$. An additive model is then misspecified, and a fitted curve can be nearly flat when the dependence on $x_j$ cancels on averaging over $x_k$. A **mediator** is a consequence of the treatment that in turn affects the outcome. Each plot holds the other inputs fixed, so with a mediator in the model the plot for the treatment shows the **direct path** only. In a model without the mediator, the plot for the treatment includes the path through it. The adjustment theorem's condition is to adjust for common causes of the treatment and the outcome, and for no consequence of the treatment. Whether a question asks about the total or the direct dependence is not a statistical question.
 
-Additional reading: ISLR 7.7.1; ESL 9.1.1 (optional).
+### Regression trees and pruning
 
-### Partial dependence and interactions
-
-A generalized additive model (GAM) with the identity link is an additive model. For an additive fit, the partial dependence on $x_j$ is $\hat f_j$ plus a constant, so the plots of the fitted curves are the model's **partial dependence plots** (PDPs). Box argued that since every model is wrong, the scientist should look for what is **importantly wrong**. Two inputs **interact** when the relationship between the average of $Y$ and $x_j$ varies with the value of another input $x_k$. Then $\frac{\partial}{\partial x_j} \mathbb E[Y \mid \mathbf X]$ is poorly approximated by $f_j'(x_j)$, and an additive model is misspecified. In a simulation with conditional mean $x_1^2\cos(\pi x_2/2)$ and $x_2$ uniform on $[-4, 4]$, the fitted additive curve for $x_1$ is nearly flat, because the parabolas cancel when averaged over $x_2$.
-
-### Controlling for a mediator
-
-A **mediator** is a consequence of the treatment that in turn affects the outcome. In simulated counties, race affects vote share along a direct path and through party. Each partial dependence plot holds the other input fixed, so the plot for race from a GAM on race and party shows the **direct path** only. The curve from a GAM without party includes the path through party and rises far more. The first GAM fits correctly, and its plot answers a different causal question. The adjustment theorem's condition is to adjust for common causes of the treatment and the outcome, and for no consequence of the treatment. A 2026 US Supreme Court decision required evidence of racially polarized voting to control for party affiliation. Whether the law asks about the total or the direct dependence is not a statistical question.
-
-### Growing a regression tree
-
-A split in a regression tree asks whether one input is below a cutoff, and each side predicts the mean outcome of its training points. The residual sum of squares (RSS) of a split is the sum of the squared errors on both sides. Each side of a split is a **leaf**. Growing a tree is **recursive**: choose the split with the smallest RSS, then run the same search inside each leaf. It is **greedy**: each split is the best one now, so a weak split that would enable a strong one below it can be missed. Stopping early is therefore risky, and a large tree is grown first and then pruned. Grown until it cannot split, a tree memorizes its training data.
+A split in a regression tree asks whether one input is below a cutoff, and each side, a **leaf**, predicts the mean outcome of its training points. The residual sum of squares (RSS) of a split is the sum of the squared errors on both sides. Growing a tree is **recursive**: choose the split with the smallest RSS, then run the same search inside each leaf. It is **greedy**, so a weak split that would enable a strong one below it can be missed. A large tree is therefore grown first and then pruned, and a tree grown until it cannot split memorizes its training data. For each $\alpha \ge 0$, **pruning** chooses the sub-tree that minimizes $\text{RSS} + \alpha \times (\text{number of leaves})$, where $\alpha$ is the **cost-complexity penalty** per leaf. The sub-trees are nested as $\alpha$ grows, and $\alpha$ is chosen by cross-validation or on held-out data.
 
 Additional reading: ISLR 8.1.
 
-### Cost-complexity pruning
+### Bagging and random forests
 
-For each $\alpha \ge 0$, **pruning** chooses the sub-tree that minimizes $\text{RSS} + \alpha \times (\text{number of leaves})$, where $\alpha$ is the **cost-complexity penalty** per leaf. A split is cut once $\alpha$ exceeds what it saves in RSS for its one extra leaf. The sub-trees are nested: a branch cut at some $\alpha$ stays cut at every larger $\alpha$. Pruning therefore gives a sequence of trees, from the grown tree at $\alpha = 0$ to a tree with no split, and $\alpha$ is chosen by cross-validation or on held-out data. Training error falls with every added leaf, while error on held-out data is typically lowest at an intermediate size.
+**Bagging** (bootstrap aggregating) resamples the training data with replacement $B$ times and fits a model $\hat f^b$ on each bootstrap sample. It combines them by the mean for regression, $\hat f_\text{bag} = \frac1B \sum_{b=1}^B \hat f^b$, or by majority vote for classification. The **correlated-average variance** result: if $V_1, \ldots, V_B$ each have variance $\tau^2 > 0$ and every pair has correlation $\rho$, then $\mathrm{Var}\big(\frac1B \sum_{b=1}^B V_b\big) = \rho\tau^2 + (1 - \rho)\tau^2/B$. With $V_b$ the prediction of tree $b$ at one input, more trees shrink only the second term. A **random forest** is bagging in which each split chooses among a random subset of the $p$ predictors. The trees are then typically less correlated, which lowers $\rho\tau^2$, and a smaller subset can raise $\tau^2$ a little. About $1/e \approx 0.37$ of the training rows are **out of bag** for each tree, left out of its bootstrap sample. Predicting each row from only the trees that left it out gives an estimate of test error. Once that score has been used to choose a tuning parameter, it is a validation score.
 
-Additional reading: ISLR 8.1.
+Additional reading: ISLR 8.1.3, 8.2.1, and 8.2.2.
 
-### Bagging and the variance of an average
+### Boosting
 
-A single tree can have high variance: trees grown on random halves of the same training data ask different questions. **Bagging**, short for bootstrap aggregating, resamples the training data with replacement $B$ times and fits a model $\hat f^b$ on each bootstrap sample. It combines them by the mean for regression, $\hat f_\text{bag} = \frac1B \sum_{b=1}^B \hat f^b$, or by majority vote for classification. The **correlated-average variance** result: if $V_1, \ldots, V_B$ each have variance $\tau^2 > 0$ and every pair has correlation $\rho$, then $\mathrm{Var}\big(\frac1B \sum_{b=1}^B V_b\big) = \rho\tau^2 + (1 - \rho)\tau^2/B$. Take $V_b$ to be the prediction of tree $b$ at one input. More trees shrink only the second term. The first, $\rho\tau^2$, is the part of one tree's variance that comes from the sample.
+**Boosting** adds up small trees grown one after another, which can be **weak learners** such as **stumps**, trees with one split. For squared loss, $L(\mathbf f) = \sum_{i=1}^n \frac12 (y_i - f_i)^2$ and $-\partial L/\partial f_i = y_i - f_i$, so the negative gradient in the fitted values $f_i$ is the residual vector. A gradient step gives no prediction at a new $x$, so boosting sets $\hat f^{(0)} = \bar y$ and $\hat f^{(b)} = \hat f^{(b-1)} + \gamma\, \hat t_b$, where $\hat t_b$ is a small tree fitted to the residuals $y_i - \hat f^{(b-1)}(x_i)$ and $\gamma$ is the **learning rate**. The descent is approximate. Boosting is tuned by the number of iterations $B$, the tree depth $d$, and $\gamma$. It can overfit with large $B$, and stopping when the tuning error turns is early stopping. A sum of stumps is an additive model, and trees of depth $d$ give interactions of up to $d$ inputs. Forests average large trees, each with high variance, to lower the variance. Boosting adds weak learners, each with high bias, to lower the bias.
 
-Additional reading: ISLR 8.1.3 and 8.2.1.
-
-### Random forests and out-of-bag error
-
-A **random forest** is bagging in which each split chooses among a random subset of the $p$ predictors, $\sqrt p$ of them for example. The trees are then typically less correlated, which lowers $\rho\tau^2$, the term that averaging leaves. A smaller subset can raise $\tau^2$ a little, since each tree is a little worse. About $1/e \approx 0.37$ of the training rows are left out of each bootstrap sample and are **out of bag** for that tree. Predicting each training row from only the trees that left it out gives an estimate of test error that can replace $K$-fold cross-validation. The training error uses every tree and underestimates the risk. Once the out-of-bag score has been used to choose a tuning parameter, it is a validation score, not a test.
-
-Additional reading: ISLR 8.2.1 and 8.2.2.
-
-### Boosting as approximate gradient descent
-
-**Boosting** grows small trees one after another and adds them up, each fitted to the residuals of the sum so far. The trees can be **weak learners** such as **stumps**, trees with one split. The training loss depends on a model only through its $n$ fitted values $f_i$. For squared loss, $L(\mathbf f) = \sum_{i=1}^n \frac12 (y_i - f_i)^2$ and $-\partial L/\partial f_i = y_i - f_i$, so the negative gradient is the residual vector. A gradient step gives no prediction at a new $x$. Boosting instead sets $\hat f^{(0)} = \bar y$ and $\hat f^{(b)} = \hat f^{(b-1)} + \gamma\, \hat t_b$, where $\hat t_b$ is a small tree fitted to the residuals $y_i - \hat f^{(b-1)}(x_i)$ and $\gamma$ is the **learning rate**. The descent is approximate, since the step is along a small tree.
-
-Additional reading: ISLR 8.2.3; ESL 10.10 (optional).
-
-### Tuning parameters of boosting
-
-Boosting is tuned by the number of iterations $B$, the depth $d$ of each tree, and the learning rate $\gamma$, which regularizes. Unlike bagging and random forests, boosting can overfit with large $B$. Training error keeps falling and tuning error turns, and stopping there is early stopping, as for gradient descent. A smaller $\gamma$ means smaller steps. The depth sets how many inputs one tree can combine. A sum of stumps is a sum of one-input functions, which is an additive model, and trees of depth $d$ give interactions of up to $d$ inputs. Forests average large trees, which have high variance individually, to lower the variance. Boosting fits weak learners, which have high bias individually, iteratively on residuals to lower the bias.
-
-Additional reading: ISLR 8.2.3; ESL 10.11--10.12 (optional).
+Additional reading: ISLR 8.2.3; ESL 10.10 and 10.11--10.12 (optional).
 
 ### Also worth studying
 
-- **Assumptions and their methods:** linearity (linear and logistic regression), smoothness ($k$-nearest neighbors), additivity (additive models), limited wiggliness (penalized splines), sparsity (the lasso), and small coefficients (ridge regression).
-- **Rate for additive models:** a sum of a fixed number of Lipschitz one-input curves, under design conditions, has the one-input rate $n^{-2/3}$.
-- **Coordinate descent:** with one coefficient per input, each backfitting update is a step of coordinate descent on the RSS. A spline updates a block of coefficients together.
-- **Gram--Schmidt:** residualizes each input on the ones before it, once. Backfitting leaves the inputs alone and residualizes $\mathbf y$ iteratively.
-- **Double machine learning:** residualize both $\mathbf y$ and $\mathbf x_j$ on the other inputs with any regression method, then regress residual on residual. It returns later in the course.
-- **Trees and nearest neighbors:** a fully grown tree is like 1-nearest neighbors. A tree averages the training points in a leaf, a neighborhood chosen by subsets of features.
-- **Trees and missing inputs:** a split can choose a default direction for missing values, or split on a missing indicator. Surrogate splits treat missingness as a nuisance.
-- **Product of two inputs:** for $f(x_1, x_2) = x_1 x_2$ with independent inputs uniform on $[-1, 1]$, both leaves of any single split predict 0, so greedy splitting stops at the root.
-- **Software and defaults:** software may choose tuning parameters automatically, with no guarantee that the choice is reasonable. Whitehead held that civilization advances as more operations are done without thinking.
-- **Bounds on a held-out score:** for $m$ independent 0--1 losses, $P(|\hat R - R| \ge t) \le \delta$ at $t = 1/(2\delta\sqrt m)$ by Markov, $1/(2\sqrt{\delta m})$ by Chebyshev, and $\sqrt{\log(2/\delta)/(2m)}$ by Hoeffding.
-- **Union bound for a search:** for $K$ candidates fixed before the tuning data are seen, every $|\hat R_k - R_k| < t_K = \sqrt{\log(2K/\delta)/(2m)}$ with probability at least $1 - \delta$. The scores need not be independent.
-- **Risk of the selected model:** on that event the candidate with the lowest score has risk below $R_{k^\star} + 2t_K$, with $k^\star$ the lowest-risk candidate. Its reported score is still biased low.
+- **Backfitting as coordinate descent:** with one coefficient per input, each update is a coordinate descent step on the RSS. Gram--Schmidt residualizes the inputs once, and backfitting residualizes $\mathbf y$ iteratively.
+- **Risk of the selected model:** for $K$ candidates fixed before the $m$ tuning rows are seen, with 0--1 loss, the lowest-scoring candidate has risk below $R_{k^\star} + 2t_K$ with probability at least $1 - \delta$, where $k^\star$ is the lowest-risk candidate and $t_K = \sqrt{\log(2K/\delta)/(2m)}$. Its reported score is still biased low.
 
 ## Week 9: uncertainty and interpretation
 
 Notes: [Prediction intervals and calibration](weeks/09-uncert-interp/intervals-calibration.html) (reading note) · [lecture notes](weeks/09-uncert-interp/lecture-notes.html)
 
-### Pinball loss and quantile regression
+### Prediction intervals and quantile regression
 
-The **decision principle** is to choose the prediction $\hat y$ that minimizes the expected loss given the inputs, $\mathbb E[\ell(Y, \hat y) \mid X = x]$. Squared error gives the conditional mean, absolute error gives the conditional median, and unequal costs of the two errors give a threshold on the class probability. The **pinball loss** $\rho_\tau(y - \hat y) = (y - \hat y)\big(\tau - \mathbf 1\{y < \hat y\}\big)$ charges $\tau$ for each unit of underprediction and $1 - \tau$ for each unit of overprediction. The **quantile optimality theorem** says that if $Y$ given $X = x$ has a continuous distribution with a finite mean, the conditional $\tau$-quantile $q_\tau(x)$ minimizes the expected pinball loss. **Quantile regression** minimizes the average pinball loss $\frac1n\sum_i \rho_\tau(y_i - f(x_i))$ over a class of functions $f$. Two quantile fits give a **local interval**, $\hat C(x) = [\hat q_{0.05}(x), \hat q_{0.95}(x)]$, whose ends change with $x$.
-
-### Confidence intervals, prediction intervals, and coverage
-
-At a new input $x_0$ the outcome is $Y_0 = f^\star(x_0) + \varepsilon_0$. A **confidence interval** is for $f^\star(x_0)$, the average outcome at $x_0$, and it narrows as the training sample grows. A **prediction interval** is for $Y_0$ itself, so it must also cover $\varepsilon_0$. By the bias--variance decomposition, more data shrink the variance and never the noise variance $\sigma^2$, so a prediction interval cannot narrow to nothing. The simplest prediction interval is $\hat f(x_0) \pm C$, with $C$ a quantile of the absolute residuals $|y_i - \hat f(x_i)|$. A claimed 90% is checked on data that played no part in the fit. The **coverage** is the share of fresh outcomes inside their intervals. Check it overall and within ranges of $x$, and check the mean width too, since widening an interval never lowers its coverage.
+The **decision principle** is to choose the prediction $\hat y$ that minimizes the expected loss given the inputs, $\mathbb E[\ell(Y, \hat y) \mid X = x]$. Squared error gives the conditional mean, and absolute error the conditional median. The **pinball loss** is $\rho_\tau(y - \hat y) = (y - \hat y)\big(\tau - \mathbf 1\{y < \hat y\}\big)$. The **quantile optimality theorem** says that if $Y$ given $X = x$ has a continuous distribution with a finite mean, the conditional $\tau$-quantile $q_\tau(x)$ minimizes the expected pinball loss. **Quantile regression** minimizes the average pinball loss $\frac1n\sum_i \rho_\tau(y_i - f(x_i))$ over a class of functions $f$, and two quantile fits give a **local interval**, $\hat C(x) = [\hat q_{0.05}(x), \hat q_{0.95}(x)]$. At a new input $x_0$ the outcome is $Y_0 = f^\star(x_0) + \varepsilon_0$. A **confidence interval** is for $f^\star(x_0)$ and narrows as the training sample grows. A **prediction interval** is for $Y_0$, so it must also cover $\varepsilon_0$ and cannot narrow to nothing. The simplest is $\hat f(x_0) \pm C$, with $C$ a quantile of the absolute residuals $|y_i - \hat f(x_i)|$. **Coverage**, the share of fresh outcomes inside their intervals, is checked on data that played no part in the fit, overall and within ranges of $x$, along with the mean width.
 
 Additional reading: ISLR 3.2.2, its last question, on confidence and prediction intervals.
 
-### Split conformal prediction
+### Conformal prediction and coverage
 
-Suppose $C$ in $\hat f(x) \pm C$ is the 90th percentile of the absolute residuals on the training rows. A random forest follows the noise in its own rows, so its residuals there are too small and the interval covers too few fresh points. **Split conformal prediction** fits $\hat f$ on the training rows, computes $R_i = |y_i - \hat f(x_i)|$ on $m$ held-out rows, and takes $C$ to be the $k$-th smallest of them, with $k = \lceil 0.9(m + 1) \rceil$. The **conformal coverage theorem** says that if all the rows, including the new one, are independent draws from one distribution, then $P\big(Y \in \hat C(X)\big) \ge 0.9$. Nothing is assumed about the model. The fit must not use the held-out rows in any way, and that includes tuning. The probability is over the held-out rows and the new row together.
-
-### Marginal and conditional coverage
-
-**Marginal coverage** averages over the inputs, $P(Y \in \hat C(X)) \ge 0.9$. **Conditional coverage** asks for $P(Y \in \hat C(X) \mid X = x) \ge 0.9$ at every $x$. With one $C$ for every $x$ and noise that grows with $x$, coverage is too high where the noise is small and too low where it is large, and more data do not change that. Ends fitted near each $x$ reach coverage at every $x$ as $n$ grows if the fits approach the true quantiles, which is **consistency**. How fast depends on the rows near $x$, on how quickly the quantiles change relative to the noise, and on the number of inputs. Without such assumptions it is impossible. If a procedure guarantees conditional coverage in finite samples for every distribution, then wherever the inputs are continuous its intervals are infinitely long on average.
+Residuals on the training rows are too small for a flexible model. **Split conformal prediction** fits $\hat f$ on the training rows, computes $R_i = |y_i - \hat f(x_i)|$ on $m$ held-out rows, and takes $C$ to be the $k$-th smallest of them, with $k = \lceil 0.9(m + 1) \rceil$. The **conformal coverage theorem** says that if all the rows, including the new one, are independent draws from one distribution, then $P\big(Y \in \hat C(X)\big) \ge 0.9$. Nothing is assumed about the model, but the fit must not use the held-out rows, tuning included. This is **marginal coverage**, an average over the inputs. **Conditional coverage** asks for $P(Y \in \hat C(X) \mid X = x) \ge 0.9$ at every $x$. With one $C$ and noise that grows with $x$, coverage is too high where the noise is small and too low where it is large, whatever $n$. Ends fitted near each $x$ reach conditional coverage as $n$ grows if the fits approach the true quantiles, which is **consistency**. If a procedure guarantees conditional coverage in finite samples for every distribution, then wherever the inputs are continuous its intervals are infinitely long on average.
 
 ### Calibration
 
-A score $\hat p$ is **calibrated** if $P\big(Y = 1 \mid \hat p(X)\big) = \hat p(X)$. Among units given the same score, the share with the outcome equals the score. A **reliability diagram** checks this on fresh data. Sort the units by score into bins of equal size, and plot each bin's share of 1s against its average score. A calibrated score lies on the diagonal. If $\hat p$ is calibrated, predicting 1 when $\hat p(x) > c_{FP}/(c_{FP} + c_{FN})$ is optimal among rules based on that score. It need not be optimal among rules that use all of $x$. The base rate, given to every unit, is calibrated and does not separate those with the outcome from the rest. A useful score is calibrated and also **sharp**, with values near 0 and 1 where it can.
+A score $\hat p$ is **calibrated** if $P\big(Y = 1 \mid \hat p(X)\big) = \hat p(X)$. A **reliability diagram** checks this on fresh data by plotting, for bins of units sorted by score, each bin's share of 1s against its average score. If $\hat p$ is calibrated, predicting 1 when $\hat p(x) > c^\star = c_{FP}/(c_{FP} + c_{FN})$ is optimal among rules based on that score, though it need not be optimal among rules that use all of $x$. A useful score is also **sharp**, with values near 0 and 1 where it can. A score can be right on average and still too high for one group and too low for another. Calibration within groups is one of several fairness criteria that conflict. When the groups' base rates differ, a score calibrated within groups cannot also be balanced unless it predicts perfectly. Balanced means that its average is the same in each group among those with the outcome, and among those without. **Multicalibration** asks for calibration within every group in a collection named in advance, at every range of scores. A group outside the collection gets no guarantee.
 
-### Calibration within groups and multicalibration
+### Partial dependence and its causal reading
 
-A score can be right on average and still too high for one group and too low for another, with the errors canceling. Used with one threshold, such a score refers the first group more often than their risk warrants, even when group membership is not one of its inputs. Calibration within groups is one fairness criterion among several, and they conflict. When the groups' base rates differ, a score that is calibrated within groups cannot also be balanced unless it predicts perfectly. Balanced means that its average is the same in each group among those with the outcome, and among those without. **Multicalibration** asks for calibration within every group in a collection named in advance, at every range of scores. A group outside the collection gets no guarantee.
+For any fitted model $\hat f$, unit $i$'s **individual conditional expectation** (ICE) curve is the prediction with input $j$ set to $t$ and the other inputs unchanged, $\mathrm{ICE}_i(t) = \hat f(x_{i1}, \ldots, t, \ldots, x_{ip})$. The **partial dependence plot** (PDP) is the average of the $n$ curves, $\mathrm{PDP}_j(t) = \frac1n \sum_{i=1}^n \mathrm{ICE}_i(t)$. For an additive model the ICE curves are parallel. With an interaction the PDP can be flat while the curves rise for some units and fall for others. Both plots evaluate $\hat f$ at modified inputs that may match no plausible unit. An **explanatory causal model** adds the prediction $\hat Y = \hat f(X)$ to a causal model. In it the PDP is the **natural direct dependence plot**, and the **total dependence plot**, $\mathbb E[\hat f(X) \mid do(x_1 = t)]$, has the other inputs recomputed from their equations. If the adjustment theorem's assumptions hold, with the plotted input as $T$ and the model's other inputs as $Z$, and the model fits the true regression function well, the PDP can show the causal effect of $T$ on the outcome. Whatever the causal structure, it shows the natural direct effect of the plotted input on the prediction $\hat Y$.
 
-### Partial dependence and individual conditional expectation
+Additional reading: IML, "Partial Dependence Plot (PDP)" and "Individual Conditional Expectation (ICE)"; Loftus, Bynum, and Hansen (2024), section 1; Zhao and Hastie (2021).
 
-These plots describe how a fitted model $\hat f$ of any kind uses one input. Take unit $i$'s inputs, set input $j$ to a value $t$, and leave the others as they are. The result, $\mathrm{ICE}_i(t) = \hat f(x_{i1}, \ldots, t, \ldots, x_{ip})$, is unit $i$'s **individual conditional expectation** (ICE) curve. The **partial dependence plot** (PDP) for input $j$ is the average of the $n$ curves, $\mathrm{PDP}_j(t) = \frac1n \sum_{i=1}^n \mathrm{ICE}_i(t)$. For an additive model the ICE curves are parallel, and the PDP is the component's curve plus a constant. With an interaction the PDP can be flat while the ICE curves bend up for some units and down for others, and nearly cancel in the average. Both plots evaluate $\hat f$ at modified inputs, which may correspond to no plausible unit.
+### Shapley values and importance measures
 
-Additional reading: IML, "Partial Dependence Plot (PDP)" and "Individual Conditional Expectation (ICE)".
-
-### Shapley values
-
-The **Shapley values** $\phi_{i1}, \ldots, \phi_{ip}$ of unit $i$ split one prediction among the inputs. For a set $S$ of inputs, $v_i(S)$ predicts from the inputs in $S$ only. Usually the inputs in $S$ are at unit $i$'s values and the others are averaged over the data, as in partial dependence. Then $v_i(\varnothing)$ is the average prediction, and the split is $\hat f(\mathbf x_i) - v_i(\varnothing) = \phi_{i1} + \dots + \phi_{ip}$. For two inputs, $\phi_{i1} = \tfrac12\big[\big(v_i(\{1\}) - v_i(\varnothing)\big) + \big(v_i(\{1, 2\}) - v_i(\{2\})\big)\big]$, the average of what adding $x_1$ changes over the two orders. For $p$ inputs the average is over all $p!$ orders. A **waterfall plot** shows one unit's Shapley values as bars that start at the average prediction and end at that unit's prediction.
-
-### Importance measures
-
-An importance measure gives one number for each input of a fitted model. **Tree-specific importance** sums the decrease in the residual sum of squares of every split on $x_j$ within a tree, then averages over trees. **Permutation importance** is $\mathrm{PI}_j = \widehat{\mathrm{Err}}(\hat f, x_j \text{ permuted}) - \widehat{\mathrm{Err}}(\hat f)$, where $\widehat{\mathrm{Err}}$ estimates the error from held-out data. **Leave one covariate out** (LOCO) importance refits without input $j$ and is $\mathrm{LOCO}_j = \widehat{\mathrm{Err}}\big(\hat f^{(-j)}\big) - \widehat{\mathrm{Err}}(\hat f)$, at the cost of $p$ refits. Permuting one of two correlated inputs puts many points where the model has seen almost no data, and permutation importance averages over the predictions there. Importance does not necessarily say anything about causation. There is no satisfactory answer for dependent inputs such as weight, height, and BMI, where any two give the third.
+The **Shapley values** $\phi_{i1}, \ldots, \phi_{ip}$ of unit $i$ split one prediction among the inputs. For a set $S$ of inputs, $v_i(S)$ predicts from the inputs in $S$ only, usually with the others averaged over the data. Then $v_i(\varnothing)$ is the average prediction, and $\hat f(\mathbf x_i) - v_i(\varnothing) = \phi_{i1} + \dots + \phi_{ip}$. Each $\phi_{ij}$ is the average, over all $p!$ orders of adding the inputs, of what adding input $j$ changes, and a **waterfall plot** shows one unit's values as bars. An importance measure gives one number for each input. **Tree-specific importance** sums the decrease in the residual sum of squares over every split on $x_j$ in a tree, then averages over trees. **Permutation importance** is $\mathrm{PI}_j = \widehat{\mathrm{Err}}(\hat f, x_j \text{ permuted}) - \widehat{\mathrm{Err}}(\hat f)$, where $\widehat{\mathrm{Err}}$ is a held-out error estimate. **Leave one covariate out** (LOCO) importance refits without input $j$ and is $\mathrm{LOCO}_j = \widehat{\mathrm{Err}}\big(\hat f^{(-j)}\big) - \widehat{\mathrm{Err}}(\hat f)$, at the cost of $p$ refits. Permuting one of two correlated inputs puts many points where the model has seen almost no data. Importance does not necessarily say anything about causation, and there is no satisfactory answer for dependent inputs such as weight, height, and BMI.
 
 Additional reading: IML, "Permutation Feature Importance".
 
-### Partial dependence and causal effects
-
-An **explanatory causal model** adds the prediction $\hat Y = \hat f(X)$ to a causal model, with arrows from the model's inputs $X$. In it, set $x_1 = t$ for every unit, predict, and average. With the other inputs left at each unit's value this is the **natural direct dependence plot**, which is the PDP. With them recomputed from their equations it is the **total dependence plot**, $\mathbb E[\hat f(X) \mid do(x_1 = t)]$. Suppose the adjustment theorem's assumptions hold, with the plotted input as $T$ and the model's other inputs as $Z$, and the model fits the true regression function well. Then the PDP can show the causal effect of $T$ on the outcome. Whatever the causal structure, the PDP shows the natural direct effect of the plotted input on the predicted outcome $\hat Y$.
-
-Additional reading: Loftus, Bynum, and Hansen (2024), section 1; Zhao and Hastie (2021).
-
 ### Also worth studying
 
-- **Bias and the confidence interval:** $\hat f(x_0)$ plus or minus a multiple of its standard error is centered on $f^\star(x_0)$ only if $\hat f(x_0)$ has no bias. Flexible models usually have some.
-- **Rigid and flexible quantile fits:** a line uses every row at every $x$, so it is stable, and wrong where its shape is wrong. Boosted fits learn from the rows near $x$.
-- **Extreme quantiles:** the 5% and 95% quantiles are harder to learn than the mean, since about one row in twenty lies beyond each.
-- **Boosting with the pinball loss:** each small tree approximates the negative gradient, $\tau - \mathbf 1\{y_i < \hat f(x_i)\}$ at row $i$, which pushes the fit up where points lie above it.
-- **Training residuals of a biased model:** a line that misses the bends has residuals that include its bias. Its interval's level is about right overall and wrong by range.
-- **Coverage for one held-out set:** with no ties the conformal probability is $k/(m + 1)$. For one fixed set of held-out rows, coverage varies with standard deviation about $\sqrt{0.9 \times 0.1/m}$.
-- **Exchangeable rows and atoms:** the conformal argument needs only exchangeable rows, which independent draws from one distribution are. The impossibility result is about each $x$ that has probability zero.
-- **Rows near $x$:** coverage learned from $n_x$ rows near $x$ varies by about $\sqrt{0.9 \times 0.1/n_x}$. A smaller neighborhood has less bias, and more inputs leave fewer rows in each.
-- **Conformalized quantile regression:** two quantile fits with both ends moved by a held-out correction $Q$. The marginal guarantee holds for any quantile fits. The level is corrected and the shape is kept.
-- **Ways to make an interval:** intervals from a linear model, mean and variance models, or quantile regression rest on a model being right. Conformal methods need only exchangeable rows, with a marginal guarantee.
+- **Bias and the confidence interval:** $\hat f(x_0)$ plus or minus a multiple of its standard error is centered on $f^\star(x_0)$ only if $\hat f(x_0)$ has no bias.
+- **Fitting quantiles:** boosting with the pinball loss uses the negative gradient, $\tau - \mathbf 1\{y_i < \hat f(x_i)\}$ at row $i$. Extreme quantiles are harder to learn than the mean.
+- **Conformal coverage in detail:** exchangeable rows are enough. With no ties the probability is $k/(m + 1)$. For one fixed held-out set, coverage varies with standard deviation about $\sqrt{0.9 \times 0.1/m}$.
+- **Conformalized quantile regression:** two quantile fits with both ends moved by a held-out correction $Q$. The marginal guarantee holds for any quantile fits, and the shape is kept.
 - **Recalibration:** a logistic regression of the label on $\mathrm{logit}\,\hat p$, fitted on rows not used to fit the score. For a slope $b > 0$ the ranking and the AUC are unchanged.
-- **Consequences of the outcome as inputs:** in a simulated world where $x_3$ depends on $y$, a forest's PDP for $x_1$ has the wrong sign. Every importance measure ranks $x_3$ first, yet setting $x_3$ changes nothing.
+- **Consequences of the outcome as inputs:** such an input can rank first on every importance measure, though setting it changes nothing, and can give another input's PDP the wrong sign.
 
 ## Week 10: deployment and evaluation
 
 Notes: [You found the best predictor. Now what?](weeks/10-deployment/winning-ctf.html) (reading note) · [lecture notes](weeks/10-deployment/lecture-notes.html)
 
-### The common task framework
+### A test score and its risk
 
-The **common task framework** has a publicly available training dataset, competitors whose common task is to produce a prediction rule from it, and a referee who scores each submitted rule on test data the competitors cannot see. The practice goes back to US research programs of the late 1980s. Their tasks were deliberately chosen to differ from the real goal of the work, and their metrics were chosen to be simple and automatic. The winning algorithm of the Netflix prize was never implemented. A competition done correctly supports a comparison: on this task, with this metric, one model performs better than another, on one target and one distribution. Winning does not by itself warrant deploying the model.
+A competition done correctly supports a comparison: on this task, with this metric, one model performs better than another, on one target and one distribution. Winning does not by itself warrant deploying the model. A model $f$, fixed before the test data are seen, has **score** $\hat R = \frac1m \sum_{j=1}^m \ell_j$, the mean of its losses on $m$ test rows. For independent rows from one distribution, the losses are independent with mean the risk $R = R(f)$. **Hoeffding's inequality** says that if $Z_1, \ldots, Z_m$ are independent with $0 \le Z_i \le 1$ and $\bar Z$ is their mean, then $P\big(|\bar Z - \mathbb E\bar Z| \ge t\big) \le 2e^{-2mt^2}$ for every $t > 0$ and every $m$. So if every loss is between 0 and 1, then with probability at least $1 - \delta$, $|\hat R - R| < \sqrt{\log(2/\delta)/(2m)}$. The bound uses only the range of the losses, so it is loose when they vary much less than the worst case allows.
 
-### A score, its risk, and Hoeffding's inequality
+### Many models, paired comparisons, and reusing a test set
 
-A model $f$, fixed before the test data are seen, has **score** $\hat R = \frac1m \sum_{j=1}^m \ell_j$, the mean of its losses on $m$ test rows. For independent rows from one distribution, the losses are independent with mean the risk $R = R(f)$. If every loss is between 0 and 1, then $\mathrm{Var}(\ell) \le \frac14$ and $\mathrm{Var}(\hat R) \le 1/(4m)$. **Hoeffding's inequality** says that if $Z_1, \ldots, Z_m$ are independent with $0 \le Z_i \le 1$ and $\bar Z$ is their mean, then $P\big(|\bar Z - \mathbb E\bar Z| \ge t\big) \le 2e^{-2mt^2}$ for every $t > 0$ and every $m$. So with probability at least $1 - \delta$, $|\hat R - R| < \sqrt{\log(2/\delta)/(2m)}$. The bound uses only the range of the losses, so it is loose when they vary much less than the worst case allows.
-
-### Many models and paired comparisons
-
-Suppose $K$ models were all fixed before the test rows were opened. By the **union bound**, the chance that any score is $t$ or more from its risk is at most $2Ke^{-2mt^2}$, with no independence needed between the scores. So with probability at least $1 - \delta$, every score is within $t_K = \sqrt{\log(2K/\delta)/(2m)}$ of its risk, and $K$ enters only through $\log K$. To compare models $A$ and $B$ on the same rows, take the **paired difference** $\Delta_j = \ell_{A,j} - \ell_{B,j}$. The difference of the scores is $\bar\Delta$, with variance estimated by $\mathrm{sd}(\Delta)^2/m$. Two good models tend to be wrong on the same rows, so the paired standard error is often much smaller than either score's. An interval computed on rows that also chose which models to compare is not valid.
-
-### Reusing a test set
-
-**Adaptive drift** is the case where candidate models depend on earlier scores on the same rows. Hoeffding's inequality no longer applies, because each new model's losses on those rows are biased estimates of its risk. In the worst case, take binary labels nobody can predict, score $k$ random classifiers on $n$ test points, and take the majority vote of those that scored above $\frac12$. The vote's test accuracy exceeds $\frac12$ by an amount of order $\sqrt{k/n}$, and its accuracy on new data stays at $\frac12$. Among $k$ fixed classifiers the largest gap grows only like $\sqrt{\log(k)/n}$. When new test sets for CIFAR-10 and ImageNet were built by repeating the original collection procedures, every model scored worse, with their order almost unchanged. The evidence pointed to slightly harder images.
+If $K$ models were all fixed before the test rows were opened, then by the **union bound**, with probability at least $1 - \delta$, every score is within $t_K = \sqrt{\log(2K/\delta)/(2m)}$ of its risk. No independence between the scores is needed, and $K$ enters only through $\log K$. To compare models $A$ and $B$ on the same rows, take the **paired difference** $\Delta_j = \ell_{A,j} - \ell_{B,j}$. The difference of the scores is $\bar\Delta$, with standard error estimated by $\mathrm{sd}(\Delta)/\sqrt m$, often much smaller than either score's because two good models tend to be wrong on the same rows. An interval computed on rows that also chose which models to compare is not valid. **Adaptive drift** occurs when candidate models depend on earlier scores on the same rows, and then Hoeffding's inequality no longer applies. In the worst case, with unpredictable binary labels, the majority vote of those among $k$ random classifiers that scored above $\frac12$ on $n$ test points has test accuracy above its accuracy on new data by order $\sqrt{k/n}$. Among $k$ fixed classifiers the largest gap grows only like $\sqrt{\log(k)/n}$.
 
 Additional reading: PPA chapter 8, "Longevity of benchmarks".
 
-### Kinds of distribution shift
+### Distribution shift
 
-Write $p_{\text{train}}(x, y)$ for the distribution of the training and held-out rows, and $p_{\text{test}}(x, y)$ for the one the model will be used on. A held-out test set measures performance **in distribution**, and a model is used **out of distribution** when $p_{\text{test}}$ differs. Every joint distribution factors as $p(x, y) = p(x)\,p(y \mid x) = p(y)\,p(x \mid y)$. **Covariate shift** assumes that $p(y \mid x)$ stays fixed and only $p(x)$ changes. **Label shift** assumes that $p(x \mid y)$ stays fixed and only the share of each class changes. **Other shift** is any other change in $p(y \mid x)$. Then the old labeled rows alone do not identify the new risk, and only new outcomes reveal it. Deploying a model can be what changes $p(y \mid x)$, which is called **performative prediction**.
-
-### Covariate-shift identity and reweighting
-
-Under covariate shift, let $w(x) = p_{\text{test}}(x)/p_{\text{train}}(x)$. The **covariate-shift identity** is $R_{\text{test}}(f) = \mathbb E_{\text{train}}\big[w(X)\,\ell(Y, f(X))\big]$. It needs **overlap**, that $p_{\text{train}}(x) > 0$ wherever $p_{\text{test}}(x) > 0$, and it is the same idea as inverse propensity weighting. On $m$ held-out rows from the training distribution, the reweighted score $\hat R_w = \frac1m \sum_{j=1}^m w(x_j)\,\ell_j$ has expectation $R_{\text{test}}(f)$. Its variance is $\mathrm{Var}_{\text{train}}(w\ell)/m$, which for losses between 0 and 1 is at most $\mathbb E_{\text{train}}[w(X)^2]/m$. The **effective sample size** $(\sum_j w_j)^2 / \sum_j w_j^2$ is the number of unweighted rows that would give about the same variance. The weights are needed to evaluate a fixed model, and whether to fit with them is a separate question. A correct model of $p(y \mid x)$ stays calibrated under covariate shift.
-
-### Label-shift identity
-
-For a binary outcome write $q = P(Y = 1)$. Under label shift, Bayes' rule in odds gives the **label-shift identity** $\operatorname{logit} P_{\text{test}}(Y = 1 \mid X = x) = \operatorname{logit} P_{\text{train}}(Y = 1 \mid X = x) + \operatorname{logit} q_{\text{test}} - \operatorname{logit} q_{\text{train}}$, where the added term is the same for every $x$. A score that is calibrated under training is no longer calibrated. Adding $\operatorname{logit} q_{\text{test}} - \operatorname{logit} q_{\text{train}}$ to its log-odds repairs it, which needs $q_{\text{test}}$. With unchanged costs, the threshold $c^\star$ on the correct deployment probability is unchanged, so the old score needs a new threshold. The units are ranked in the same order and the population AUC is unchanged. The share of positives among the highest scores changes.
+Training and held-out rows come from $p_{\text{train}}(x, y)$, and the model is used on rows from $p_{\text{test}}(x, y)$. Held-out performance is **in distribution**, and use under a different $p_{\text{test}}$ is **out of distribution**. **Covariate shift** changes only $p(x)$ in $p(x)\,p(y \mid x)$. With $w(x) = p_{\text{test}}(x)/p_{\text{train}}(x)$, the **covariate-shift identity** is $R_{\text{test}}(f) = \mathbb E_{\text{train}}\big[w(X)\,\ell(Y, f(X))\big]$. It needs **overlap**, $p_{\text{train}}(x) > 0$ wherever $p_{\text{test}}(x) > 0$, as inverse propensity weighting does. The reweighted held-out score $\frac1m \sum_j w(x_j)\,\ell_j$ is unbiased for $R_{\text{test}}(f)$, and the **effective sample size** $(\sum_j w_j)^2 / \sum_j w_j^2$ counts the unweighted rows with about the same variance. Under covariate shift, a correct model of $p(y \mid x)$ stays calibrated. **Label shift** changes only $p(y)$ in $p(y)\,p(x \mid y)$. For binary $Y$ with $q = P(Y = 1)$, the **label-shift identity** is $\operatorname{logit} P_{\text{test}}(Y = 1 \mid X = x) = \operatorname{logit} P_{\text{train}}(Y = 1 \mid X = x) + \operatorname{logit} q_{\text{test}} - \operatorname{logit} q_{\text{train}}$. Adding $\operatorname{logit} q_{\text{test}} - \operatorname{logit} q_{\text{train}}$ to the log-odds of a score calibrated under training restores calibration, which needs $q_{\text{test}}$. With unchanged costs, the threshold $c^\star$ on the correct probability is unchanged, so the old score needs a new threshold, and the ranking and the population AUC stay the same. Under **other shift**, any other change in $p(y \mid x)$, only new outcomes reveal the new risk. Deployment can itself cause one (**performative prediction**).
 
 ### Outcome reasoning and model reasoning
 
-**Outcome reasoning** judges an algorithm by its measured performance on outcomes, and it can only be applied once outcomes have been observed. **Model reasoning** judges an algorithm by whether its structure agrees with what we believe about the problem, and it can be debated before the algorithm is used. Outcome reasoning alone is enough under four conditions, called **MARA**. Measurement: the outcomes of future predictions can be observed and scored. Adaptability: the algorithm can be updated faster than the problem changes, and its use does not itself change the outcomes it predicts. Resilience: the errors that accumulate while it is in use are tolerable. Agnosis: the people affected can tolerate an algorithm whose structure may conflict with their beliefs. Each condition depends on the stakeholder, the "(s)" in MARA(s).
+**Outcome reasoning** judges an algorithm by its measured performance on outcomes, and it can only be applied once outcomes have been observed. **Model reasoning** judges it by whether its structure agrees with what we believe about the problem, and it can be debated before the algorithm is used. Outcome reasoning alone is enough under four conditions, called **MARA**. Measurement: future outcomes can be observed and scored. Adaptability: the algorithm can be updated faster than the problem changes, and its use does not itself change the outcomes it predicts. Resilience: the errors made while it is in use are tolerable. Agnosis: the people affected can tolerate a structure that may conflict with their beliefs. Each condition depends on the stakeholder, the "(s)" in MARA(s).
 
-### Target and construct: the cost score
+### Target, construct, and predictive optimization
 
-A commercial algorithm predicted next year's health care cost, without using race, and was used to choose patients for extra care. At a given score, realized costs were about the same for Black and White patients. At the same score Black patients were sicker, because less was spent on them at the same number of chronic illnesses. A score that predicts cost therefore understates their need while being accurate and calibrated for its target. Recalibration would not repair this. The **target** is cost, and the **construct** the decision needs is health. Models with the same inputs and the number of active chronic conditions as the target put a larger share of Black patients among the top 3% of predicted risk.
-
-### Predictive optimization
-
-**Predictive optimization** uses machine learning to predict a future outcome for each individual and uses those predictions to make decisions about them. A model fitted to observational data predicts outcomes under the old decisions, which is different from the effect of a new one. Other objections are that the target is not the construct, that training data rarely match the setting of deployment, and that some life outcomes may be close to unpredictable. To contest a decision, a person needs an explanation, the data and the model, and a way to have it reviewed (**contestability**). People also change their behavior in response to a score (**Goodhart's law**). A prediction can be accurate and still objected to, as when credit scores are used to price car insurance.
+A commercial score used to choose patients for extra care predicted next year's health care cost. It was accurate and calibrated for cost, and it understated the need of Black patients, because less was spent on them at the same number of chronic illnesses. The **target** is cost, and the **construct** the decision needs is health. Recalibration would not repair this, and a model that targeted the number of active chronic conditions selected a larger share of Black patients. **Predictive optimization** uses machine learning to predict a future outcome for each individual and makes decisions about them from those predictions. A model fitted to observational data predicts outcomes under the old decisions, which is different from the effect of a new one. Other objections are that training data rarely match deployment and that some life outcomes may be close to unpredictable. **Contestability** requires an explanation, the data and the model, and a way to have the decision reviewed. People also change their behavior in response to a score (**Goodhart's law**).
 
 Additional reading: PPA chapter 8, "Harms associated with data" and "Limits of data and prediction".
 
 ### Also worth studying
 
 - **Brier score:** the loss $\ell(y, \hat p) = (y - \hat p)^2$ for a predicted probability, which is between 0 and 1.
-- **Normal heuristic and proof:** the central limit theorem suggests the same tail but is unreliable in the far tail at fixed $m$. The proof uses **Markov's inequality** and **Hoeffding's lemma**.
-- **Bootstrap of the test rows:** for a statistic that is not a mean of per-row losses, resample rows with replacement and recompute it. Each row keeps both models' predictions.
+- **Bootstrap of the test rows:** for a statistic that is not a mean of per-row losses, resample rows with replacement, each with both models' predictions, and recompute it.
 - **Three parts of a change in score:** $\hat R_{\text{new}} - \hat R_{\text{old}}$ is a sampling term, a distribution term $R_{\text{new}} - R_{\text{old}}$, and an adaptivity term. Hoeffding's inequality controls only the first.
-- **Benchmarks in practice:** public and private Kaggle leaderboards mostly agreed closely. Model similarity and the leaderboard principle explain part of why adaptivity did less damage than the worst case.
-- **Shift in deployed models:** with the same pre-trial risk tool and thresholds, the share of those flagged who would be re-arrested falls with the base rate. A sepsis alarm was switched off after COVID-19 changed who was in hospital.
-- **Weights in practice:** for $p_{\text{train}} = N(0, 1)$ and $p_{\text{test}} = N(\mu, 1)$, the effective sample size is about $m e^{-\mu^2}$. Weights estimated with a classifier add error and are unstable where overlap is poor.
-- **Intervals and variable importance under shift:** split conformal coverage is not guaranteed under any shift. Quantile regression coverage is kept under covariate shift if the quantile model is correct. Variable importance can change.
-- **Causal features and new domains:** on 16 tabular tasks, models using all the features were more accurate than models using causal features, in the training domain and in new domains.
-- **Curve fitting and theory in optics:** Ptolemy's quadratic fits his refraction measurements in water and has nothing to change for glass. Snell's law needs only a new $n$, and follows from Fermat's principle of least time.
-- **Limits to prediction:** in the Fragile Families Challenge, the best predictions of life outcomes at age 15 were only slightly better than a simple benchmark.
-- **Data about humans:** almost all variables correlate, unconfoundedness assumptions are always wrong, and normative and scientific questions cannot be separated.
+- **Benchmarks in practice:** on new test sets built by the original procedures every model scored worse with the order almost unchanged, and public and private leaderboards mostly agreed.
+- **Weights in practice:** weights estimated with a classifier add error and are unstable where overlap is poor.
+- **Intervals and variable importance under shift:** split conformal coverage is not guaranteed under any shift, quantile regression coverage is kept under covariate shift if the quantile model is correct, and variable importance can change.
 
 ## Week 11: double machine learning, kernels, and networks
 
 Notes: [Causality, kernels, and deep networks](weeks/11-synthesis/effects-features.html) (reading note) · [lecture notes](weeks/11-synthesis/lecture-notes.html)
 
-### Prediction and intervention
+### Double machine learning
 
-A **causal effect** is how much a treatment changes an outcome. With a treatment $T$, an outcome $Y$, and inputs $X$, two questions can be asked of the same data. One is how the predicted $Y$ changes when $T$ rises by one unit and $X$ is held fixed. The other is how $Y$ would change if we intervened to raise $T$ by one unit. The answers agree when $X$ is a **valid adjustment set**, a set of inputs for which $\mathbb E[Y \mid do(T = t)] = \mathbb E_X\big[\mathbb E[Y \mid T = t, X]\big]$. The **adjustment condition** of the adjustment theorem is a special case: $X$ holds every common cause of $T$ and $Y$ and no consequence of $T$, and every value of $T$ is possible at every value of $X$.
+A **causal effect** is how much a treatment changes an outcome. With a treatment $T$, an outcome $Y$, and inputs $X$, the change in the predicted $Y$ as $T$ rises with $X$ held fixed can differ from the change in $Y$ under an intervention on $T$. They agree when $X$ is a **valid adjustment set**, one with $\mathbb E[Y \mid do(T = t)] = \mathbb E_X\big[\mathbb E[Y \mid T = t, X]\big]$. The adjustment theorem's condition is a special case. The **partially linear model** is $Y = \theta T + g(X) + \varepsilon_Y$ and $T = m(X) + \varepsilon_T$, with $\mathbb E[\varepsilon_Y \mid T, X] = 0$ and $\mathbb E[\varepsilon_T \mid X] = 0$. Here $m(X) = \mathbb E[T \mid X]$ and $\ell(X) = \mathbb E[Y \mid X]$ are **nuisance functions**. **Residual on residual**, the slope through the origin of $Y - \ell(X)$ on $T - m(X)$, is $\theta$ provided $T$ still varies given $X$. With linear regressions in place of $m$ and $\ell$ it is the partialling-out theorem. **Double machine learning** estimates $m$ and $\ell$ with learners and **cross-fitting**: each fold's rows are predicted by learners fitted to the other folds. It reports $\hat\theta \pm 1.96\,\widehat{\mathrm{se}}$. The learners' errors enter the error of $\hat\theta$ only as products, and the interval is valid as $n$ grows when both learners' root mean squared errors shrink faster than $n^{-1/4}$.
 
-Additional reading: CausalML 9.1 (optional).
-
-### Partially linear model and residual on residual
-
-The **partially linear model** is $Y = \theta T + g(X) + \varepsilon_Y$ and $T = m(X) + \varepsilon_T$, with $\mathbb E[\varepsilon_Y \mid T, X] = 0$ and $\mathbb E[\varepsilon_T \mid X] = 0$. The effect of the treatment is one number, $\theta$. Here $m(X) = \mathbb E[T \mid X]$ and $\ell(X) = \mathbb E[Y \mid X] = \theta m(X) + g(X)$. The functions $m$, $g$, and $\ell$ are **nuisance functions**. If $m$ and $\ell$ were known, the slope through the origin of $Y - \ell(X)$ on $T - m(X)$ would be $\theta$, provided $T$ still varies given $X$. This regression is called **residual on residual**. With linear regressions on $X$ in place of $m$ and $\ell$ it is the partialling-out theorem, and the coefficient then estimates $\theta$ when $g$ is linear.
-
-Additional reading: CausalML 9.1 and 9.2 up to Figure 9.2 (optional).
-
-### Double machine learning and cross-fitting
-
-**Double machine learning** estimates $m$ and $\ell$ with learners. Split the rows at random into five folds, and predict $Y$ and $T$ from $X$ in each fold with learners fitted to the other four (**cross-fitting**). Then regress the residuals $Y_i - \hat\ell(X_i)$ on $T_i - \hat m(X_i)$ through the origin to get $\hat\theta$, and report $\hat\theta \pm 1.96\,\widehat{\mathrm{se}}$, with a standard error that allows the noise variance to differ across rows. A learner fitted to the rows it predicts absorbs part of each row's noise, which cross-fitting avoids while still using every row for fitting. Because both $Y$ and $T$ are residualized, the learners' errors enter the error of $\hat\theta$ only as products. The interval is valid as $n$ grows when both learners' root mean squared errors shrink faster than $n^{-1/4}$.
-
-Additional reading: CausalML 9.2 up to Figure 9.2 (optional); CausalML 4.2 (the double lasso).
+Additional reading: CausalML 9.1 and 9.2 up to Figure 9.2 (optional); CausalML 4.2 (the double lasso).
 
 ### Limits of double machine learning
 
-The estimate $\hat\theta$ is a causal effect only when $X$ is a valid adjustment set, which neither a learner nor a prediction score can check. A common cause of $T$ and $Y$ that acts on both other than through $X$ biases $\hat\theta$ however good the learners are. Some analyses add a **sensitivity analysis**, a check of how much the estimate would change under unobserved confounding of a given strength. Under **weak overlap**, when $X$ nearly determines $T$, the residual $T - \hat m(X)$ is close to zero for most rows and $\hat\theta$ divides by almost nothing. If the effect differs between units, $\hat\theta$ estimates a weighted average of the effects, weighted toward units whose treatment varies most given $X$. This generally differs from the average effect.
+The estimate $\hat\theta$ is a causal effect only when $X$ is a valid adjustment set, which neither a learner nor a prediction score can check. A common cause of $T$ and $Y$ that acts on both other than through $X$ biases $\hat\theta$ however good the learners are. A **sensitivity analysis** checks how much the estimate would change under unobserved confounding of a given strength. Under **weak overlap**, when $X$ nearly determines $T$, the residual $T - \hat m(X)$ is close to zero for most rows and $\hat\theta$ divides by almost nothing. If the effect differs between units, $\hat\theta$ estimates a weighted average of the effects, which generally differs from the average effect.
 
 Additional reading: CausalML 9.3 (optional).
 
-### Feature maps and kernels
+### Kernels and kernel ridge regression
 
-A **feature map** $\varphi$ sends an input $x$ to a list of features, and a model that is linear in the features can be curved in $x$. Least squares on the single feature $x^2$ is a curve against $x$ and a line against the feature. A **kernel** $K(x, x')$ is a function of two inputs that is symmetric and positive semi-definite. The inner product of any feature map, $K(x, x') = \langle \varphi(x), \varphi(x') \rangle$, is a kernel, and every kernel is the inner product of some feature map, possibly with infinitely many features. A kernel can be read as a similarity between two inputs. Examples are the linear kernel $x^Tx'$, the **polynomial kernel** $(1 + x^Tx')^d$, and the **Gaussian kernel** $\exp\big(-\|x - x'\|^2/(2h^2)\big)$ with **bandwidth** $h$.
+A **feature map** $\varphi$ sends an input $x$ to a list of features. A **kernel** $K(x, x')$ is a symmetric, positive semi-definite function of two inputs. The inner product of any feature map, $K(x, x') = \langle \varphi(x), \varphi(x') \rangle$, is a kernel, and every kernel is such an inner product. Examples are the linear kernel $x^Tx'$, the **polynomial kernel** $(1 + x^Tx')^d$, and the **Gaussian kernel** $\exp\big(-\|x - x'\|^2/(2h^2)\big)$ with **bandwidth** $h$. With $\mathbf y$ and the columns of $\mathbf X$ centered and $\lambda > 0$, the ridge coefficients are $\hat\beta_\lambda = (\mathbf X^T\mathbf X + \lambda\mathbf I_p)^{-1}\mathbf X^T\mathbf y = \mathbf X^T(\mathbf X\mathbf X^T + \lambda\mathbf I_n)^{-1}\mathbf y$, a $p \times p$ system or an $n \times n$ one. The second form uses the inputs only through inner products, and replacing each by a kernel, the **kernel trick**, gives **kernel ridge regression**, $\hat f(x) = \bar y + \sum_{i=1}^n \hat\alpha_i K(x, x_i)$ with $\hat\alpha = (\mathbf K + \lambda\mathbf I)^{-1}\mathbf y$, where $\mathbf K$ has entries $K(x_i, x_{i'})$. By the **representer theorem**, with $\mathbf y$ centered, $\sum_i \hat\alpha_i K(\cdot, x_i)$ minimizes squared error plus $\lambda$ times the squared norm over the space of functions that $K$ defines. Kernel ridge takes about $n^3$ operations and keeps every training row. Like $k$-nearest neighbors and the **kernel-weighted average**, it predicts with a weighted sum of the training outcomes. With many inputs no training point is near, so the prediction is not local.
 
-Additional reading: ISLR 9.3.
+Additional reading: ISLR 9.3 and 7.6.
 
-### Ridge computed two ways, and kernel ridge
+### Random features and deep networks
 
-With $\mathbf y$ and the columns of $\mathbf X$ centered and $\lambda > 0$, the ridge coefficients are $\hat\beta_\lambda = (\mathbf X^T\mathbf X + \lambda\mathbf I_p)^{-1}\mathbf X^T\mathbf y = \mathbf X^T(\mathbf X\mathbf X^T + \lambda\mathbf I_n)^{-1}\mathbf y$. The first form solves a $p \times p$ system and the second an $n \times n$ one. The second form uses the inputs only through inner products, and the **kernel trick** replaces each inner product by a kernel. This gives **kernel ridge regression**, $\hat f(x) = \bar y + \sum_{i=1}^n \hat\alpha_i K(x, x_i)$ with $\hat\alpha = (\mathbf K + \lambda\mathbf I)^{-1}\mathbf y$, where $\mathbf K$ has entries $K(x_i, x_{i'})$. The **representer theorem** says that with $\mathbf y$ centered, $\sum_i \hat\alpha_i K(\cdot, x_i)$ minimizes squared error plus $\lambda$ times the squared norm over the space of functions that $K$ defines.
+With hidden weights drawn at random and never trained, a network with one hidden layer of $M$ units is linear regression on $M$ fixed features $h_k(x)$, called **random features**. With a penalty on the squared output weights, $\beta_0$ included, it is kernel ridge applied to $\mathbf y$ without centering, with the kernel $K(x, x') = 1 + \sum_{k=1}^M h_k(x)h_k(x')$. Training the first layer fits the features to $y$, but the fit is no longer linear in the parameters, and where the optimizer stops depends on the starting weights. A **deep network** composes layers, $f = f_L \circ \cdots \circ f_1$. **Backpropagation**, the chain rule applied from the output backward, gives the gradient for every weight, and large networks are fitted by stochastic gradient descent. Training a network is not a convex problem, yet local minima do not seem to cause problems in practice. An **overparameterized** network, with more weights than are needed to fit the training rows exactly, can reach zero training loss. One suggested reason why such fits generalize is **implicit regularization**: with no penalty, stochastic gradient descent converges to the fit with the smallest weight norm among those with zero training loss. Such a minimum-norm fit exists even for pure-noise outcomes, so it need not be good.
 
-Additional reading: ISLR 9.3.
+Additional reading: ISLR 10.1 and 10.2.
 
-### Weighted sums of the outcomes, cost, and the curse of dimensionality
+### Ablation
 
-$k$-nearest neighbors, the **kernel-weighted average**, and kernel ridge all predict with a weighted sum of the training outcomes, with weights that sum to one. Some of kernel ridge's weights can be negative. For the kernel-weighted average the bandwidth plays the part of $k$, and a larger $h$ averages over more points. Kernel ridge solves an $n \times n$ system, about $n^3$ operations, and it keeps every training row to predict. With many inputs no training point is near. Among 1,000 standard normal points in 100 dimensions, the nearest to a new point is about two-thirds as far away as the farthest. A narrow kernel can still put almost all its weight on the nearest point, but that point is not near, so the prediction is not local.
-
-Additional reading: ISLR 7.6.
-
-### One hidden layer and random features
-
-A network with one hidden layer of $M$ units has features $h_k(x) = g^{-1}(w_{k0} + w_k^Tx)$ for $k = 1, \ldots, M$, with $g^{-1}$ the logistic function, and output $f(x) = \beta_0 + \sum_{k=1}^M \beta_k h_k(x)$. If the hidden weights are drawn at random and never trained, what is left is linear regression on $M$ fixed features, the idea of **random features**. With a penalty on the squared output weights, $\beta_0$ included, it is kernel ridge applied to $\mathbf y$ without centering, with the kernel $K(x, x') = 1 + \sum_{k=1}^M h_k(x)h_k(x')$. Training the first layer as well fits the features to $y$. The fit is then no longer linear in the parameters, the training loss can have many local minima, and where the optimizer stops depends on the starting weights.
-
-Additional reading: ISLR 10.1.
-
-### Deep networks
-
-A **deep network** composes layers, $f = f_L \circ \cdots \circ f_1$, and each layer's units are features of the layer below. **Backpropagation** is the chain rule applied from the output backward, and it gives the gradient with respect to every weight. Large networks are fitted by stochastic gradient descent. Training a network is not a convex problem, yet local minima do not seem to cause problems in practice. An **overparameterized** network, with more weights than are needed to fit the training rows exactly, can reach zero training loss. One suggested reason why such fits generalize is **implicit regularization**: with no penalty in the objective, stochastic gradient descent converges to a minimum-norm solution, the fit whose weights have the smallest norm among those with zero training loss.
-
-Additional reading: ISLR 10.2.
-
-### Ablation and working without the tool
-
-An **ablation** removes or replaces one part of a method, holds everything else fixed, runs it again on the same data, and compares. It is an experiment. Compare the versions on the same rows, with paired losses and the standard error of their difference. Choose the ablations before the test rows are opened, say whether the reduced version was tuned again, and run several starting points when a method has random ones. An ablation answers for one pipeline on one distribution. Whether one part is needed can depend on another part, so removing parts one at a time can mislead. It also helps to ask how a job could be done without your usual tool. Simpler tools have been tested more, their failures are understood, and the work is easier to explain.
+An **ablation** removes or replaces one part of a method, holds everything else fixed, runs it again on the same data, and compares. It is an experiment. Compare the versions on the same rows, with paired losses. Choose the ablations before the test rows are opened, say whether the reduced version was tuned again, and run several starting points when a method has random ones. An ablation answers for one pipeline on one distribution. Whether one part is needed can depend on another part, so removing parts one at a time can mislead. It also helps to ask how a job could be done without your usual tool, since simpler tools have been tested more and their failures are understood.
 
 Additional reading: Tao (2007).
 
 ### Also worth studying
 
-- **Double lasso:** residual on residual with the lasso as both learners. A single lasso of $Y$ on $T$ and $X$ can drop a confounder that predicts $Y$ weakly but $T$ strongly, which biases $\hat\theta$.
-- **Subtracting only $\hat g$:** regressing $Y - \hat g(X)$ on $T$ gives an estimate whose error is first order in the error of $\hat g$.
-- **Fitting on the same rows:** the 1-nearest neighbor fitted to all rows leaves every outcome residual 0, so $\hat\theta = 0$ whatever $\theta$ is. For bagged trees in a simulation, removing cross-fitting changed little.
-- **Polynomial and Gaussian kernels:** the polynomial kernel's features are all $\binom{p+d}{d}$ monomials of degree up to $d$. The Gaussian kernel falls toward zero with distance, and the polynomial kernel grows with the size of the inputs.
-- **Uses and lasting impact of kernels:** a method that uses the inputs only through a kernel can use any kernel. Kernels made feature engineering automatic and put the focus on the **expressivity** of the function class, which led to deep learning.
+- **Double lasso:** residual on residual with lasso learners. A single lasso of $Y$ on $T$ and $X$ can drop a confounder that predicts $Y$ weakly but $T$ strongly, biasing $\hat\theta$.
+- **Why both residuals and cross-fitting:** subtracting only $\hat g$ leaves an error of first order in the error of $\hat g$. A 1-nearest neighbor $\hat\ell$ fitted to all rows leaves every outcome residual 0, so $\hat\theta = 0$ whatever $\theta$ is.
+- **Polynomial and Gaussian kernels:** the polynomial kernel's features are all $\binom{p+d}{d}$ monomials of degree up to $d$, and it grows with the size of the inputs. The Gaussian kernel falls toward zero with distance.
 - **Neural tangent kernel:** as a network's width grows, training it by gradient descent becomes a kernel method with a fixed kernel.
-- **Model families for $\mathbb E[Y \mid X = x]$:** linear models, linear models with global transformations, additive non-linear models (kernel methods, generalized additive models, trees), and compositional non-linear models (networks).
-- **Frozen and trained features:** in a simulation whose truth depends on one direction of $x$, training the first layer gave far lower excess risk than freezing it. On a radial truth, training did not help.
-- **Universal approximation:** with enough units, one hidden layer can approximate any continuous function on a closed, bounded set as closely as we like. Such weights exist, but a fit need not find them.
-- **Architecture and depth:** the number of hidden layers and each layer's type, size, activation function, and regularizer. Some functions computed by deep, narrow networks need exponentially many units in much shallower networks.
-- **Double descent:** a minimum-norm fit exists even for pure-noise outcomes, so it need not be good. Past the interpolation threshold, its test error can fall again.
-- **Analogy with neurons:** early work on networks was motivated by it. It can inspire research ideas, but it does not mean that brains work this way.
+- **Frozen and trained features:** in a simulation, training the first layer helped when the truth depended on one direction of $x$ and did not help on a radial truth.
+- **Approximation and depth:** one hidden layer with enough units can approximate any continuous function on a closed, bounded set, though a fit need not find such weights. Some functions of deep, narrow networks need exponentially many units in much shallower ones.
 
 ## References
 
