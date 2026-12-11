@@ -1,0 +1,195 @@
+---
+title: "Uncertainty and interpretation"
+subtitle: "Lecture notes"
+format:
+  html: default
+  pdf:
+    pdf-engine: pdflatex
+    geometry: margin=2.5cm
+---
+
+The lecture's parts on prediction intervals and calibration are covered by the reading note [Prediction intervals and calibration](https://ml4ds.com/weeks/09-uncert-interp/intervals-calibration.html). This note adds a few points from the [slides](https://ml4ds.com/weeks/09-uncert-interp/slides/09-1-uncertainty-interpretation.html) to that one, each under the heading of the reading note's section that it extends, and then covers the lecture's parts on interpretation and causal questions. Exercises and coding questions are those of the [seminar notebook](https://ml4ds.com/weeks/09-uncert-interp/notebooks/notebook9.html).
+
+## Additions to the note on intervals and calibration
+
+Under "Two kinds of interval", both kinds:
+
+![Points simulated from a line with constant noise: 30 (left) and 1,000 (right, 300 drawn). Dark band: the fitted line's 90% confidence interval for $f^\star(x_0)$. Light band: its 90% prediction interval for $Y_0$.](../../_freeze/weeks/09-uncert-interp/slides/09-1-uncertainty-interpretation/figure-revealjs/ci-pi-1.png){width=100%}
+
+Under "Quantiles and the pinball loss": the best prediction under each loss so far, where $p(x) = P(Y = 1 \mid X = x)$.
+
+| Loss | Best prediction at $x$ | Result |
+|---|---|---|
+| Squared error, $(y - \hat y)^2$ | the conditional mean, $\mathbb E[Y \mid X = x]$ | optimal model theorem |
+| Absolute error, $\lvert y - \hat y \rvert$ | the conditional median | stated |
+| A miss costs $c_{FN}$, a false alarm $c_{FP}$ | predict $1$ when $p(x) > c^\star = \frac{c_{FP}}{c_{FP} + c_{FN}}$ | optimal threshold theorem |
+
+: {tbl-colwidths="[36,38,26]"}
+
+The **decision principle**: choose the prediction $\hat y$ that minimizes the expected loss $\ell$ given the inputs, $\mathbb E[\ell(Y, \hat y) \mid X = x]$. The pinball loss adds a row, the conditional $\tau$-quantile. Exercise 1 proves this, and its part (a) is the lecture's heuristic.
+
+Under "Local intervals from two quantiles": in boosting, each small tree approximates the negative gradient of the training loss. For the pinball loss this is $\tau - \mathbf 1\{y_i < \hat f(x_i)\}$ at row $i$, with $\hat f$ the current fit, which pushes the fit up where points lie above it.
+
+Under "Checking an interval": the next figure checks three of that section's 90% intervals on fresh points. A range of $x$ is flagged when its coverage is more than 3 percentage points from 90%: about two binomial standard errors for the 426 fresh points with $x$ between 4 and 6, and more for the other ranges.
+
+![Fresh points, every tenth drawn (gray: inside; pink: outside), and three 90% intervals (bands): linear model with constant noise, mean and variance models, boosted quantiles. Top: coverage in five ranges of $x$, bold pink when flagged.](../../_freeze/weeks/09-uncert-interp/slides/09-1-uncertainty-interpretation/figure-revealjs/coverage-plot-1.png){width=100%}
+
+Under "Residuals from training rows, and from held-out rows": exercise 2 proves the coverage of split conformal prediction (on the slides, the conformal coverage theorem). The slide and the reading note use different random tuning and held-out rows, and report different numbers for the tuned forest, a random forest whose node size is chosen on the tuning rows. On the slide the node size is 320, and the interval $\hat f(x) \pm C$ covers 90% of fresh points with the half-width $C$ from the held-out rows and 91% with $C$ from the tuning rows. In the reading note they are 160, 88%, and 90%.
+
+Under "Calibration": the data are from the US National Health and Nutrition Examination Survey (NHANES), 2009 to 2012 ([data note](https://ml4ds.com/data/nhanes.html)): 9,212 adults aged 20 and over. Besides the training and tuning adults there are 2,212 test adults, used once. The survey samples some groups at higher rates and its weights are not used, so this is not a sample of the US population. The logistic score is that section's logistic regression, which leaves out race and ethnicity. It is on the reliability diagram's diagonal on its own training adults, and hardly moves on the tuning adults. In the next figure its average and the share with diabetes are 1.8 standard errors apart for Black adults and 2.0 for Mexican American adults.
+
+![The logistic score on the 3,000 tuning adults, for everyone and in the survey's five groups ("Mexican": Mexican American). Triangle: average score. Dot: share with diabetes, with bars of two standard errors.](../../_freeze/weeks/09-uncert-interp/slides/09-1-uncertainty-interpretation/figure-revealjs/multicalibration-plot-1.png){width=70%}
+
+The lecture's version of multicalibration (Hébert-Johnson et al. 2018) takes each group and tenth of the score's range with at least 100 tuning adults. Where the share with diabetes and the average score differ by more than 0.02, it shifts the scores, and repeats. On the test adults, the gap in standard errors went from 2.0 to 0.6 for White adults (1,001) and from 0.7 to 2.4 for Mexican American adults (317). The reading note says why the second change is not evidence of a new gap: a gap of 2 or 3 percentage points in a group of a few hundred is within noise, and a shift fitted to it does not carry over.
+
+## Interpreting the model
+
+A linear model has a table of coefficients with intervals, and a forest does not. The tools of this part describe a fitted model $\hat f$ of any kind. Reading: [IML](https://christophm.github.io/interpretable-ml-book/) (*Interpretable Machine Learning*, Molnar 2025), the chapters "Partial Dependence Plot (PDP)", "Individual Conditional Expectation (ICE)", and "Permutation Feature Importance".
+
+### Partial dependence and individual curves
+
+How does the model use one specific predictor, $x_2$, say? For linear regression this is simple: its coefficient. With flexible models the answer changes depending on where you look in the input space: in the figure it depends on $x_2$ itself, and with interactions it depends on the other predictors too.
+
+![Predictions against $x_2$ (dark curves) for a linear regression, left, and a flexible model, right, with tangents (pink) at two values of $x_2$: one slope for the line, two for the curve.](../../_freeze/weeks/09-uncert-interp/slides/09-1-uncertainty-interpretation/figure-revealjs/one-predictor-1.png){width=85%}
+
+We can change $x_2$ to see how the predictions vary, but something must be done with the other predictors. The options: hold them fixed (at their medians, say, the default of the R package `plotmo`); average over them (partial dependence, R package `pdp`); or draw one curve for each unit. Take unit $i$'s inputs $x_{i1}, \ldots, x_{ip}$, set input $j$ to a value $t$, and leave the others as they are:
+$$
+\mathrm{ICE}_i(t) = \hat f(x_{i1}, \ldots, t, \ldots, x_{ip}), \qquad
+\mathrm{PDP}_j(t) = \frac1n \sum_{i=1}^n \hat f(x_{i1}, \ldots, t, \ldots, x_{ip}).
+$$
+The first is unit $i$'s **individual conditional expectation** (ICE) curve, and the second, their average, is the **partial dependence plot** (PDP) for input $j$. Both are computed on a grid of values of $t$ and plotted. The definitions use only predictions, so they apply to any model, not just a generalized additive model (GAM). For an additive model the ICE curves are parallel and the PDP is the component's curve plus a constant (exercise 3(d)). ICE evaluates $\hat f$ at a modified input, which may correspond to no plausible unit.
+
+An example in which the two plots differ: 2,000 simulated units with $x_1$ uniform on $[-1, 1]$, $x_2$ uniform on $[-4, 4]$, and
+$$
+y = x_1^2 \cos(\pi x_2 / 2) + \varepsilon, \qquad \varepsilon \sim N(0, 1),
+$$
+so that $x_1$ enters only through its product with a function of $x_2$. A random forest is fitted to both inputs with `randomForest()`: 300 trees, both inputs tried at every split, and nodes of fewer than 50 units not split. Its curves for $x_1$ come from `partial()` in `pdp`, with `ice = TRUE`, on 100 of the units. The PDP is flat, the thick line in the figure, as if the forest did not use $x_1$. The ICE curves are not flat. Unit $i$'s curve bends up or down with the sign of $\cos(\pi x_{i2}/2)$, and $\cos(\pi x_2/2)$ averages to zero over $x_2$ uniform on $[-4, 4]$, so the curves nearly cancel in the average, as in exercise 3(b).
+
+![Left: the forest's ICE curves for $x_1$ on 100 units (thin) and their average, the PDP (thick). Right: the same curves, solid teal where $\cos(\pi x_2/2) > 0$, dashed orange where it is negative, and more opaque the larger $\lvert\cos(\pi x_2/2)\rvert$.](../../_freeze/weeks/09-uncert-interp/slides/09-1-uncertainty-interpretation/figure-revealjs/rf-ice-plot-1.png){width=100%}
+
+The forest fitted the interaction, the PDP hides it, and ICE might show it. The pattern is clear in the right panel because the curves are shaded by a function of $x_2$ that we know only because we simulated the data.
+
+### Shapley values
+
+What if we don't have one specific predictor of interest, but want to know how the model uses all the predictors? For one prediction: split it among the inputs (Shapley values). For the whole model: one number for each input (importance).
+
+For unit $i$ and a set $S$ of inputs, $v_i(S)$ predicts from the inputs in $S$ only. Usually the inputs in $S$ are at unit $i$'s values and the others are averaged over the data, as in partial dependence. So $v_i(\varnothing)$ is the average prediction, and with every input in $S$ it is the prediction $\hat f(\mathbf x_i)$, where $\mathbf x_i = (x_{i1}, \ldots, x_{ip})$. The **Shapley values** $\phi_{i1}, \ldots, \phi_{ip}$ of unit $i$ split the difference among the inputs:
+$$
+\hat f(\mathbf x_i) - v_i(\varnothing) = \phi_{i1} + \dots + \phi_{ip}.
+$$
+For two inputs, $\phi_{i1}$ averages what adding $x_1$ changes over the two orders, $x_1$ first or $x_1$ second:
+$$
+\phi_{i1} = \tfrac12\Big[\big(v_i(\{1\}) - v_i(\varnothing)\big) + \big(v_i(\{1, 2\}) - v_i(\{2\})\big)\Big],
+$$
+and $\phi_{i2}$ is the same with the two inputs exchanged. Adding the two formulas gives $v_i(\{1, 2\}) - v_i(\varnothing)$, as the split requires. For $p$ inputs the average is over all $p!$ orders.
+
+For the forest above and one unit with $x_1 = 1.00$ and $x_2 = 0.06$:
+
+| $v_i(\varnothing)$ | $v_i(\{1\})$ | $v_i(\{2\})$ | $v_i(\{1, 2\}) = \hat f(\mathbf x_i)$ |
+|:---:|:---:|:---:|:---:|
+| $0.00$ | $-0.08$ | $0.19$ | $0.92$ |
+
+: {tbl-colwidths="[25,25,25,25]"}
+
+$$
+\begin{aligned}
+\phi_{i1} &= \tfrac12\big[(-0.08 - 0.00) + (0.92 - 0.19)\big] = 0.325, \\
+\phi_{i2} &= \tfrac12\big[(0.19 - 0.00) + (0.92 - (-0.08))\big] = 0.595,
+\end{aligned}
+$$
+and together $0.92 = 0.92 - 0.00 = \hat f(\mathbf x_i) - v_i(\varnothing)$.
+
+The NHANES adults are now used to predict systolic blood pressure (mm Hg), with a random forest fitted on the 4,000 training adults. Its nine inputs are age, gender, race and ethnicity, weight, height, BMI, pulse, total cholesterol, and family income relative to the poverty line. A **waterfall plot** (SHAP: Lundberg and Lee 2017) shows one unit's Shapley values. The figure is for the adult with the highest prediction of 200 tuning adults. The bars start at the bottom from the average prediction over the background adults, $v_i(\varnothing) = 122$, add each input's $\phi_{ij}$, and end at the top at $\hat f(\mathbf x_i) = 148$. The background adults are 50 of the training adults; the other inputs are averaged over them. The inputs are listed with the largest $\lvert\phi_{ij}\rvert$ at the top: this adult's age of 80 adds 19.7 mm Hg.
+
+![A waterfall plot for one adult's predicted systolic blood pressure. Rows: the inputs, with this adult's values. Bars: $\phi_{ij}$ (teal positive, pink negative), from the average prediction, E[f(x)], at the bottom to this adult's prediction, f(x), at the top.](../../_freeze/weeks/09-uncert-interp/slides/09-1-uncertainty-interpretation/figure-revealjs/waterfall-plot-1.png){width=72%}
+
+### Importance
+
+Which predictors are used most by the model? In the measures below, $\widehat{\mathrm{Err}}$ is an estimate of a model's error from held-out data: for the blood pressure forest, the mean squared error on the tuning adults.
+
+- **Tree-specific importance**: sum the decrease in the residual sum of squares of every split on $x_j$ within a tree, then average over trees.
+- **Permutation importance**: permute the values of predictor $x_j$, and ask how much the accuracy of the model decreases,
+$$
+\mathrm{PI}_j = \widehat{\mathrm{Err}}(\hat f, x_j \text{ permuted}) - \widehat{\mathrm{Err}}(\hat f).
+$$
+- **Leave one covariate out** (LOCO; Lei et al. 2018): refit without input $j$, with the same settings, giving $\hat f^{(-j)}$, and score it on the same held-out adults,
+$$
+\mathrm{LOCO}_j = \widehat{\mathrm{Err}}\big(\hat f^{(-j)}\big) - \widehat{\mathrm{Err}}(\hat f).
+$$
+Nothing is permuted, so there is no extrapolation from permuting. It works for any method, at the cost of $p$ refits.
+
+![Importance of the nine inputs of the blood pressure forest, each measure as a share of its own total. Squares: split improvement, the tree-specific measure. Triangles: permutation. Circles: the mean of $\lvert\phi_{ij}\rvert$ over the 200 adults. Diamonds: LOCO.](../../_freeze/weeks/09-uncert-interp/slides/09-1-uncertainty-interpretation/figure-revealjs/importance-1.png){width=100%}
+
+Age has the largest share under every measure: most of the total for permutation and LOCO, and less than half for the other two. The measures order the remaining inputs differently. A LOCO share can be negative; here that is refitting noise. Importance does not necessarily tell us about causation, and none of these methods do. Each has pros and cons, and there is no satisfactory answer for dependent inputs. Weight, height, and BMI are an example, since any two give the third. Leaving out weight, height, or BMI alone changes the forest's mean squared error on the tuning adults by 0.5, $-0.9$, and $-0.3$, about as much as refitting the same forest moves it (a standard deviation of 0.7). Leaving out all three raises it by 17.2, and leaving out age raises it by 59.
+
+### Correlated inputs and extrapolation
+
+Permuting one of two correlated inputs puts many points where the model has seen almost no data. With two standard normal inputs of correlation $-0.8$, 21% of the points with $x_2$ permuted lie where the data's estimated density is below 0.01, against 2% of the data.
+
+The NHANES inputs have this problem, because BMI is weight divided by height squared. Shuffling height among the tuning adults keeps each adult's weight and BMI. BMI then no longer matches weight and height for 69% of them (0% before), and 38 adults are under 155 cm and over 110 kg (4 before).
+
+![Recorded BMI against weight divided by height squared for the tuning adults, as recorded (left) and with height permuted (right). Dashed line: the two are equal.](../../_freeze/weeks/09-uncert-interp/slides/09-1-uncertainty-interpretation/figure-revealjs/permute-height-1.png){width=100%}
+
+The forest's predictions for such adults rest on almost no data, and permutation importance averages over them (Hooker, Mentch, and Zhou 2021). Partial dependence evaluates the model at modified inputs too, and has the same problem (exercise 3(e)).
+
+## The model and the world
+
+The plots above describe the fitted model. A question about the world needs a causal model, and a fitted model that is right about the world.
+
+### Predictions and outcomes
+
+A partial dependence plot for $x_1$ leaves $x_2$ and $x_3$ at each unit's value. In the world, they respond to $x_1$. To let them respond we need, besides the fitted model, a causal model for the inputs. An **explanatory causal model** (ECM; Loftus, Bynum, and Hansen 2024) adds the prediction $\hat Y = \hat f(X)$ to a causal model, with arrows (dashed in the figure) from the model's inputs $X$. The lecture's example is a simulated world of 2,000 units:
+$$
+x_1 \sim \mathrm{Unif}[-2, 2], \quad x_2 = x_1 + \varepsilon_2, \quad y = \tfrac12 x_1 + \tfrac32 \sin x_2 + \varepsilon_y, \quad x_3 = y + x_1 + \varepsilon_3,
+$$
+with independent normal noises of standard deviations 0.8, 0.5, and 0.3. Here $x_3$ depends on $y$, so $y$ is in the ECM too. The model $\hat f$ is a random forest on $x_1$, $x_2$, and $x_3$. Its test mean squared error is 0.08, against 0.29 for a forest without $x_3$. Since $x_3$ is $y$ plus $x_1$ plus a little noise, it nearly determines $y$ once $x_1$ is given.
+
+![The explanatory causal model of the simulated world. Solid arrows: relations in the world. Dashed arrows: from the model's inputs to the prediction $\hat y$ (dashed box).](../../_freeze/weeks/09-uncert-interp/slides/09-1-uncertainty-interpretation/figure-revealjs/ecm-plot-1.png){width=48%}
+
+### Natural direct and total dependence
+
+In the ECM, set $x_1 = t$ for every unit, predict, and average, with $x_2$ and $x_3$
+
+- left at each unit's value: the **natural direct dependence plot** (NDDP), which is the PDP;
+- recomputed from their equations: the **total dependence plot** (TDP), $\mathbb E[\hat f(X) \mid do(x_1 = t)]$.
+
+Here $do(x_1 = t)$ replaces $x_1$'s equation with $x_1 = t$ for everyone and leaves the other equations alone. For the TDP, $x_2$, $y$, and $x_3$ are drawn again from their equations with $x_1 = t$, and the forest's predictions at the new inputs are averaged.
+
+![The forest's NDDP (pink line) and TDP (blue line) for $x_1$, each minus the average prediction. Dashed black line: the effect of setting $x_1$ on $y$. Gray points: Shapley values for $x_1$ on 300 units.](../../_freeze/weeks/09-uncert-interp/slides/09-1-uncertainty-interpretation/figure-revealjs/tdp-plot-1.png){width=68%}
+
+The NDDP falls: with $x_3$ held fixed, a larger $x_1$ means a smaller $y$, since $x_3 = y + x_1 + \varepsilon_3$. This is a fact about the conditional distribution of $y$ given the inputs, not about what setting $x_1$ does (coding part 2, question 9). The Shapley values for $x_1$ lie along the NDDP. **Causal Shapley values** (Heskes et al. 2020) put $do(\cdot)$ in place of conditioning.
+
+The TDP follows the effect of setting $x_1$ on $y$, which from the equations is
+$$
+\mathbb E[y \mid do(x_1 = t)] = \tfrac12 t + \tfrac32 e^{-0.32} \sin t,
+$$
+since $\mathbb E \sin(t + \varepsilon_2) = e^{-0.8^2/2}\sin t$. In this world $x_1$ has no causes, so setting $x_1 = t$ is the same as conditioning on $x_1 = t$. The forest is close to the regression function $f^\star(x) = \mathbb E[y \mid x_1, x_2, x_3]$, whose average given $x_1 = t$ is $\mathbb E[y \mid x_1 = t]$. So the TDP follows the effect.
+
+### Partial dependence and causal effects
+
+- If the adjustment theorem's assumptions hold, with the plotted input as $T$ and the model's other inputs as $Z$, and the model fits the true regression function well, then the PDP can show the causal effect of $T$ on the outcome (Zhao and Hastie 2021).
+- Whatever the causal structure, the PDP shows the natural direct effect of the plotted input on the predicted outcome $\hat Y$ (Loftus, Bynum, and Hansen 2024).
+
+The adjustment theorem, from the causality lecture, needs $Z$ to hold every common cause of $T$ and $Y$, and no consequence of $T$.
+
+![The adjustment theorem's graph as observed (top), and under $do(T = t)$ (bottom), with the arrow into $T$ removed.](../../_freeze/weeks/09-uncert-interp/slides/09-1-uncertainty-interpretation/figure-revealjs/corollary-dag-1.png){width=32%}
+
+In the simulated world the forest's other inputs, $x_2$ and $x_3$, are consequences of $x_1$, and its PDP for $x_1$ has the wrong sign. Coding part 2 of the seminar notebook applies every tool of this lecture to that world. Every importance measure ranks $x_3$ first, and setting $x_3$ changes nothing, since $y$'s equation does not contain $x_3$. For a forest on $x_1$ and $x_2$, the PDP for $x_1$ leaves $x_2$, a mediator, at each unit's value, so it shows roughly the direct part of the effect, $\frac12 t$. A smooth of $x_1$ alone matches the effect of setting $x_1$, and predicts worst of the three models. For the effect of $x_2$, the model should include $x_1$, a common cause of $x_2$ and $y$, and leave out $x_3$. Which model's PDP to read for which input depends on which inputs are common causes, which are mediators, and which are consequences of $y$. None of these tools, and not the test error, says which model to read.
+
+## Conclusion
+
+The loss decides which number is the best prediction; the pinball loss gives a quantile. Residuals from held-out rows give an interval that covers 90% on average, for any model. Coverage at every $x$ needs edges fitted near $x$, enough rows there, and assumptions: no method guarantees it in finite samples without them. Check coverage and calibration on data not used to fit or tune, across the range of the inputs and within groups.
+
+Partial dependence, ICE, Shapley values, and importance describe $\hat f$. If the adjustment theorem's assumptions hold and the model fits well, the PDP can show a causal effect. With a causal model for the inputs, the total dependence plot answers a different question.
+
+## References
+
+- Hébert-Johnson, Ú., Kim, M. P., Reingold, O. and Rothblum, G. N. (2018). Multicalibration: calibration for the (computationally-identifiable) masses. *Proceedings of the 35th International Conference on Machine Learning*, PMLR 80, 1939--1948. [proceedings.mlr.press/v80/hebert-johnson18a.html](https://proceedings.mlr.press/v80/hebert-johnson18a.html). Definition 2.6 and section 3.2 as numbered in the arXiv version, 1711.08513.
+- Heskes, T., Sijben, E., Bucur, I. G. and Claassen, T. (2020). Causal Shapley values: exploiting causal knowledge to explain individual predictions of complex models. *Advances in Neural Information Processing Systems* 33, 4778--4789. [NeurIPS proceedings](https://papers.nips.cc/paper/2020/hash/32e54441e6382a7fbacbbbaf3c450059-Abstract.html)
+- Hooker, G., Mentch, L. and Zhou, S. (2021). Unrestricted permutation forces extrapolation: variable importance requires at least one more model, or there is no free variable importance. *Statistics and Computing* 31(6), article 82. [doi:10.1007/s11222-021-10057-z](https://doi.org/10.1007/s11222-021-10057-z).
+- Lei, J., G'Sell, M., Rinaldo, A., Tibshirani, R. J. and Wasserman, L. (2018). Distribution-free predictive inference for regression. *Journal of the American Statistical Association* 113(523), 1094--1111. Section 2.2 (split conformal) and section 6 (LOCO). [doi:10.1080/01621459.2017.1307116](https://doi.org/10.1080/01621459.2017.1307116).
+- Loftus, J. R., Bynum, L. E. J. and Hansen, S. (2024). Causal dependence plots. *Advances in Neural Information Processing Systems* 37, 112656--112683. Definitions 2.5, 2.7 and 2.9, Theorem 2.10, Figure 5. [doi:10.52202/079017-3579](https://doi.org/10.52202/079017-3579).
+- Lundberg, S. M. and Lee, S.-I. (2017). A unified approach to interpreting model predictions. *Advances in Neural Information Processing Systems* 30, 4765--4774. [NeurIPS proceedings](https://papers.nips.cc/paper/7062-a).
+- Molnar, C. (2025). *Interpretable Machine Learning: A Guide for Making Black Box Models Explainable*, 3rd edition. [christophm.github.io/interpretable-ml-book](https://christophm.github.io/interpretable-ml-book/)
+- National Center for Health Statistics, National Health and Nutrition Examination Survey, 2009--2012, as shipped in the R package NHANES: Pruim, R. (2026). *NHANES: Data from the US National Health and Nutrition Examination Study*. R package version 2.1.4. [CRAN](https://CRAN.R-project.org/package=NHANES). [Data note](https://ml4ds.com/data/nhanes.html).
+- Zhao, Q. and Hastie, T. (2021). Causal interpretations of black-box models. *Journal of Business and Economic Statistics* 39(1), 272--281. [doi:10.1080/07350015.2019.1624293](https://doi.org/10.1080/07350015.2019.1624293).

@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.10.18">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>Optimization and model fitting – machine learning 4 data science</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="../../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../../site_libs/quarto-html/popper.min.js"></script>
+<script src="../../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-64a204ab8560d761af7679ceaba22944.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../../site_libs/bootstrap/bootstrap-2933ca209de16f787bfe4fe53c4e45ee.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="../../styles.css">
+</head>
+
+<body class="nav-fixed quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a href="https://ml4ds.com" class="navbar-brand navbar-brand-logo">
+    <img src="../../files/sticker.png" alt="ml4ds" class="navbar-logo light-content">
+    <img src="../../files/sticker.png" alt="ml4ds" class="navbar-logo dark-content">
+    </a>
+    <a class="navbar-brand" href="https://ml4ds.com">
+    <span class="navbar-title">machine learning 4 data science</span>
+    </a>
+  </div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-references" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">references</span>
+    </a>
+    <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="nav-menu-references">    
+        <li>
+    <a class="dropdown-item" href="https://www.statlearning.com/">
+ <span class="dropdown-text">ISLR</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://mlstory.org/">
+ <span class="dropdown-text">PPA (Patterns, Predictions, and Actions)</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://causalml-book.org/">
+ <span class="dropdown-text">CausalML</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://r4ds.hadley.nz/">
+ <span class="dropdown-text">R4DS</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://hastie.su.domains/ElemStatLearn/">
+ <span class="dropdown-text">ESL</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://hastie.su.domains/CASI/">
+ <span class="dropdown-text">CASI</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://christophm.github.io/interpretable-ml-book/">
+ <span class="dropdown-text">IML</span></a>
+  </li>  
+    </ul>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link" href="../../index.html"> 
+<span class="menu-text">content</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../../about.html"> 
+<span class="menu-text">about</span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul class="collapse">
+  <li><a href="#fitting-logistic-regression" id="toc-fitting-logistic-regression" class="nav-link active" data-scroll-target="#fitting-logistic-regression">Fitting logistic regression</a></li>
+  <li><a href="#gradient-descent" id="toc-gradient-descent" class="nav-link" data-scroll-target="#gradient-descent">Gradient descent</a></li>
+  <li><a href="#gradient-diagnostics" id="toc-gradient-diagnostics" class="nav-link" data-scroll-target="#gradient-diagnostics">Gradient diagnostics</a></li>
+  <li><a href="#stochastic-gradient-descent" id="toc-stochastic-gradient-descent" class="nav-link" data-scroll-target="#stochastic-gradient-descent">Stochastic gradient descent</a></li>
+  <li><a href="#stopping" id="toc-stopping" class="nav-link" data-scroll-target="#stopping">Stopping</a></li>
+  <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary">Summary</a></li>
+  <li><a href="#references" id="toc-references" class="nav-link" data-scroll-target="#references">References</a></li>
+  </ul>
+<div class="quarto-alternate-formats"><h2>Other Formats</h2><ul><li><a href="lecture-notes.pdf"><i class="bi bi-file-pdf"></i>PDF</a></li></ul></div></nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">Optimization and model fitting</h1>
+<p class="subtitle lead">Lecture notes</p>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p>These notes cover the lecture on optimization and model fitting: how logistic regression is fitted by maximum likelihood, gradient descent and its step size, what the gradient shows about progress, stochastic gradient descent, and when to stop iterating. They follow the <a href="https://ml4ds.com/weeks/04-optimization/slides/04-1-optimization.html">lecture slides</a> in order. The exercises, problems, and questions they point to are in the <a href="https://ml4ds.com/weeks/04-optimization/notebooks/notebook4.html">seminar notebook</a>.</p>
+<p>Least squares has a formula for <span class="math inline">\(\hat\beta\)</span>, and <span class="math inline">\(\hat\beta\)</span> solves the normal equations. Logistic regression is fitted by maximum likelihood, and <code>glm</code> did the fitting for us. What did <code>glm</code> do? How can we tell whether fitting is working? Should we let it finish?</p>
+<section id="fitting-logistic-regression" class="level2">
+<h2 class="anchored" data-anchor-id="fitting-logistic-regression">Fitting logistic regression</h2>
+<section id="maximum-likelihood" class="level3">
+<h3 class="anchored" data-anchor-id="maximum-likelihood">Maximum likelihood</h3>
+<p><strong>Maximum likelihood</strong> (Fisher 1912, 1922) chooses the parameter that makes the observed data most probable. For independent and identically distributed (i.i.d.) data, the likelihood of <span class="math inline">\(\beta\)</span> is a product over the rows, <span class="math display">\[
+L(\beta ; \mathbf y \mid \mathbf X) = \prod_{i=1}^n L(\beta ; y_i \mid \mathbf x_i).
+\]</span></p>
+<p>We maximize the log-likelihood <span class="math inline">\(\ell = \log L\)</span>, because a product of <span class="math inline">\(n\)</span> small numbers underflows and a sum differentiates term by term. The logarithm is increasing, so the maximizer is the same.</p>
+<p>Least squares is a log-likelihood. For <span class="math inline">\(y_i \sim N(\mathbf x_i^T\beta, \sigma^2)\)</span>, <span class="math display">\[
+\ell(\beta) = -\frac{1}{2\sigma^2}\sum_{i=1}^n (y_i - \mathbf x_i^T\beta)^2 + \text{const}.
+\]</span> In <code>glm</code>, <code>family</code> names the distribution whose likelihood is maximized: <code>gaussian</code> is <code>lm</code>, and <code>binomial</code> is logistic regression.</p>
+</section>
+<section id="the-logistic-log-likelihood-and-its-derivative" class="level3">
+<h3 class="anchored" data-anchor-id="the-logistic-log-likelihood-and-its-derivative">The logistic log-likelihood and its derivative</h3>
+<p>In logistic regression each factor of the likelihood is a Bernoulli (binomial, one trial) probability, <span class="math display">\[
+P(y_i \mid \mathbf x_i) = p_i^{y_i}(1 - p_i)^{1 - y_i}, \qquad p_i = p_i(\beta) = \frac{1}{1 + e^{-\mathbf x_i^T\beta}}.
+\]</span> The slides also write <span class="math inline">\(\hat p_i(\beta)\)</span> for <span class="math inline">\(p_i(\beta)\)</span>. The logarithm turns the product into a sum: <span class="math display">\[
+\ell(\beta ; \mathbf y \mid \mathbf X) = \sum_{i=1}^n \big[\, y_i \log p_i + (1 - y_i) \log (1 - p_i) \,\big].
+\]</span> To differentiate, use <span class="math inline">\(\log p_i = -\log(1 + e^{-\mathbf x_i^T\beta})\)</span> and <span class="math inline">\(1 - p_i = e^{-\mathbf x_i^T\beta}/(1 + e^{-\mathbf x_i^T\beta})\)</span>: <span class="math display">\[
+\frac{\partial}{\partial\beta}\log p_i = \frac{\mathbf x_i\, e^{-\mathbf x_i^T\beta}}{1 + e^{-\mathbf x_i^T\beta}} = (1 - p_i)\,\mathbf x_i,
+\qquad
+\frac{\partial}{\partial\beta}\log(1 - p_i) = \frac{-\mathbf x_i}{1 + e^{-\mathbf x_i^T\beta}} = -p_i\,\mathbf x_i.
+\]</span> Therefore <span class="math display">\[
+\frac{\partial}{\partial\beta}\,\ell(\beta ; \mathbf y \mid \mathbf X) = \sum_{i=1}^n \big[\, y_i(1 - p_i) - (1 - y_i)\,p_i \,\big]\,\mathbf x_i = \sum_{i=1}^n \mathbf x_i\,\big[\, y_i - p_i(\beta) \,\big].
+\]</span> Each row contributes its inputs times its residual. The maximum likelihood estimate (MLE) <span class="math inline">\(\hat\beta\)</span> is found by setting this derivative equal to <span class="math inline">\(\mathbf 0\)</span> and solving for <span class="math inline">\(\beta\)</span>.</p>
+</section>
+<section id="the-score-equations" class="level3">
+<h3 class="anchored" data-anchor-id="the-score-equations">The score equations</h3>
+<p>The normal equations of least squares are <span class="math inline">\(\mathbf X^T(\mathbf y - \mathbf X\hat\beta) = \mathbf 0\)</span>: the residual is orthogonal to every column of <span class="math inline">\(\mathbf X\)</span>. Stack the rows of the derivative above in the same way. With <span class="math inline">\(\mathbf p(\beta) = (p_1(\beta), \ldots, p_n(\beta))^T\)</span>, the derivative is <span class="math inline">\(\mathbf X^T(\mathbf y - \mathbf p(\beta))\)</span>.</p>
+<p><strong>Logistic score equations.</strong> The MLE <span class="math inline">\(\hat\beta\)</span> solves <span class="math display">\[
+\mathbf X^T\big(\mathbf y - \mathbf p(\hat\beta)\big) = \mathbf 0.
+\]</span></p>
+<p>These have the same shape as the normal equations, with <span class="math inline">\(\mathbf X\hat\beta\)</span> replaced by the fitted probabilities <span class="math inline">\(\hat{\mathbf p} = \mathbf p(\hat\beta)\)</span>: the residual <span class="math inline">\(\mathbf y - \hat{\mathbf p}\)</span> is orthogonal to every column of <span class="math inline">\(\mathbf X\)</span>. There is no closed form, because <span class="math inline">\(\mathbf p(\beta)\)</span> is not linear in <span class="math inline">\(\beta\)</span>.</p>
+</section>
+<section id="the-intercept-row-and-concavity" class="level3">
+<h3 class="anchored" data-anchor-id="the-intercept-row-and-concavity">The intercept row and concavity</h3>
+<p>If the first column of <span class="math inline">\(\mathbf X\)</span> is all ones (an intercept), the first score equation is <span class="math inline">\(\sum_i (y_i - \hat p_i) = 0\)</span>: the fitted probabilities average to the observed proportion of 1s on the training rows.</p>
+<p>Differentiate once more to get the Hessian, the matrix of second derivatives, using <span class="math inline">\(\partial p_i/\partial\beta = p_i(1 - p_i)\,\mathbf x_i\)</span> (exercise 3(b) in the seminar notebook): <span class="math display">\[
+\frac{\partial^2 \ell}{\partial\beta\,\partial\beta^T} = -\sum_{i=1}^n w_i\, \mathbf x_i\mathbf x_i^T, \qquad w_i = p_i(\beta)\,\big(1 - p_i(\beta)\big) &gt; 0.
+\]</span> In any direction <span class="math inline">\(v\)</span>, <span class="math inline">\(v^T \mathbf x_i\mathbf x_i^T v = (\mathbf x_i^T v)^2 \ge 0\)</span>, so <span class="math display">\[
+v^T\,\frac{\partial^2 \ell}{\partial\beta\,\partial\beta^T}\,v = -\sum_{i=1}^n w_i\,(\mathbf x_i^T v)^2 \le 0.
+\]</span> The log-likelihood curves downward, or is flat, in every direction. It is <strong>concave</strong>, and any finite solution of the score equations is its global maximum. Concavity does not give existence: in the separable case there is no finite solution. Exercise 3(c) shows that a finite maximizer, when there is one, is unique if <span class="math inline">\(\mathbf X\)</span> has full column rank.</p>
+</section>
+<section id="newton-raphson-and-iteratively-reweighted-least-squares" class="level3">
+<h3 class="anchored" data-anchor-id="newton-raphson-and-iteratively-reweighted-least-squares">Newton-Raphson and iteratively reweighted least squares</h3>
+<p><strong>Newton-Raphson</strong> finds a root of a function by approximating the function by its tangent and taking the root of the tangent line as the starting point of the next approximation (there is an <a href="https://en.wikipedia.org/wiki/Newton%27s_method">animation on Wikipedia</a>). Applied to the score equations, with the gradient and the Hessian above, the update from the current estimate <span class="math inline">\(\hat\beta_t\)</span> is <span class="math display">\[
+\hat\beta_{t+1} = \hat\beta_t + (\mathbf X^T\mathbf W_t\mathbf X)^{-1}\mathbf X^T(\mathbf y - \hat{\mathbf p}_t), \qquad \hat{\mathbf p}_t = \mathbf p(\hat\beta_t), \quad \mathbf W_t = \text{diag}\big[\hat{\mathbf p}_t (1 - \hat{\mathbf p}_t)\big].
+\]</span> Deriving it is exercise 3(d).</p>
+<p>The same update can be computed as <strong>iteratively reweighted least squares</strong> (IRLS). With <span class="math inline">\(g(p) = \log(p/(1-p))\)</span> the logit link, each iteration is a weighted least-squares fit around the current fit: <span class="math display">\[
+\begin{aligned}
+\hat{\mathbf p}_t &amp;\gets g^{-1}(\mathbf X \hat \beta_t) &amp;&amp; \text{update the probabilities} \\
+\mathbf W_t &amp;\gets \text{diag}\big[\hat{\mathbf p}_t (1 - \hat{\mathbf p}_t)\big] &amp;&amp; \text{update the weights} \\
+\hat{\mathbf{y}}_t &amp;\gets g(\hat{\mathbf p}_t) + \mathbf W_t^{-1}(\mathbf y - \hat{\mathbf p}_t) &amp;&amp; \text{update the response} \\
+\hat{\beta}_{t+1} &amp;\gets \arg \min_{\beta}\; (\hat{\mathbf{y}}_t - \mathbf X \beta)^T \mathbf W_t (\hat{\mathbf{y}}_t - \mathbf X \beta) &amp;&amp; \text{weighted least squares}
+\end{aligned}
+\]</span> Here <span class="math inline">\(\hat{\mathbf y}_t\)</span> is a working response, not a prediction. The weights are larger on observations with <span class="math inline">\(\hat p\)</span> closer to <span class="math inline">\(1/2\)</span>, the most difficult to classify (look for variations of this theme). Section 4.4.1 of <em>The Elements of Statistical Learning</em> (ESL; Hastie, Tibshirani, and Friedman 2009) has the details.</p>
+<p>In R, <code>glm</code> fits every family by IRLS, which is Fisher scoring: Newton with the expected Hessian in place of the actual one. For the default links (<code>binomial</code> with logit, <code>poisson</code> with log, <code>gaussian</code> with identity) the two coincide, and <code>lm</code> is the one-step case. It usually takes under ten iterations; <code>summary()</code> prints <code>Number of Fisher Scoring iterations</code>. It fails mostly when there is no finite MLE, the separable case, with coefficients growing at every iteration. The warning <code>fitted probabilities numerically 0 or 1 occurred</code> is a symptom to investigate: a finite MLE with a steep slope triggers it too. Each step solves a <span class="math inline">\(p \times p\)</span> system, and for <span class="math inline">\(p\)</span> in the millions that cost is too high. Gradient descent avoids it.</p>
+</section>
+</section>
+<section id="gradient-descent" class="level2">
+<h2 class="anchored" data-anchor-id="gradient-descent">Gradient descent</h2>
+<section id="empirical-risk-minimization" class="level3">
+<h3 class="anchored" data-anchor-id="empirical-risk-minimization">Empirical risk minimization</h3>
+<p>Every method so far is a loss, a class, and an algorithm. From here on the algorithm is gradient descent, and usually its stochastic version. In short, ML <span class="math inline">\(\approx\)</span> ERM <span class="math inline">\(+\)</span> SGD: machine learning (ML) is approximately empirical risk minimization (ERM) plus stochastic gradient descent (SGD).</p>
+<p>For a given <strong>loss function</strong> <span class="math inline">\(\ell(y, f(x))\)</span> and <strong>probability model</strong> <span class="math inline">\((X, Y) \sim P\)</span>, we want a function <span class="math inline">\(f\)</span> that minimizes the <strong>risk</strong>: <span class="math display">\[
+\underset{f}{\text{minimize }}\ R(f) = \mathbb E_P[\ell(Y, f(X))].
+\]</span> Here <span class="math inline">\(\ell\)</span> is a loss, not a log-likelihood. With an i.i.d. sample from <span class="math inline">\(P\)</span>, we minimize the <strong>empirical risk</strong> instead: <span class="math display">\[
+\underset{f \in \mathcal F}{\text{minimize }}\ \hat R_n(f) = \frac{1}{n} \sum_{i=1}^n \ell(y_i, f(x_i)).
+\]</span> We also choose a <strong>function class</strong> <span class="math inline">\(\mathcal F\)</span> (or a parameter set), which is the domain of the optimization. Linear regression and generalized linear models (GLMs) have this form:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 19%">
+<col style="width: 36%">
+<col style="width: 45%">
+</colgroup>
+<thead>
+<tr class="header">
+<th></th>
+<th>Linear regression</th>
+<th>GLM</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Probability model</td>
+<td>errors <span class="math inline">\(\varepsilon \sim N(0, \sigma^2)\)</span></td>
+<td><code>family</code>: <code>binomial()</code>, <code>poisson()</code>, etc.</td>
+</tr>
+<tr class="even">
+<td>Loss</td>
+<td>squared, <span class="math inline">\((y - f(\mathbf x))^2\)</span></td>
+<td>negative log-likelihood</td>
+</tr>
+<tr class="odd">
+<td>Class <span class="math inline">\(\mathcal F\)</span></td>
+<td><span class="math inline">\(\{ f_\beta(\mathbf x) = \mathbf x^T \beta : \beta \in \mathbb R^{p+1} \}\)</span></td>
+<td><span class="math inline">\(\{ g^{-1}(\mathbf x^T \beta) : \beta \in \mathbb R^{p+1} \}\)</span>, link <span class="math inline">\(g\)</span> fixed</td>
+</tr>
+<tr class="even">
+<td>Empirical risk</td>
+<td><span class="math inline">\(\frac{1}{n} \sum_{i} (y_i - \mathbf x_i^T \beta)^2\)</span></td>
+<td><span class="math inline">\(-\frac{1}{n} \sum_{i} \log L(\beta ; y_i \mid \mathbf x_i)\)</span></td>
+</tr>
+<tr class="odd">
+<td>Algorithm</td>
+<td>least squares, closed form</td>
+<td>ERM (here also MLE), usually iterative</td>
+</tr>
+</tbody>
+</table>
+<p>For a GLM, then, <span class="math inline">\(\hat R_n(\beta) = -\ell(\beta)/n\)</span>, where the <span class="math inline">\(\ell\)</span> on the right is the log-likelihood.</p>
+</section>
+<section id="the-algorithm" class="level3">
+<h3 class="anchored" data-anchor-id="the-algorithm">The algorithm</h3>
+<p>Newton-Raphson requires second derivatives, including inverting the <span class="math inline">\(p \times p\)</span> Hessian matrix when optimizing over <span class="math inline">\(p &gt; 1\)</span> parameters. If <span class="math inline">\(p\)</span> is large, <strong>second-order</strong> methods like Newton’s are very costly. First-order methods require only the <span class="math inline">\(p \times 1\)</span> gradient vector, which points in the direction of steepest increase in the parameter space.</p>
+<p><strong>Gradient descent</strong>, or steepest descent, is skiing as fast as possible. The objective is the empirical risk <span class="math inline">\(\hat R_n(\beta)\)</span>, and <span class="math inline">\(t\)</span> counts steps.</p>
+<ol type="1">
+<li>Start at an initial point <span class="math inline">\(\beta_0\)</span>.</li>
+<li>For step <span class="math inline">\(t = 1, 2, \ldots\)</span>, compute the gradient <span class="math inline">\(\mathbf d_t = \nabla \hat R_n(\beta_{t-1})\)</span> and update <span class="math inline">\(\beta_{t} = \beta_{t-1} - \gamma_t \mathbf d_t\)</span>.</li>
+<li>Stop when a convergence criterion is satisfied.</li>
+</ol>
+<p>The <strong>step size</strong> <span class="math inline">\(\gamma_t &gt; 0\)</span> is made small enough not to overshoot, so that the loss only decreases. The reading, Chapter 5 of <em>Patterns, Predictions, and Actions</em> (PPA; Hardt and Recht 2022), pp.&nbsp;70–86, covers gradient descent, the quadratic case, and stochastic gradient descent in practice.</p>
+</section>
+<section id="step-size" class="level3">
+<h3 class="anchored" data-anchor-id="step-size">Step size</h3>
+<p>The valley is the function <span class="math inline">\(f(\beta) = \tfrac12(\beta_1^2 + 10\beta_2^2)\)</span>, ten times steeper across than along. Here, and wherever it has a parameter as its argument, <span class="math inline">\(f\)</span> is a function to be minimized and not a predictor. From the start <span class="math inline">\((-4, 1.2)\)</span> with <span class="math inline">\(\gamma = 0.15\)</span>, gradient descent takes a few zigzags across the valley and then crawls along it.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="../../_freeze/weeks/04-optimization/slides/04-1-optimization/figure-revealjs/valley-1.png" class="img-fluid figure-img" style="width:60.0%"></p>
+<figcaption>The valley: contours (gray) of <span class="math inline">\(f(\beta) = \tfrac12(\beta_1^2 + 10\beta_2^2)\)</span> and 25 steps of gradient descent (blue) with <span class="math inline">\(\gamma = 0.15\)</span> from the orange point.</figcaption>
+</figure>
+</div>
+<p>The panels below show the same start with three other step sizes, from left to right, with the same contours and colors: <span class="math inline">\(\gamma = 0.05\)</span> (25 steps, still crawling), <span class="math inline">\(\gamma = 0.18\)</span> (25 steps, a zigzag that converges), and <span class="math inline">\(\gamma = 0.21\)</span> (the first 8 steps of a run that diverges).</p>
+<div class="quarto-layout-panel" data-layout-ncol="3">
+<div class="quarto-layout-row">
+<div class="quarto-layout-cell" style="flex-basis: 33.3%;justify-content: center;">
+<p><img src="../../_freeze/weeks/04-optimization/slides/04-1-optimization/figure-revealjs/three-steps-a-1.png" class="img-fluid" alt="Gradient descent on the valley with step size 0.05."></p>
+</div>
+<div class="quarto-layout-cell" style="flex-basis: 33.3%;justify-content: center;">
+<p><img src="../../_freeze/weeks/04-optimization/slides/04-1-optimization/figure-revealjs/three-steps-b-1.png" class="img-fluid" alt="Gradient descent on the valley with step size 0.18."></p>
+</div>
+<div class="quarto-layout-cell" style="flex-basis: 33.3%;justify-content: center;">
+<p><img src="../../_freeze/weeks/04-optimization/slides/04-1-optimization/figure-revealjs/three-steps-c-1.png" class="img-fluid" alt="Gradient descent on the valley with step size 0.21."></p>
+</div>
+</div>
+</div>
+<p>Across the valley the update multiplies <span class="math inline">\(\beta_2\)</span> by <span class="math inline">\(1 - 10\gamma\)</span>, which is <span class="math inline">\(0.5\)</span>, <span class="math inline">\(-0.8\)</span>, and <span class="math inline">\(-1.1\)</span> for the three step sizes. The largest curvature sets the largest safe step, and the smallest sets how long it takes.</p>
+</section>
+<section id="the-quadratic-case" class="level3">
+<h3 class="anchored" data-anchor-id="the-quadratic-case">The quadratic case</h3>
+<p>Take one direction with curvature <span class="math inline">\(a &gt; 0\)</span>: <span class="math inline">\(f(\beta) = \tfrac12 a\beta^2\)</span>, with <span class="math inline">\(\nabla f = a\beta\)</span>. Then <span class="math display">\[
+\beta_{t+1} = \beta_t - \gamma a\beta_t = (1 - \gamma a)\,\beta_t, \qquad \beta_t = (1 - \gamma a)^t \beta_0.
+\]</span> The iterates converge if and only if <span class="math inline">\(|1 - \gamma a| &lt; 1\)</span>, that is, <span class="math inline">\(0 &lt; \gamma &lt; 2/a\)</span>. The step <span class="math inline">\(\gamma = 1/a\)</span> reaches the minimum in one move.</p>
+<p>With several directions, curvatures <span class="math inline">\(a_1 \ge \dots \ge a_d &gt; 0\)</span>, and one step size for all of them, convergence needs <span class="math inline">\(\gamma &lt; 2/a_1\)</span>. The slowest direction shrinks like <span class="math inline">\(\max_j |1 - \gamma a_j|^t\)</span>, which for <span class="math inline">\(\gamma \le 1/a_1\)</span> is <span class="math inline">\((1 - \gamma a_d)^t\)</span>. So the largest curvature sets the safe step, and the ratio <span class="math inline">\(a_1/a_d\)</span>, the shape of the valley, sets the speed. A direction with <span class="math inline">\(a_j = 0\)</span>, as in least squares with <span class="math inline">\(p &gt; n\)</span>, never moves. The valley has curvatures <span class="math inline">\(10\)</span> and <span class="math inline">\(1\)</span>, so its safe range is <span class="math inline">\(\gamma &lt; 0.2\)</span>. The step size <span class="math inline">\(0.21\)</span> diverged. At <span class="math inline">\(0.05\)</span> the flat direction shrinks by the factor <span class="math inline">\(0.95\)</span> at each step. For least squares, <span class="math inline">\(\hat R_n(\beta) = \frac1n\|\mathbf y - \mathbf X\beta\|^2\)</span>, the <span class="math inline">\(a_j\)</span> are the eigenvalues of <span class="math inline">\(2\mathbf X^T\mathbf X/n\)</span>.</p>
+</section>
+</section>
+<section id="gradient-diagnostics" class="level2">
+<h2 class="anchored" data-anchor-id="gradient-diagnostics">Gradient diagnostics</h2>
+<p>The loop computes one quantity at each step, the gradient.</p>
+<section id="stationary-points-and-plateaus" class="level3">
+<h3 class="anchored" data-anchor-id="stationary-points-and-plateaus">Stationary points and plateaus</h3>
+<p>The hilly road is a one-parameter loss.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="../../_freeze/weeks/04-optimization/slides/04-1-optimization/figure-revealjs/hilly-road-1.png" class="img-fluid figure-img" style="width:100.0%"></p>
+<figcaption>The hilly road, a one-parameter loss (blue). The orange points, each with its tangent line, mark a steep wall (large gradient), a local minimum (zero gradient), a plateau (small gradient, about 0.01 in size), and the global minimum (zero gradient).</figcaption>
+</figure>
+</div>
+<p>A point where the gradient is zero is a <strong>stationary point</strong>. The global minimum is one, and so is the local minimum. On the plateau the gradient is small and does not shrink. On the wall it is large, and a step may overshoot. When a loss has stopped falling, the question is which of these places the iterate is at.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="../../_freeze/weeks/04-optimization/slides/04-1-optimization/figure-revealjs/landscapes-1.png" class="img-fluid figure-img" style="width:100.0%"></p>
+<figcaption>Left: the hilly road (gray) and the iterates of gradient descent (blue points) over 60 steps from three starts (open circles, at <span class="math inline">\(-5.3\)</span>, <span class="math inline">\(-1\)</span>, and <span class="math inline">\(4.2\)</span>), with one step size. Right: contours (gray) of the saddle, <span class="math inline">\(f(u, v) = (u^2 - 1)^2 + v^2\)</span>, and three gradient-descent paths (pink) from <span class="math inline">\((-0.15, 1.2)\)</span>, <span class="math inline">\((0, 1.2)\)</span>, and <span class="math inline">\((0.15, 1.2)\)</span> (open circles, overlapping); the cross is the saddle point <span class="math inline">\((0, 0)\)</span>.</figcaption>
+</figure>
+</div>
+<p>On the hilly road, the start at <span class="math inline">\(-5.3\)</span> ends in the local minimum and the start at <span class="math inline">\(4.2\)</span> in the global minimum. The start at <span class="math inline">\(-1\)</span> barely moves in 60 steps.</p>
+<p>The saddle has gradient <span class="math inline">\((4u(u^2 - 1),\, 2v)\)</span>, which is zero at <span class="math inline">\((0, 0)\)</span>. That point is not a local minimum. Along <span class="math inline">\(v = 0\)</span> the function is <span class="math inline">\((u^2 - 1)^2 = 1 - 2u^2 + u^4\)</span>, which is below <span class="math inline">\(f(0, 0) = 1\)</span> for every small <span class="math inline">\(u \ne 0\)</span>, and along <span class="math inline">\(u = 0\)</span> it is <span class="math inline">\(1 + v^2\)</span>, which is above. The surface curves down in <span class="math inline">\(u\)</span> and up in <span class="math inline">\(v\)</span>: <span class="math inline">\((0, 0)\)</span> is a <strong>saddle point</strong>. The path from <span class="math inline">\((0, 1.2)\)</span> runs into <span class="math inline">\((0, 0)\)</span> and stays there, because the <span class="math inline">\(u\)</span>-component of the gradient is zero on the whole line <span class="math inline">\(u = 0\)</span>. The other two paths end at the two minima.</p>
+<p>Where you start decides where you end. Least squares and logistic regression have one valley (they are convex); a neural network, later in the course, does not.</p>
+</section>
+<section id="large-steps-and-small-gradients" class="level3">
+<h3 class="anchored" data-anchor-id="large-steps-and-small-gradients">Large steps and small gradients</h3>
+<p>The penguin fit uses the Palmer penguins (Horst, Hill, and Gorman 2020, from data first published by Gorman, Williams, and Fraser 2014; <a href="https://ml4ds.com/data/penguins.html">data note</a>): a logistic regression of Chinstrap against Adelie on standardized flipper length, fitted by gradient descent on the empirical risk <span class="math inline">\(\hat R_n(\beta) = -\ell(\beta)/n\)</span>, the negative log-likelihood per bird.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="../../_freeze/weeks/04-optimization/slides/04-1-optimization/figure-revealjs/big-small-1.png" class="img-fluid figure-img" style="width:100.0%"></p>
+<figcaption>Left: the penguin fit. The first 6 steps of gradient descent from <span class="math inline">\((0, 0)\)</span> (open circle) in the plane of the intercept and the slope, with <span class="math inline">\(\gamma = 4\)</span> (blue) and <span class="math inline">\(\gamma = 12\)</span> (orange); the cross is the answer from <code>glm</code>. Right: the hilly road from <span class="math inline">\(\beta = -1\)</span>: the position of the iterate at each step; the dotted line is the global minimum.</figcaption>
+</figure>
+</div>
+<p>With <span class="math inline">\(\gamma = 4\)</span> the iterates walk to the <code>glm</code> answer. The step <span class="math inline">\(\gamma = 12\)</span> is too big: it overshoots and bounces. The safe range is <span class="math inline">\(\gamma &lt; 2/L\)</span>, where <span class="math inline">\(L\)</span> is the bound on curvature defined below, and here <span class="math inline">\(2/L = 8\)</span> (question 3 in the seminar notebook).</p>
+<p>On the plateau of the hilly road the gradient is too small, about <span class="math inline">\(0.01\)</span>: the iterate creeps for hundreds of steps and then moves all at once. In deep networks the chain rule can make gradients <strong>explode</strong> or <strong>vanish</strong>.</p>
+</section>
+<section id="convergence" class="level3">
+<h3 class="anchored" data-anchor-id="convergence">Convergence</h3>
+<p>The first 200 steps of three runs, A, B, and C, are shown below. One has converged, one is on a plateau, and one has a step size that shrank to nothing.</p>
+<p>All three losses are flat by step 200. The gradient norms differ. In A the norm falls geometrically to nothing, and the run has converged. In B it is small and constant, as on a plateau. In C it is large and constant: the gradient is not small, the step is.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="../../_freeze/weeks/04-optimization/slides/04-1-optimization/figure-revealjs/converged-200-1.png" class="img-fluid figure-img" style="width:100.0%"></p>
+<figcaption>Three runs of gradient descent over 200 steps, on log scales. Top row: training loss (blue), plus a constant (0.3 for A and C, 1 for B). Bottom row: the norm of the gradient (orange), drawn at <span class="math inline">\(10^{-12}\)</span> when it is smaller. Dotted line in B: the slope of the plateau, 0.01.</figcaption>
+</figure>
+</div>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="../../_freeze/weeks/04-optimization/slides/04-1-optimization/figure-revealjs/converged-800-1.png" class="img-fluid figure-img" style="width:100.0%"></p>
+<figcaption>The same three runs over 800 steps, drawn in the same way.</figcaption>
+</figure>
+</div>
+<p>A is the valley with <span class="math inline">\(\gamma = 0.15\)</span>, and it had converged. B is the hilly road from <span class="math inline">\(\beta = -1\)</span>: its loss fell by 0.005 in 200 steps, its gradient is <span class="math inline">\(0.01\)</span> and not shrinking, and the drop comes at step 445. C is the valley with the step sizes <span class="math inline">\(\gamma_t = 0.3 \cdot 0.6^t\)</span>, and it stopped short of the minimum (problem 4 in the seminar notebook). A flat loss was consistent with all three, and the gradient norm was not. Everything here is computed from the training loss.</p>
+</section>
+<section id="directions-with-zero-slope" class="level3">
+<h3 class="anchored" data-anchor-id="directions-with-zero-slope">Directions with zero slope</h3>
+<p>The slope of a function <span class="math inline">\(f\)</span> in the direction <span class="math inline">\(v\)</span> is <span class="math inline">\(\nabla f^T v\)</span>. In <span class="math inline">\(\mathbb R^d\)</span>, at a point where the gradient is not zero, the slope is zero in the <span class="math inline">\(d - 1\)</span> directions orthogonal to the gradient. At a stationary point, where the gradient is zero, the slope is zero in all <span class="math inline">\(d\)</span> directions. Whether those directions lead down is a question of curvature, which the gradient does not give.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="../../_freeze/weeks/04-optimization/slides/04-1-optimization/figure-revealjs/zero-slope-1.png" class="img-fluid figure-img" style="width:100.0%"></p>
+<figcaption>Loss against step for gradient descent on <span class="math inline">\(\sum_{j=1}^5 a_j(z_j^2 - 1)^2\)</span>, with unequal curvatures <span class="math inline">\(a_j\)</span>, from a start very close to the origin, where the gradient is zero. Solid blue: the shrinking step sizes <span class="math inline">\(\gamma_t = 0.1/(1 + t/25)\)</span>. Dashed gray: the fixed step size <span class="math inline">\(\gamma = 0.05\)</span>. The label marks the last flat stretch of the blue curve.</figcaption>
+</figure>
+</div>
+<p>On each flat stretch the iterate is near a stationary point. Some coordinate <span class="math inline">\(z_j\)</span> is still close to <span class="math inline">\(0\)</span>, where the slope along it is almost zero and the curvature along it is negative. The loss stays flat until that coordinate has grown. With the shrinking step sizes, each later stretch is met with a smaller step. On the last one the loss stays at about 0.6 for about 250 steps and looks converged. The run with the fixed step size is done by about step 170.</p>
+<p>If the gradient is zero, what tells a minimum from a saddle is the curvature, the <span class="math inline">\(d\)</span> eigenvalues of the Hessian. If all are positive, the point is a strict local minimum. If any is negative, it is not a minimum. If some are zero and none is negative, the test is inconclusive.</p>
+</section>
+<section id="curvature" class="level3">
+<h3 class="anchored" data-anchor-id="curvature">Curvature</h3>
+<p>From here to the end of the proof, <span class="math inline">\(f\)</span> is again a function to be minimized, and <span class="math inline">\(x\)</span> and <span class="math inline">\(y\)</span> are points in its domain <span class="math inline">\(\mathbb R^d\)</span>, not inputs and outcomes.</p>
+<p>Recall Taylor’s expansion to second order, with <span class="math inline">\(H = \nabla^2 f(x)\)</span> the Hessian: for a smooth <span class="math inline">\(f\)</span> and a small move <span class="math inline">\(\delta\)</span>, <span class="math display">\[
+f(x + \delta) \approx f(x) + \nabla f(x)^T\delta + \tfrac12\,\delta^T H\,\delta.
+\]</span> What decides whether a step helps is how fast the gradient changes along it. Take the step <span class="math inline">\(\delta = -\gamma\nabla f(x)\)</span>: <span class="math display">\[
+f(x - \gamma\nabla f(x)) \approx f(x) \;\underbrace{-\; \gamma\,\|\nabla f(x)\|^2}_{\text{always down}} \;\underbrace{+\; \tfrac12\gamma^2\, \nabla f(x)^T H\, \nabla f(x)}_{\text{the curvature pushes back}}.
+\]</span> In the quadratic case the curvature was a fixed number <span class="math inline">\(a\)</span>. On the saddle, in the <span class="math inline">\(u\)</span> direction, it is <span class="math inline">\(+8\)</span> at the two minima and <span class="math inline">\(-4\)</span> at the saddle point. On the plateau of the hilly road it is about <span class="math inline">\(0\)</span>.</p>
+<p>If the curvature in every direction is at most <span class="math inline">\(L\)</span> in size, the push-back is at most <span class="math inline">\(\tfrac12 L\gamma^2\|\nabla f(x)\|^2\)</span>, and then <span class="math display">\[
+f(x - \gamma\nabla f(x)) \lesssim f(x) - \gamma\underbrace{\big(1 - \tfrac12 L\gamma\big)}_{&gt; 0 \text{ for } \gamma &lt; 2/L}\|\nabla f(x)\|^2.
+\]</span> The bound is best at <span class="math inline">\(\gamma = 1/L\)</span>. This is the rule of the quadratic case, in general. From here on <span class="math inline">\(L\)</span> is this bound, not a likelihood.</p>
+<p>To make the heuristic a theorem, say “curvature at most <span class="math inline">\(L\)</span>” about the gradient.</p>
+<p><strong>Assumption.</strong> <span class="math inline">\(\nabla f\)</span> is <strong><span class="math inline">\(L\)</span>-Lipschitz</strong> for some <span class="math inline">\(L &gt; 0\)</span>: <span class="math inline">\(\|\nabla f(x) - \nabla f(y)\| \le L\,\|x - y\|\)</span> for all <span class="math inline">\(x, y\)</span>. In words, the gradient changes at a rate of at most <span class="math inline">\(L\)</span>.</p>
+<p>A quadratic with curvatures <span class="math inline">\(a_j\)</span> has <span class="math inline">\(L = \max_j |a_j|\)</span>, which is 10 for the valley. Least squares has <span class="math inline">\(L = 2\lambda_{\max}(\mathbf X^T\mathbf X)/n\)</span>, with <span class="math inline">\(\lambda_{\max}\)</span> the largest eigenvalue. The saddle has no single <span class="math inline">\(L\)</span>: its curvature in <span class="math inline">\(u\)</span> is <span class="math inline">\(12u^2 - 4\)</span>, which grows without bound.</p>
+</section>
+<section id="descent-lemma" class="level3">
+<h3 class="anchored" data-anchor-id="descent-lemma">Descent lemma</h3>
+<p><strong>Descent lemma.</strong> Let <span class="math inline">\(f\)</span> be differentiable. If <span class="math inline">\(\nabla f\)</span> is <span class="math inline">\(L\)</span>-Lipschitz, then for every <span class="math inline">\(x\)</span> <span class="math display">\[
+f\!\left(x - \tfrac1L\nabla f(x)\right) \le f(x) - \frac{\|\nabla f(x)\|^2}{2L}.
+\]</span> Every step of size <span class="math inline">\(1/L\)</span> decreases <span class="math inline">\(f\)</span> by at least the squared gradient over <span class="math inline">\(2L\)</span> (strictly, unless <span class="math inline">\(\nabla f(x) = 0\)</span>).</p>
+<p>The lemma says that each step helps, and more where the gradient is large. It needs no convexity. It does not say where the steps end, or that they end. On <span class="math inline">\(f(x) = -x\)</span>, whose gradient is constant, the steps go on forever while <span class="math inline">\(f\)</span> falls at every one (exercise 1(d)). If the steps do converge, the limit can be any stationary point of the landscape. When the gradient is small, the lemma says only that the next step gains little, as on the plateau.</p>
+</section>
+<section id="proof" class="level3">
+<h3 class="anchored" data-anchor-id="proof">Proof</h3>
+<p>Fix <span class="math inline">\(x\)</span> and a step size <span class="math inline">\(\gamma &gt; 0\)</span>. Write <span class="math inline">\(y = x - \gamma\nabla f(x)\)</span> for the point after the step and <span class="math inline">\(v = y - x = -\gamma\nabla f(x)\)</span> for the step. Write <span class="math inline">\(x_t = x + tv\)</span> for the point a fraction <span class="math inline">\(t\)</span> of the way along it, <span class="math inline">\(0 \le t \le 1\)</span>, so that <span class="math inline">\(\|x_t - x\| = t\|v\|\)</span>. In this proof <span class="math inline">\(t\)</span> is that fraction and not a count of steps.</p>
+<p><span class="math display">\[
+\begin{aligned}
+f(y) - f(x) &amp;= \int_0^1 \nabla f(x_t)^T v\, dt &amp;&amp; \text{(a)} \\
+&amp;= \nabla f(x)^T v + \int_0^1 \big[\nabla f(x_t) - \nabla f(x)\big]^T v\, dt &amp;&amp; \text{(b)} \\
+&amp;\le \nabla f(x)^T v + \int_0^1 \|\nabla f(x_t) - \nabla f(x)\|\,\|v\|\, dt &amp;&amp; \text{(c)} \\
+&amp;\le \nabla f(x)^T v + \int_0^1 L\,t\,\|v\|^2\, dt &amp;&amp; \text{(d)} \\
+&amp;= \nabla f(x)^T v + \tfrac{L}{2}\|v\|^2 &amp;&amp; \text{(e)} \\
+&amp;= -\gamma\|\nabla f(x)\|^2 + \tfrac{L}{2}\gamma^2\|\nabla f(x)\|^2 &amp;&amp; \text{(f)} \\
+&amp;= -\gamma\big(1 - \tfrac12 L\gamma\big)\|\nabla f(x)\|^2 &amp;&amp; \text{(g)}
+\end{aligned}
+\]</span></p>
+<p>Line (a): we want the gradient in the difference <span class="math inline">\(f(y) - f(x)\)</span>, so integrate it along the step. The function <span class="math inline">\(t \mapsto f(x_t)\)</span> has derivative <span class="math inline">\(\nabla f(x_t)^T v\)</span>, and the fundamental theorem of calculus gives the line.</p>
+<p>Line (b): to have the first-order term on its own, add and subtract <span class="math inline">\(\nabla f(x)^T v\)</span> inside the integral.</p>
+<p>Line (c): the Cauchy-Schwarz inequality, <span class="math inline">\(|a^T b| \le \|a\|\,\|b\|\)</span>, bounds what is left.</p>
+<p>Line (d): the assumption is used here, since <span class="math inline">\(\|\nabla f(x_t) - \nabla f(x)\| \le L\,\|x_t - x\| = L\,t\,\|v\|\)</span>.</p>
+<p>Line (e): <span class="math inline">\(\int_0^1 t\, dt = \tfrac12\)</span>.</p>
+<p>Line (f): put the step in, <span class="math inline">\(v = -\gamma\nabla f(x)\)</span>, so <span class="math inline">\(\nabla f(x)^T v = -\gamma\|\nabla f(x)\|^2\)</span> and <span class="math inline">\(\|v\|^2 = \gamma^2\|\nabla f(x)\|^2\)</span>.</p>
+<p>Line (g): collect the terms.</p>
+<p>At <span class="math inline">\(\gamma = 1/L\)</span> line (g) reads <span class="math inline">\(f(y) - f(x) \le -\|\nabla f(x)\|^2/2L\)</span>, which is the lemma. <span class="math inline">\(\blacksquare\)</span></p>
+<p>For any <span class="math inline">\(0 &lt; \gamma &lt; 2/L\)</span> the right-hand side of (g) is negative unless the gradient is zero, so every such step decreases <span class="math inline">\(f\)</span>, as the curvature heuristic said. Exercise 1 in the seminar notebook is this proof again, with the slides closed.</p>
+</section>
+</section>
+<section id="stochastic-gradient-descent" class="level2">
+<h2 class="anchored" data-anchor-id="stochastic-gradient-descent">Stochastic gradient descent</h2>
+<p>One exact gradient per step is too expensive at scale. A random row’s gradient is cheap and, on average, right.</p>
+<section id="cost-per-step" class="level3">
+<h3 class="anchored" data-anchor-id="cost-per-step">Cost per step</h3>
+<p>For a linear model or a GLM, one row’s gradient costs about <span class="math inline">\(p\)</span> operations.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th></th>
+<th>Operations</th>
+<th>Once or per step?</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Least-squares formula <span class="math inline">\((\mathbf X^T\mathbf X)^{-1}\mathbf X^T\mathbf y\)</span></td>
+<td>about <span class="math inline">\(np^2 + p^3\)</span></td>
+<td>once</td>
+</tr>
+<tr class="even">
+<td>One gradient-descent step</td>
+<td>about <span class="math inline">\(np\)</span></td>
+<td>per step</td>
+</tr>
+<tr class="odd">
+<td>One step on a random batch of <span class="math inline">\(b\)</span> rows</td>
+<td>about <span class="math inline">\(bp\)</span></td>
+<td>per step</td>
+</tr>
+</tbody>
+</table>
+<p>Take <span class="math inline">\(n = 1{,}200{,}000\)</span> images (Russakovsky et al.&nbsp;2015, section 3.1.4) and <span class="math inline">\(p = 60{,}000{,}000\)</span> parameters. If one image’s gradient cost about <span class="math inline">\(p\)</span> operations, one full gradient would be about <span class="math inline">\(7 \times 10^{13}\)</span> operations and one step on a batch of 128 about <span class="math inline">\(8 \times 10^{9}\)</span>, about ten thousand times cheaper. For a network, one image’s gradient does not cost <span class="math inline">\(p\)</span> operations; the ratio of the two costs is still <span class="math inline">\(n/b\)</span>.</p>
+</section>
+<section id="the-stochastic-gradient" class="level3">
+<h3 class="anchored" data-anchor-id="the-stochastic-gradient">The stochastic gradient</h3>
+<p>Write <span class="math inline">\(\ell_i(\beta)\)</span> for the loss on row <span class="math inline">\(i\)</span>, so that <span class="math inline">\(\hat R_n(\beta) = \frac1n\sum_{i=1}^n \ell_i(\beta)\)</span>. Instead of computing the gradient of the loss on the entire dataset, compute it on a random sample: pick one row <span class="math inline">\(I\)</span> uniformly at random from <span class="math inline">\(\{1, \ldots, n\}\)</span> and use its gradient <span class="math inline">\(\nabla\ell_I(\beta)\)</span> in place of the average over all <span class="math inline">\(n\)</span> rows.</p>
+<p>With the data and <span class="math inline">\(\beta\)</span> held fixed, only <span class="math inline">\(I\)</span> is random, and it equals each <span class="math inline">\(i\)</span> with probability <span class="math inline">\(1/n\)</span>. By the linearity of <span class="math inline">\(\nabla\)</span>, <span class="math inline">\(\mathbb E\)</span>, and <span class="math inline">\(\sum\)</span>, <span class="math display">\[
+\mathbb E_I\big[\nabla\ell_I(\beta)\big] = \sum_{i=1}^n \frac1n\,\nabla\ell_i(\beta) = \nabla\Big(\frac1n\sum_{i=1}^n \ell_i(\beta)\Big) = \nabla\hat R_n(\beta).
+\]</span> The stochastic gradient is unbiased for the full gradient, whatever the data are. A batch of <span class="math inline">\(b\)</span> rows drawn independently, with replacement, averages <span class="math inline">\(b\)</span> such gradients. It is still unbiased, and the variance of each coordinate is that of one row’s gradient divided by <span class="math inline">\(b\)</span> (problem 3(b)).</p>
+<p>Stochastic gradient descent computes each update from one randomly sampled observation, or from a randomly sampled subset (mini-batch SGD). The step is correct on average and cheap. It is not guaranteed to decrease the training loss on any one step: the descent lemma is about the full gradient (problem 3(d) has an example).</p>
+</section>
+<section id="the-two-paths" class="level3">
+<h3 class="anchored" data-anchor-id="the-two-paths">The two paths</h3>
+<p>The figure compares the two kinds of step on a simulated least-squares problem with <span class="math inline">\(n = 200\)</span> rows and two inputs.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="../../_freeze/weeks/04-optimization/slides/04-1-optimization/figure-revealjs/two-paths-1.png" class="img-fluid figure-img" style="width:55.0%"></p>
+<figcaption>Simulated least squares with <span class="math inline">\(n = 200\)</span> rows and two inputs. Gray: contours of the empirical risk. Blue: 30 full-gradient steps. Orange: 600 single-row steps with step size <span class="math inline">\(0.05/(1 + t/100)\)</span>. Both paths start at <span class="math inline">\((-2, 2)\)</span>; the cross is the least-squares solution.</figcaption>
+</figure>
+</div>
+<p>The blue path uses <span class="math inline">\(6{,}000\)</span> row-gradients and the orange path <span class="math inline">\(600\)</span>. The orange path is a tenth of the work, and it never comes to rest. One pass through the rows is an <strong>epoch</strong>, here 200 single-row steps, so the orange path is three epochs. The blue path is exact and expensive; the orange path is cheap and noisy. The step size must shrink, but not so fast that the iterate stops short like run C above (Robbins and Monro 1951). The step sizes must sum to infinity, <span class="math inline">\(\sum_t \gamma_t = \infty\)</span>, and their squares must sum to a finite number. Run C’s step sizes sum to <span class="math inline">\(0.45\)</span>, so its iterate could travel only a finite distance (problem 4(c)); the step sizes <span class="math inline">\(0.05/(1 + t/100)\)</span> meet both conditions. The optional section of PPA, “Analysis of the stochastic gradient method”, pp.&nbsp;86–88, has a convergence bound.</p>
+</section>
+<section id="imagenet-2012" class="level3">
+<h3 class="anchored" data-anchor-id="imagenet-2012">ImageNet, 2012</h3>
+<p>The network of Krizhevsky, Sutskever, and Hinton (2012) had about 60 million parameters. It was fitted in five to six days on two gaming graphics cards by stochastic gradient descent, on a loss with every feature described under gradient diagnostics. The winning entry, an ensemble of seven such networks, cut the ImageNet top-5 test error to 15.3%, against 26.2% for the next best (the dataset is described by Deng et al.&nbsp;2009, and the yearly challenge by Russakovsky et al.&nbsp;2015). Nobody solved an equation, and no theorem said the descent would find anything good.</p>
+</section>
+</section>
+<section id="stopping" class="level2">
+<h2 class="anchored" data-anchor-id="stopping">Stopping</h2>
+<section id="early-stopping" class="level3">
+<h3 class="anchored" data-anchor-id="early-stopping">Early stopping</h3>
+<p>For many optimization algorithms the model fits closer to the training data the longer the algorithm runs: optimization time is complexity. Examples are more steps of (stochastic) gradient descent with a flexible function class, and more steps of forward stepwise (adding more predictor variables). The idea of <strong><a href="https://en.wikipedia.org/wiki/Early_stopping">early stopping</a></strong> is to control model complexity by stopping the algorithm before convergence.</p>
+</section>
+<section id="the-wide-regression" class="level3">
+<h3 class="anchored" data-anchor-id="the-wide-regression">The wide regression</h3>
+<p>The wide regression is a simulated least-squares problem with <span class="math inline">\(n = 80\)</span>, <span class="math inline">\(p = 60\)</span>, and noise standard deviation 3, fitted by gradient descent from <span class="math inline">\(\beta_0 = \mathbf 0\)</span> with step size <span class="math inline">\(1/(2L)\)</span>, where <span class="math inline">\(L\)</span> is the bound on curvature for least squares. The training error, the quantity the algorithm minimizes, falls at every step and is still falling at step 300.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="../../_freeze/weeks/04-optimization/slides/04-1-optimization/figure-revealjs/early-stopping-1.png" class="img-fluid figure-img" style="width:55.0%"></p>
+<figcaption>The wide regression: mean squared error against the gradient-descent step (log scale, from step 1), on the 80 training rows (blue) and on 2,000 new rows from the same model (orange).</figcaption>
+</figure>
+</div>
+<p>Scored on 2,000 new rows from the same model, the held-out error falls, turns at step 7, and ends far above its minimum. Every gradient diagnostic above was computed from the training loss, and every one said “keep going”. The number of steps is a tuning parameter, like <span class="math inline">\(k\)</span> for nearest neighbors.</p>
+<p>If the held-out rows are used to choose the step, the held-out error at the chosen step is the smallest of 300 noisy numbers, selected because it was small. It is biased downward as an estimate of the chosen model’s error, and an unbiased estimate needs data used neither to fit the model nor to choose it (question 5 in the seminar notebook).</p>
+</section>
+<section id="biasvariance-decomposition-erm-form" class="level3">
+<h3 class="anchored" data-anchor-id="biasvariance-decomposition-erm-form">Bias–variance decomposition, ERM form</h3>
+<p>The decomposition involves three functions. The best of all is <span class="math inline">\(f^\star = \arg\min_f R(f)\)</span>; for squared loss it is the conditional mean, by the optimal model theorem. The best in the class is <span class="math inline">\(f_{\mathcal F} = \arg\min_{f \in \mathcal F} R(f)\)</span>, which is fixed once <span class="math inline">\(\mathcal F\)</span> is. What the data give is <span class="math inline">\(\hat f = \arg\min_{f \in \mathcal F} \hat R_n(f)\)</span>, which is random.</p>
+<p><strong>Bias–variance decomposition, ERM form.</strong> Suppose that <span class="math inline">\(f^\star\)</span> minimizes the risk <span class="math inline">\(R\)</span> over all predictors, that <span class="math inline">\(f_{\mathcal F}\)</span> minimizes <span class="math inline">\(R\)</span> over the class <span class="math inline">\(\mathcal F\)</span>, and that <span class="math inline">\(\hat f\)</span> minimizes the empirical risk <span class="math inline">\(\hat R_n\)</span> over <span class="math inline">\(\mathcal F\)</span>. Then <span class="math display">\[
+R(\hat f) = R(f^\star) + \underbrace{\big[R(\hat f) - R(f_{\mathcal F})\big]}_{\text{estimation}} + \underbrace{\big[R(f_{\mathcal F}) - R(f^\star)\big]}_{\text{approximation}},
+\]</span> and both underbraced terms are <span class="math inline">\(\ge 0\)</span>.</p>
+<p>The proof is exercise 2 in the seminar notebook. The equation is an identity, and it is useful for what each term does as <span class="math inline">\(n\)</span> and <span class="math inline">\(\mathcal F\)</span> change. The class was chosen before the data, and so was the approximation error. The estimation error depends on the sample, and can include bias as well as variance. This is the same trade-off as in the bias–variance decomposition for <span class="math inline">\(k\)</span>-nearest neighbors, now for any method that minimizes over a class.</p>
+<p>Exercise 2 also works an example: squared loss, <span class="math inline">\(\mathcal F\)</span> the constant functions, and <span class="math inline">\(\hat f = \bar y\)</span> from an i.i.d. sample. The approximation error is <span class="math inline">\(\mathrm{Var}(f^\star(X))\)</span>, which does not depend on <span class="math inline">\(n\)</span>, and the expected estimation error is <span class="math inline">\(\mathrm{Var}(Y)/n\)</span>.</p>
+</section>
+<section id="no-free-lunch" class="level3">
+<h3 class="anchored" data-anchor-id="no-free-lunch">No free lunch</h3>
+<p><strong>No free lunch</strong> (stated). No method has lower error than every other on every distribution. For binary classification with 0–1 loss: for any learning method and any training size <span class="math inline">\(n\)</span>, on a domain with more than <span class="math inline">\(2n\)</span> points there is a distribution for which a perfect predictor exists and the method’s expected error (over training samples) is at least <span class="math inline">\(1/4\)</span> (Shalev-Shwartz and Ben-David 2014, Theorem 5.1; this is the expectation form, equation (5.2) in their proof).</p>
+<p>The result says that choosing a method is an assumption about the world. The ERM form shows where one such assumption enters: the class <span class="math inline">\(\mathcal F\)</span>, chosen before the data. No free lunch does not say that all methods are equally good. The intuition is that the sample says nothing about the labels at points it has not seen, and on a large domain those labels can be set against the method. Exercise 4 in the seminar notebook proves a version on a finite domain: with a fixed training set, on average over all labelings of the domain, every method has error <span class="math inline">\(\tfrac12\)</span> on the points it has not seen.</p>
+<p>A question from the lecture: in the gapminder competition (data: Bryan 2025), a line and <span class="math inline">\(k\)</span>-nearest neighbors often scored within a standard error of each other. Is that a fact about the methods, or about the data?</p>
+</section>
+</section>
+<section id="summary" class="level2">
+<h2 class="anchored" data-anchor-id="summary">Summary</h2>
+<p>Each small step of the fitting algorithm helps when curvature is bounded. Where the steps end, and whether they have ended, the guarantee does not say.</p>
+<p>Every diagnostic here was computed from the training loss. A lower training loss is numerical progress; whether it is a better model is a different question.</p>
+<p>Stopping at the right amount of complexity is maybe the most important part, and it comes later in the course.</p>
+</section>
+<section id="references" class="level2">
+<h2 class="anchored" data-anchor-id="references">References</h2>
+<ul>
+<li>Bryan, J. (2025). <em>gapminder: Data from Gapminder</em>. R package version 1.0.1. <a href="https://doi.org/10.32614/CRAN.package.gapminder">doi:10.32614/CRAN.package.gapminder</a>. An excerpt of the data of <a href="https://www.gapminder.org/data/">gapminder.org/data</a>.</li>
+<li>Deng, J., Dong, W., Socher, R., Li, L.-J. et al.&nbsp;(2009). ImageNet: a large-scale hierarchical image database. <em>2009 IEEE Conference on Computer Vision and Pattern Recognition</em>, 248–255. <a href="https://doi.org/10.1109/CVPR.2009.5206848">doi:10.1109/CVPR.2009.5206848</a></li>
+<li>Fisher, R. A. (1912). On an absolute criterion for fitting frequency curves. <em>Messenger of Mathematics</em> 41, 155–160. <a href="https://hdl.handle.net/2440/15165">hdl.handle.net/2440/15165</a></li>
+<li>Fisher, R. A. (1922). On the mathematical foundations of theoretical statistics. <em>Philosophical Transactions of the Royal Society of London, Series A</em> 222(594–604), 309–368. <a href="https://doi.org/10.1098/rsta.1922.0009">doi:10.1098/rsta.1922.0009</a></li>
+<li>Gorman, K. B., Williams, T. D. and Fraser, W. R. (2014). Ecological sexual dimorphism and environmental variability within a community of Antarctic penguins (genus <em>Pygoscelis</em>). <em>PLoS ONE</em> 9(3), e90081. <a href="https://doi.org/10.1371/journal.pone.0090081">doi:10.1371/journal.pone.0090081</a></li>
+<li>Hardt, M. and Recht, B. (2022). <em>Patterns, Predictions, and Actions: Foundations of Machine Learning</em>. Princeton University Press. Chapter 5, “Optimization”, from “Optimization basics” through “The SGD quick start guide”, pp.&nbsp;70–86; optional, “Analysis of the stochastic gradient method”, pp.&nbsp;86–88. Free online: <a href="https://mlstory.org/">mlstory.org</a></li>
+<li>Hastie, T., Tibshirani, R. and Friedman, J. (2009). <em>The Elements of Statistical Learning: Data Mining, Inference, and Prediction</em>, 2nd edition. Springer, New York. Section 4.4.1. <a href="https://doi.org/10.1007/978-0-387-84858-7">doi:10.1007/978-0-387-84858-7</a>. Free online: <a href="https://hastie.su.domains/ElemStatLearn/">hastie.su.domains/ElemStatLearn</a></li>
+<li>Horst, A. M., Hill, A. P. and Gorman, K. B. (2020). <em>palmerpenguins: Palmer Archipelago (Antarctica) penguin data</em>. R package version 0.1.0. <a href="https://doi.org/10.5281/zenodo.3960218">doi:10.5281/zenodo.3960218</a></li>
+<li>Krizhevsky, A., Sutskever, I. and Hinton, G. E. (2012). ImageNet classification with deep convolutional neural networks. <em>Advances in Neural Information Processing Systems</em> 25. <a href="https://proceedings.neurips.cc/paper_files/paper/2012/hash/c399862d3b9d6b76c8436e924a68c45b-Abstract.html">proceedings.neurips.cc/paper/2012/hash/c399862d3b9d6b76c8436e924a68c45b-Abstract.html</a></li>
+<li>Pfeifer, R. (2005). <em>NewtonIteration Ani.gif</em> (animation of Newton’s method). Wikimedia Commons, licensed CC BY-SA 3.0 and GFDL. <a href="https://commons.wikimedia.org/wiki/File:NewtonIteration_Ani.gif">commons.wikimedia.org/wiki/File:NewtonIteration_Ani.gif</a>. Shown in Wikipedia, “Newton’s method”, <a href="https://en.wikipedia.org/w/index.php?title=Newton%27s_method&amp;oldid=1385051196">version of 11 November 2026</a>.</li>
+<li>Robbins, H. and Monro, S. (1951). A stochastic approximation method. <em>Annals of Mathematical Statistics</em> 22(3), 400–407. <a href="https://doi.org/10.1214/aoms/1177729586">doi:10.1214/aoms/1177729586</a></li>
+<li>Russakovsky, O., Deng, J., Su, H., Krause, J. et al.&nbsp;(2015). ImageNet Large Scale Visual Recognition Challenge. <em>International Journal of Computer Vision</em> 115(3), 211–252. <a href="https://doi.org/10.1007/s11263-015-0816-y">doi:10.1007/s11263-015-0816-y</a></li>
+<li>Shalev-Shwartz, S. and Ben-David, S. (2014). <em>Understanding Machine Learning: From Theory to Algorithms</em>. Cambridge University Press. Theorem 5.1 (No-Free-Lunch), section 5.1. <a href="https://doi.org/10.1017/CBO9781107298019">doi:10.1017/CBO9781107298019</a>. Free online: <a href="https://www.cs.huji.ac.il/~shais/UnderstandingMachineLearning/">cs.huji.ac.il/~shais/UnderstandingMachineLearning</a></li>
+</ul>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/ml4ds\.com");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>ST310 Machine Learning, LSE. Original course content CC BY 4.0 except where otherwise credited; datasets and images carry their own licences.</p>
+</div>   
+    <div class="nav-footer-center">
+      &nbsp;
+    </div>
+    <div class="nav-footer-right">
+      &nbsp;
+    </div>
+  </div>
+</footer>
+
+
+
+
+</body></html>

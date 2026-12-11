@@ -1,0 +1,127 @@
+---
+title: "Deployment and evaluation"
+subtitle: "Lecture notes"
+format:
+  html: default
+  pdf:
+    pdf-engine: pdflatex
+    geometry: margin=2.5cm
+---
+
+The reading note [You found the best predictor. Now what?](https://ml4ds.com/weeks/10-deployment/winning-ctf.html) covers the lecture on deployment and evaluation. This supplement adds the lecture's demonstration on the patient data, and a few points from the [lecture slides](https://ml4ds.com/weeks/10-deployment/slides/10-1-evaluation.html), each under the heading of the reading note's section. Exercises and problems are in the [seminar notebook](https://ml4ds.com/weeks/10-deployment/notebooks/notebook10.html).
+
+## The demonstration on the patient data
+
+### Task, split, and models
+
+The data are the synthetic patient-years released with Obermeyer et al. (2019) ([data note](https://ml4ds.com/data/obermeyer.html)). The task is to predict, from 149 columns measured the year before, whether next year's cost will be in the top quarter (above \$6,800 on the training rows), as a probability $\hat p(x)$. Race is not an input. The score is the **Brier score**, $\ell(y, \hat p) = (y - \hat p)^2$, between 0 and 1. One random split gave 16,000 training, 8,000 tuning, and 12,000 test rows, with 12,784 kept back.
+
+Six models competed, with settings fixed before the tuning rows were scored. A baseline predicted the training rate, 0.249, for everyone. The others were a tree, the lasso (penalty chosen by cross-validation on the training rows), logistic regression on all the inputs, a forest, and boosted trees.
+
+### The leaderboard and the comparison
+
+![Brier scores of the six models on the 8,000 tuning patients (dark points; lower is better). Teal bars: the score plus or minus two standard errors, one model at a time. Pink bars: the score plus or minus $t_K$, the reading note's bound from Hoeffding's inequality for all $K = 6$ models at once, at $\delta = 0.05$.](../../_freeze/weeks/10-deployment/slides/10-1-evaluation/figure-revealjs/leaderboard-1.png){width=85%}
+
+The five fitted models are within 0.014 of each other. The teal bars are about 0.010 wide. The pink bars are 0.037 wide, twice $t_K = 0.0185$ (0.019 on the slide). Of the 15 pairs of models, only one has scores that differ by more than $2t_K$: boosted trees and the baseline, whose pink bars do not overlap.
+
+The two leaders' paired losses have correlation 0.95 on the tuning rows.
+
+| | Boosted trees | Lasso | Boosted trees minus lasso, $\pm$ 2 standard errors |
+|---|:-:|:-:|:-:|
+| Tuning rows | 0.147 | 0.149 | $-0.0021 \pm 0.0015$ |
+| Test rows | 0.145 | 0.147 | $-0.0023 \pm 0.0012$ |
+
+: {tbl-colwidths="[16,16,12,56]"}
+
+The tuning rows chose these two models and favor them, so the first row's interval is not valid. The second row is the comparison: the pair was fixed before the test rows were opened. They are used again below, with nothing chosen on them.
+
+### The bootstrap of the test rows
+
+Suppose a program enrolls the 3% with the highest scores, 360 of the test patients (a hypothetical rule). The share of them with top-quarter cost is 84.7% for boosted trees and 82.5% for the lasso, 2.2 points apart. Over $B = 1000$ bootstrap samples of the test rows, the 90% interval for the difference is $-0.6$ to $5.3$ points, which contains 0.
+
+### Shifted populations
+
+Two populations were built from the 12,784 rows kept back. In the **sicker** one, each patient was kept with a probability rising with last year's number of chronic conditions. Keeping depends only on an input, so $p(y \mid x)$ is unchanged (covariate shift). Where **high cost is twice as common**, every high-cost patient was kept and a third of the others. Keeping depends only on the outcome, so $p(x \mid y)$ is unchanged (label shift). Problem 2(d) in the seminar notebook has both arguments. The boosted trees' Brier score, 0.147 on the tuning rows, is 0.164 on the first and 0.235 on the second.
+
+Here the weight $w(x) = p_{\text{test}}(x)/p_{\text{train}}(x)$ is known by construction, and the reweighted tuning score $\frac1m\sum_j w(x_j)\,\ell_j$ estimates each fixed model's score on the sicker population.
+
+![For each model: its Brier score on the tuning rows (gray point); the reweighted tuning score, which estimates the score on the sicker population (pink point, at the head of the gray arrow); and its score on the sicker population itself (teal circle). The pink bar in the boosted trees' row is two standard errors either side of the reweighted score.](../../_freeze/weeks/10-deployment/slides/10-1-evaluation/figure-revealjs/reweight-dots-1.png){width=100%}
+
+For every model the reweighted score is much closer than the unweighted one to the score on the sicker population. The weights add variance: for boosted trees the reweighted score's standard error is 0.0031, against 0.0025 unweighted.
+
+Where high cost is twice as common, 48.5% of the patients have high cost, against 24.5% on the tuning rows. Keeping a third of the others multiplies the odds of high cost by 3, so by the label-shift identity the intercept fix adds $\log 3$ to the log-odds of every score. It lowers the boosted trees' Brier score there from 0.235 to 0.196. With unchanged costs the threshold on the correct deployment probability is unchanged, and the old score needs a new threshold. It is exactly $\frac14$ when the optimal threshold is $c^\star = \frac12$, as in the reading note's example.
+
+### Calibration and the properties under shift
+
+![Reliability plots of the boosted trees' predictions, by deciles of the prediction: the mean predicted probability against the observed share with high cost. The dashed diagonal is a calibrated score. Panels, left to right: the tuning rows; the sicker population; the population with high cost twice as common; the same population after the intercept fix.](../../_freeze/weeks/10-deployment/slides/10-1-evaluation/figure-revealjs/reliability-1.png){width=100%}
+
+On the sicker population calibration is roughly kept. It is worse at the top, because the model is not exactly $p(y \mid x)$. Where high cost is twice as common, the observed share exceeds the prediction in every decile until the intercept is fixed.
+
+The lecture's table adds a column to the reading note's, **other shift**, where $p(y \mid x)$ changes in some way that is not label shift. It adds rows for quantile regression intervals and variable importance.
+
+```{=latex}
+\renewcommand{\arraystretch}{1.5}
+```
+
+| | Covariate shift | Label shift | Other shift |
+|---|---|---|---|
+| Risk | changes; reweight with $w(x)$ | changes | changes; old rows cannot estimate it |
+| Calibration | kept if the model is $p(y \mid x)$ | lost; move the intercept | lost; no fix from old rows |
+| Ranking by score (AUC) | can change with the mix of patients | kept | can change |
+| Split conformal coverage | not guaranteed | not guaranteed | not guaranteed |
+| Quantile regression interval coverage | kept if the quantile model is correct | lost | lost |
+| Variable importance | can change: it depends on the mix of inputs | can change | can change |
+
+: Accuracy, calibration, and ranking under shift. {tbl-colwidths="[24,28,22,26]"}
+
+```{=latex}
+\renewcommand{\arraystretch}{1}
+```
+
+### The winning model, by health
+
+Under that rule, take the winner's scores (boosted trees). Of the 360 test patients above the 97th percentile, 81.8% of the Black and 85.4% of the White patients have top-quarter cost. At the same score Black patients are sicker. In the top 3% they have 6.4 active chronic conditions the next year, against 4.6. In the study, \$1,801 a year less was spent on Black patients with the same number of chronic illnesses (\$725, standard error \$239, in the synthetic rows), so cost understates need. At the same score, high cost is already about as common in both groups, so the score is about as well calibrated for cost in each. Recalibration would not repair this. The target is cost, and the construct the decision needs is health.
+
+## Additions to the reading note
+
+### The gap between a score and its risk
+
+The proof of Hoeffding's inequality, described in the reading note, applies **Markov's inequality**, $P(W \ge a) \le \mathbb E[W]/a$ for $W \ge 0$ and $a > 0$, to $W = e^{\lambda D}$, with $D = \bar Z - \mathbb E\bar Z$ and $\lambda > 0$. By independence, $\mathbb E\big[e^{\lambda D}\big]$ is a product of $m$ factors. **Hoeffding's lemma**, stated without proof, is the reading note's comparison with a normal variable: each factor is at most $e^{\lambda^2/(8m^2)}$. Problem 1(f) in the [seminar notebook on ensembles](https://ml4ds.com/weeks/08-additive/notebooks/notebook8.html) has the steps.
+
+### Reusing a test set
+
+The lecture calls what this section of the reading note describes **adaptive drift**. If the candidates depend on earlier scores on the same rows (tune, look, tune again), Hoeffding's inequality no longer applies to them (exercise 3(b) in the seminar notebook).
+
+### Distribution shift
+
+A deployed model meeting shifted data is out of distribution (OOD on the slides).
+
+A pre-trial risk tool, the PSA, was built on 1.5 million cases from about 300 US jurisdictions. In some places where it is used, violent re-arrest is more than 10 times rarer (Wang et al. 2024, section 3.3). An illustration with made-up rates: everywhere, the tool flags 60% of those who would be re-arrested for violence and 10% of the others. Of 1,000 defendants, the share of those flagged who would be re-arrested is
+$$
+\frac{0.6 \times 100}{0.6 \times 100 + 0.1 \times 900} = \frac{60}{150} = 40\%
+\qquad\text{and}\qquad
+\frac{0.6 \times 10}{0.6 \times 10 + 0.1 \times 990} = \frac{6}{105} \approx 6\%
+$$
+at base rates of 10% and 1%, with the same tool and thresholds.
+
+A sepsis alarm, the Epic Sepsis Model, alerts clinicians to patients who may be developing sepsis. At Michigan Medicine before the pandemic it alerted on 18% of hospitalized patients, clinicians would need to check 8 patients to find one with sepsis, and it did not flag 67% of those who had sepsis (Wong et al. 2021). In spring 2020 COVID-19 changed who was in hospital, and a fever said much less about bacterial sepsis. Alerts pointing to no sepsis multiplied, and in April 2020 the hospital switched the model off (Finlayson et al. 2021).
+
+In the lecture's classification, the new test images of Recht et al. (2019) are a new collection, with slightly harder images. The pre-trial tool is label shift. For the sepsis alarm $p(y \mid x)$ moved, which is other shift.
+
+### Properties under each shift
+
+When deploying a model is what changes $p(y \mid x)$, as at the end of this section of the reading note, the name is **performative prediction** (Perdomo et al. 2020). Next year's training rows record costs that the model's use has changed.
+
+### Outcome reasoning and model reasoning
+
+The slides add the course's own cases to Rodu and Baiocchi's (2023), each failing one of the four conditions. Adaptability fails for the cost score: enrolling the predicted high-cost patients in extra care changes their costs. Resilience fails for the sepsis alarm: two thirds of the sepsis cases were not flagged (Wong et al. 2021).
+
+## References
+
+- Finlayson, S. G., Subbaswamy, A., Singh, K., Bowers, J., Kupke, A., Zittrain, J., Kohane, I. S. and Saria, S. (2021). The clinician and dataset shift in artificial intelligence. *New England Journal of Medicine* 385(3), 283--286. [doi:10.1056/NEJMc2104626](https://doi.org/10.1056/NEJMc2104626)
+- Obermeyer, Z., Powers, B., Vogeli, C. and Mullainathan, S. (2019). Dissecting racial bias in an algorithm used to manage the health of populations. *Science* 366(6464), 447--453. [doi:10.1126/science.aax2342](https://doi.org/10.1126/science.aax2342). Synthetic data and code: [gitlab.com/labsysmed/dissecting-bias](https://gitlab.com/labsysmed/dissecting-bias)
+- Perdomo, J. C., Zrnic, T., Mendler-Dünner, C. and Hardt, M. (2020). Performative prediction. *Proceedings of the 37th International Conference on Machine Learning*, PMLR 119, 7599--7609. [proceedings.mlr.press/v119/perdomo20a.html](https://proceedings.mlr.press/v119/perdomo20a.html)
+- Recht, B., Roelofs, R., Schmidt, L. and Shankar, V. (2019). Do ImageNet classifiers generalize to ImageNet? *Proceedings of the 36th International Conference on Machine Learning*, PMLR 97, 5389--5400. [proceedings.mlr.press/v97/recht19a.html](https://proceedings.mlr.press/v97/recht19a.html)
+- Rodu, J. and Baiocchi, M. (2023). When black box algorithms are (not) appropriate: a principled prediction-problem ontology. *Observational Studies* 9(2), 79--101. [doi:10.1353/obs.2023.0018](https://doi.org/10.1353/obs.2023.0018)
+- Wang, A., Kapoor, S., Barocas, S. and Narayanan, A. (2024). Against predictive optimization: on the legitimacy of decision-making algorithms that optimize predictive accuracy. *ACM Journal on Responsible Computing* 1(1), 1--45. [doi:10.1145/3636509](https://doi.org/10.1145/3636509). Section numbers as in the draft of 16 February 2023.
+- Wong, A., Otles, E., Donnelly, J. P., Krumm, A., McCullough, J., DeTroyer-Cooley, O., Pestrue, J., Phillips, M., Konye, J., Penoza, C., Ghous, M. and Singh, K. (2021). External validation of a widely implemented proprietary sepsis prediction model in hospitalized patients. *JAMA Internal Medicine* 181(8), 1065--1070. [doi:10.1001/jamainternmed.2021.2626](https://doi.org/10.1001/jamainternmed.2021.2626)

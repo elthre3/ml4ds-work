@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.10.18">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="description" content="The main concepts and results of each week of the course, with further points worth studying.">
+
+<title>ST310 study guide – machine learning 4 data science</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-64a204ab8560d761af7679ceaba22944.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-2933ca209de16f787bfe4fe53c4e45ee.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="styles.css">
+</head>
+
+<body class="nav-fixed quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a href="https://ml4ds.com" class="navbar-brand navbar-brand-logo">
+    <img src="./files/sticker.png" alt="ml4ds" class="navbar-logo light-content">
+    <img src="./files/sticker.png" alt="ml4ds" class="navbar-logo dark-content">
+    </a>
+    <a class="navbar-brand" href="https://ml4ds.com">
+    <span class="navbar-title">machine learning 4 data science</span>
+    </a>
+  </div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-references" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">references</span>
+    </a>
+    <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="nav-menu-references">    
+        <li>
+    <a class="dropdown-item" href="https://www.statlearning.com/">
+ <span class="dropdown-text">ISLR</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://mlstory.org/">
+ <span class="dropdown-text">PPA (Patterns, Predictions, and Actions)</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://causalml-book.org/">
+ <span class="dropdown-text">CausalML</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://r4ds.hadley.nz/">
+ <span class="dropdown-text">R4DS</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://hastie.su.domains/ElemStatLearn/">
+ <span class="dropdown-text">ESL</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://hastie.su.domains/CASI/">
+ <span class="dropdown-text">CASI</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://christophm.github.io/interpretable-ml-book/">
+ <span class="dropdown-text">IML</span></a>
+  </li>  
+    </ul>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link" href="./index.html"> 
+<span class="menu-text">content</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./about.html"> 
+<span class="menu-text">about</span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul class="collapse">
+  <li><a href="#week-1-prediction-competitions-and-nearest-neighbors" id="toc-week-1-prediction-competitions-and-nearest-neighbors" class="nav-link active" data-scroll-target="#week-1-prediction-competitions-and-nearest-neighbors">Week 1: prediction competitions and nearest neighbors</a></li>
+  <li><a href="#week-2-linear-regression" id="toc-week-2-linear-regression" class="nav-link" data-scroll-target="#week-2-linear-regression">Week 2: linear regression</a></li>
+  <li><a href="#week-3-classification-and-causality-part-1" id="toc-week-3-classification-and-causality-part-1" class="nav-link" data-scroll-target="#week-3-classification-and-causality-part-1">Week 3: classification, and causality (part 1)</a></li>
+  <li><a href="#week-4-optimization-and-model-fitting" id="toc-week-4-optimization-and-model-fitting" class="nav-link" data-scroll-target="#week-4-optimization-and-model-fitting">Week 4: optimization and model fitting</a></li>
+  <li><a href="#week-5-functional-structures" id="toc-week-5-functional-structures" class="nav-link" data-scroll-target="#week-5-functional-structures">Week 5: functional structures</a></li>
+  <li><a href="#week-7-tuning-and-regularization" id="toc-week-7-tuning-and-regularization" class="nav-link" data-scroll-target="#week-7-tuning-and-regularization">Week 7: tuning and regularization</a></li>
+  <li><a href="#week-8-additivity-vs-interactions-and-ensembles" id="toc-week-8-additivity-vs-interactions-and-ensembles" class="nav-link" data-scroll-target="#week-8-additivity-vs-interactions-and-ensembles">Week 8: additivity vs interactions, and ensembles</a></li>
+  <li><a href="#week-9-uncertainty-and-interpretation" id="toc-week-9-uncertainty-and-interpretation" class="nav-link" data-scroll-target="#week-9-uncertainty-and-interpretation">Week 9: uncertainty and interpretation</a></li>
+  <li><a href="#week-10-deployment-and-evaluation" id="toc-week-10-deployment-and-evaluation" class="nav-link" data-scroll-target="#week-10-deployment-and-evaluation">Week 10: deployment and evaluation</a></li>
+  <li><a href="#week-11-double-machine-learning-kernels-and-networks" id="toc-week-11-double-machine-learning-kernels-and-networks" class="nav-link" data-scroll-target="#week-11-double-machine-learning-kernels-and-networks">Week 11: double machine learning, kernels, and networks</a></li>
+  <li><a href="#references" id="toc-references" class="nav-link" data-scroll-target="#references">References</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">ST310 study guide</h1>
+</div>
+
+<div>
+  <div class="description">
+    <p>The main concepts and results of each week of the course, with further points worth studying.</p>
+  </div>
+</div>
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p>This guide summarizes each week of the course, in the order of the lectures. The main concepts and results come first, each with additional reading in the textbooks, and then further points worth studying. Each week links its notes for more detail. Click a week’s heading, or its entry in the contents, to open it.</p>
+<p>ISLR, ESL, PPA, CausalML, and IML are the books under “references” in the menu, and the other works named as additional reading are listed at the end.</p>
+<section id="week-1-prediction-competitions-and-nearest-neighbors" class="level2">
+<h2 class="anchored" data-anchor-id="week-1-prediction-competitions-and-nearest-neighbors">Week 1: prediction competitions and nearest neighbors</h2>
+<p>Notes: <a href="weeks/01-introduction-foundations/lecture-notes.html">lecture notes</a></p>
+<section id="supervised-learning-and-the-best-function" class="level3">
+<h3 class="anchored" data-anchor-id="supervised-learning-and-the-best-function">Supervised learning and the best function</h3>
+<p>Each observation is a point <span class="math inline">\(X = (X_1, \ldots, X_p)\)</span> in <span class="math inline">\(\mathbb R^p\)</span>. <strong>Supervised learning</strong> gives one more variable <span class="math inline">\(Y\)</span> the status of an outcome, or response, and predicts it from <span class="math inline">\(X\)</span>. The task is <strong>regression</strong> when <span class="math inline">\(Y\)</span> is numeric and <strong>classification</strong> when <span class="math inline">\(Y\)</span> is categorical. Assume that a probability distribution models the data. The <strong>best function</strong> <span class="math inline">\(f^\star\)</span> minimizes <span class="math inline">\(\mathbb E\{[Y - f(X)]^2\}\)</span> over all <span class="math inline">\(f\)</span>. Assume also that the data are sampled independently. The <strong>plug-in principle</strong> estimates <span class="math inline">\(f^\star\)</span> by an <span class="math inline">\(\hat f\)</span> that solves the same problem on the dataset, minimizing <span class="math inline">\(\sum_{i=1}^n [y_i - \hat f(x_i)]^2\)</span>. Independent sampling from one distribution (i.i.d.) justifies generalization. Later in the course <span class="math inline">\(f^\star(x)\)</span> is shown to be the conditional mean <span class="math inline">\(\mathbb E[Y \mid X = x]\)</span>.</p>
+<p>Additional reading: ISLR chapter 1, 2.1, and 2.2; PPA chapter 1.</p>
+</section>
+<section id="held-out-data-and-test-error" class="level3">
+<h3 class="anchored" data-anchor-id="held-out-data-and-test-error">Held-out data and test error</h3>
+<p>In the <strong>common task framework</strong>, every competitor gets the same data and submits a model, and the models are scored by an agreed rule on an evaluation dataset that the competitors cannot see. The <strong>training data</strong> are <span class="math inline">\(n\)</span> units <span class="math inline">\((x_i, y_i)\)</span>, with inputs and outcomes both known. The <strong>test data</strong> are <span class="math inline">\(m\)</span> more units, held out, of which the competitors see only the inputs. A <strong>predictor</strong> <span class="math inline">\(\hat f\)</span> is built from the training data alone. A <strong>loss</strong> scores one prediction, and here it is the squared error <span class="math inline">\(\ell(y, \hat y) = (y - \hat y)^2\)</span>. The <strong>test error</strong> is the average loss over the test data, <span class="math inline">\(\widehat{\text{Err}} = \frac{1}{m}\sum_{j=1}^m \ell\big(y_j^{\text{test}}, \hat f(x_j^{\text{test}})\big)\)</span>. An input may be used only if it would be available at the moment the prediction is needed.</p>
+<p>Additional reading: ISLR 2.2.</p>
+</section>
+<section id="k-nearest-neighbors-and-the-biasvariance-decomposition" class="level3">
+<h3 class="anchored" data-anchor-id="k-nearest-neighbors-and-the-biasvariance-decomposition"><span class="math inline">\(k\)</span> nearest neighbors and the bias–variance decomposition</h3>
+<p>To predict at a new input <span class="math inline">\(x_0\)</span>, <strong><span class="math inline">\(k\)</span> nearest neighbors</strong> (<span class="math inline">\(k\)</span>-NN) finds the <span class="math inline">\(k\)</span> training inputs closest to <span class="math inline">\(x_0\)</span> and averages their outcomes, <span class="math inline">\(\hat f_k(x_0) = \frac{1}{k}\sum_{l=1}^k y_{(l)}\)</span>. Its one choice is <span class="math inline">\(k\)</span>. With <span class="math inline">\(k = 1\)</span> the prediction copies the nearest training point, and with <span class="math inline">\(k = n\)</span> it is the mean of all the training outcomes. At <span class="math inline">\(k = 1\)</span> the <strong>training error</strong> is exactly zero when the inputs are distinct, and that zero says nothing about the test error. Let the training inputs be fixed, <span class="math inline">\(y_i = f^\star(x_i) + \varepsilon_i\)</span> for <span class="math inline">\(i = 1, \ldots, n\)</span>, and <span class="math inline">\(Y_0 = f^\star(x_0) + \varepsilon_0\)</span>, with the noise terms <span class="math inline">\(\varepsilon_0, \varepsilon_1, \ldots, \varepsilon_n\)</span> independent, each with mean <span class="math inline">\(0\)</span> and variance <span class="math inline">\(\sigma^2\)</span>. The <strong>bias–variance decomposition</strong> says that <span class="math inline">\(\mathbb E\big[(Y_0 - \hat f_k(x_0))^2\big] = \sigma^2 + \big[f^\star(x_0) - \frac{1}{k}\sum_{l=1}^k f^\star(x_{(l)})\big]^2 + \sigma^2/k\)</span>, which is noise plus squared bias plus variance. The variance always falls as <span class="math inline">\(k\)</span> grows. The bias typically grows with <span class="math inline">\(k\)</span> but need not be monotonic.</p>
+<p>Additional reading: ISLR 2.2 and 2.2.2.</p>
+</section>
+<section id="curse-of-dimensionality" class="level3">
+<h3 class="anchored" data-anchor-id="curse-of-dimensionality">Curse of dimensionality</h3>
+<p>Let the inputs be uniform on the unit cube <span class="math inline">\([0,1]^d\)</span>. An axis-aligned cube inside it that holds a fraction <span class="math inline">\(r\)</span> of the population needs the edge length <span class="math inline">\(r^{1/d}\)</span>, which is about <span class="math inline">\(0.63\)</span> for <span class="math inline">\(d = 10\)</span> and <span class="math inline">\(r = 0.01\)</span>. In high dimension the nearest neighbors are far away and <span class="math inline">\(f^\star\)</span> can change over that distance, so dimension enters the decomposition through its bias term. This is the <strong>curse of dimensionality</strong>. The distances from one point to all the others are also nearly equal. Let <span class="math inline">\(X\)</span> and <span class="math inline">\(X'\)</span> be independent <span class="math inline">\(N(0, I_d)\)</span> vectors. Then <span class="math inline">\(\|X - X'\|^2/(2d)\)</span> has mean <span class="math inline">\(1\)</span> and variance <span class="math inline">\(2/d\)</span>. By Chebyshev’s inequality, <span class="math inline">\(\Pr\big(\big|\|X - X'\|^2/(2d) - 1\big| &gt; \varepsilon\big) \le 2/(d\varepsilon^2)\)</span> for every tolerance <span class="math inline">\(\varepsilon &gt; 0\)</span>. This is <strong>distance concentration</strong>. A union bound extends it to the distances from a query point to <span class="math inline">\(n - 1\)</span> other points, all independent <span class="math inline">\(N(0, I_d)\)</span>. So for <span class="math inline">\(n\)</span> fixed as <span class="math inline">\(d\)</span> grows, the nearest neighbor is about as far as the farthest.</p>
+</section>
+<section id="also-worth-studying" class="level3">
+<h3 class="anchored" data-anchor-id="also-worth-studying">Also worth studying</h3>
+<ul>
+<li><strong>Baseline:</strong> a competitor that predicts one number for everyone, the mean outcome of the training data.</li>
+<li><strong>Standard error of a score:</strong> the standard deviation of the <span class="math inline">\(m\)</span> test losses divided by <span class="math inline">\(\sqrt m\)</span>, treating them as independent. A gap smaller than either score’s standard error is not established.</li>
+<li><strong>Kernel-weighted average:</strong> <span class="math inline">\(\hat f_h(x_0) = \sum_i K\big(\frac{x_i - x_0}{h}\big) y_i \big/ \sum_i K\big(\frac{x_i - x_0}{h}\big)\)</span> with <span class="math inline">\(K(u) = e^{-u^2/2}\)</span>. The bandwidth <span class="math inline">\(h &gt; 0\)</span> sets how fast the weights fall off with distance.</li>
+</ul>
+</section>
+</section>
+<section id="week-2-linear-regression" class="level2">
+<h2 class="anchored" data-anchor-id="week-2-linear-regression">Week 2: linear regression</h2>
+<p>Notes: <a href="weeks/02-regression/lecture-notes.html">lecture notes</a></p>
+<section id="least-squares-and-orthogonality" class="level3">
+<h3 class="anchored" data-anchor-id="least-squares-and-orthogonality">Least squares and orthogonality</h3>
+<p><strong>Least squares</strong> minimizes the sum of squared errors <span class="math inline">\(\sum_i r_i^2\)</span>. The sum of absolute errors <span class="math inline">\(\sum_i |r_i|\)</span> and the maximum error <span class="math inline">\(\max_i |r_i|\)</span> are alternatives, and squares lead to the simplest calculations. With one predictor, least squares chooses <span class="math inline">\((\hat\alpha, \hat\beta)\)</span> to minimize <span class="math inline">\(\sum_i (y_i - \alpha - \beta x_i)^2\)</span>, and the <strong>residuals</strong> are <span class="math inline">\(r_i = y_i - \hat\alpha - \hat\beta x_i\)</span>. Setting both partial derivatives to zero gives <span class="math inline">\(\sum_i r_i = 0\)</span> and <span class="math inline">\(\sum_i x_i r_i = 0\)</span>. The second equation is <strong>orthogonality</strong>: the vector of residuals is orthogonal to the vector of the <span class="math inline">\(x_i\)</span>. Together the two equations give <span class="math inline">\(\mathrm{cor}(x, r) = 0\)</span>.</p>
+<p>Additional reading: ISLR 3.1.</p>
+</section>
+<section id="risk-and-the-optimal-model-theorem" class="level3">
+<h3 class="anchored" data-anchor-id="risk-and-the-optimal-model-theorem">Risk and the optimal model theorem</h3>
+<p>For a given <strong>loss function</strong> <span class="math inline">\(\ell(y, \hat y)\)</span>, the <strong>risk</strong> of a function <span class="math inline">\(f\)</span> is its expected loss, <span class="math inline">\(R(f) = \mathbb E[\ell(Y, f(X))]\)</span>, and the optimal regression function is <span class="math inline">\(f^\star = \arg\min_f R(f)\)</span>. The <strong>training error</strong>, or empirical risk, is the average loss over the data used for fitting, <span class="math inline">\(\hat R_n(f) = \frac1n\sum_{i=1}^n \ell(y_i, f(x_i))\)</span>. <strong>Empirical risk minimization</strong> (ERM) minimizes <span class="math inline">\(\hat R_n\)</span> in place of <span class="math inline">\(R\)</span>, by the <strong>plug-in principle</strong>. Take squared loss, <span class="math inline">\(\ell(y, \hat y) = (y - \hat y)^2\)</span>, and allow any function of <span class="math inline">\(X\)</span> as a predictor. The <strong>conditional expectation function</strong> (CEF) is <span class="math inline">\(f^\star(x) = \mathbb E[Y \mid X = x]\)</span>. The <strong>optimal model theorem</strong> says that if <span class="math inline">\(\mathbb E Y^2 &lt; \infty\)</span>, then for every <span class="math inline">\(f\)</span> with <span class="math inline">\(\mathbb E f(X)^2 &lt; \infty\)</span>, <span class="math inline">\(R(f) = R(f^\star) + \mathbb E[(f^\star(X) - f(X))^2]\)</span>. The second term is never negative, so no such <span class="math inline">\(f\)</span> has a smaller risk than the conditional mean, and it is the <strong>excess risk</strong> <span class="math inline">\(R(f) - R(f^\star)\)</span>. The loss determines the target. For absolute loss the target is the conditional median.</p>
+<p>Additional reading: PPA chapter 2, “Modeling knowledge” and “Prediction via optimization”; ESL 2.4.</p>
+</section>
+<section id="multiple-regression-the-normal-equations-and-projection" class="level3">
+<h3 class="anchored" data-anchor-id="multiple-regression-the-normal-equations-and-projection">Multiple regression, the normal equations, and projection</h3>
+<p>Linear regression assumes that the CEF is linear, or can be adequately approximated as linear, <span class="math inline">\(f^\star(x) = \beta_0 + \beta_1 x_1 + \cdots + \beta_p x_p\)</span>. For all <span class="math inline">\(n\)</span> observations the model is <span class="math inline">\(\mathbf y = \mathbf X\boldsymbol\beta + \boldsymbol\varepsilon\)</span>, where <span class="math inline">\(\mathbf X\)</span> has <span class="math inline">\(n\)</span> rows and <span class="math inline">\(p + 1\)</span> columns, one of them a column of ones for the intercept. At a stationary point of the sum of squared errors the <strong>normal equations</strong> <span class="math inline">\(\mathbf X^T\mathbf X\hat{\boldsymbol\beta} = \mathbf X^T\mathbf y\)</span> hold. They say that the residual <span class="math inline">\(\mathbf r = \mathbf y - \mathbf X\hat{\boldsymbol\beta}\)</span> is orthogonal to every column of <span class="math inline">\(\mathbf X\)</span>. When <span class="math inline">\(\mathbf X\)</span> has <strong>full column rank</strong>, meaning that no column is a linear combination of the others, <span class="math inline">\(\mathbf X^T\mathbf X\)</span> is invertible and <span class="math inline">\(\hat{\boldsymbol\beta} = (\mathbf X^T\mathbf X)^{-1}\mathbf X^T\mathbf y\)</span>. Full column rank is impossible if <span class="math inline">\(p \ge n\)</span>, and without it the coefficients are not unique. The predictions are <span class="math inline">\(\hat{\mathbf y} = \mathbf H\mathbf y\)</span>, where <span class="math inline">\(\mathbf H = \mathbf X(\mathbf X^T\mathbf X)^{-1}\mathbf X^T\)</span> is the <strong>hat matrix</strong>. It is symmetric with <span class="math inline">\(\mathbf H^2 = \mathbf H\)</span>, and for any <span class="math inline">\(n\)</span>-vector <span class="math inline">\(\mathbf v\)</span>, <span class="math inline">\(\mathbf H\mathbf v\)</span> is the orthogonal projection of <span class="math inline">\(\mathbf v\)</span> onto the <strong>column space</strong> <span class="math inline">\(\mathrm{col}(\mathbf X)\)</span>. The matrix <span class="math inline">\(\mathbf M = \mathbf I - \mathbf H\)</span> is symmetric with <span class="math inline">\(\mathbf M^2 = \mathbf M\)</span> and <span class="math inline">\(\mathbf M\mathbf X = \mathbf 0\)</span>, and the residual vector is <span class="math inline">\(\mathbf r = \mathbf M\mathbf y\)</span>.</p>
+<p>Additional reading: ISLR 3.2, especially 3.2.1, and the lab in 3.6; ISLR 3.3.3; ESL 3.2.</p>
+</section>
+<section id="partialling-out-and-omitted-variable-bias" class="level3">
+<h3 class="anchored" data-anchor-id="partialling-out-and-omitted-variable-bias">Partialling out and omitted-variable bias</h3>
+<p>Split the columns as <span class="math inline">\(\mathbf X = [\mathbf X_1 \;\; \mathbf x_2]\)</span>, where <span class="math inline">\(\mathbf x_2\)</span> is one column and <span class="math inline">\(\mathbf X_1\)</span> holds all the others, the intercept column among them. Let <span class="math inline">\(\mathbf M_1 = \mathbf I - \mathbf X_1(\mathbf X_1^T\mathbf X_1)^{-1}\mathbf X_1^T\)</span>, so that <span class="math inline">\(\tilde{\mathbf x}_2 = \mathbf M_1\mathbf x_2\)</span> is the residual of <span class="math inline">\(\mathbf x_2\)</span> after regressing it on <span class="math inline">\(\mathbf X_1\)</span>. The <strong>partialling-out theorem</strong> (Frisch–Waugh–Lovell) says that if <span class="math inline">\(\mathbf X\)</span> has full column rank, the coefficient on <span class="math inline">\(\mathbf x_2\)</span> in the least-squares regression of <span class="math inline">\(\mathbf y\)</span> on <span class="math inline">\(\mathbf X\)</span> is <span class="math inline">\(\hat\beta_2 = (\tilde{\mathbf x}_2^T\mathbf y)/(\tilde{\mathbf x}_2^T\tilde{\mathbf x}_2)\)</span>. Regressing <span class="math inline">\(\tilde{\mathbf y} = \mathbf M_1\mathbf y\)</span> on <span class="math inline">\(\tilde{\mathbf x}_2\)</span>, residual on residual, gives the same number. Suppose two predictors matter, <span class="math inline">\(\mathbf y = \beta_1\mathbf x_1 + \beta_2\mathbf x_2 + \boldsymbol\varepsilon\)</span>, with all vectors centered, the inputs fixed, and <span class="math inline">\(\mathbb E\,\boldsymbol\varepsilon = \mathbf 0\)</span>. The short regression of <span class="math inline">\(\mathbf y\)</span> on <span class="math inline">\(\mathbf x_1\)</span> alone gives <span class="math inline">\(\hat\beta_{\text{short}} = (\mathbf x_1^T\mathbf y)/(\mathbf x_1^T\mathbf x_1)\)</span>, with expectation <span class="math inline">\(\beta_1 + \beta_2\hat\delta\)</span>, where <span class="math inline">\(\hat\delta = (\mathbf x_1^T\mathbf x_2)/(\mathbf x_1^T\mathbf x_1)\)</span> is the slope from regressing the omitted predictor on the kept one. The term <span class="math inline">\(\beta_2\hat\delta\)</span> is the <strong>omitted-variable bias</strong>, and it is zero when the two predictors are orthogonal. In the sample, <span class="math inline">\(\hat\beta_{\text{short}} = \hat\beta_1 + \hat\beta_2\hat\delta\)</span> holds with no expectation, where <span class="math inline">\(\hat\beta_1\)</span> and <span class="math inline">\(\hat\beta_2\)</span> are the coefficients from the regression on both predictors.</p>
+<p>Additional reading: ESL 3.2.3.</p>
+</section>
+<section id="also-worth-studying-1" class="level3">
+<h3 class="anchored" data-anchor-id="also-worth-studying-1">Also worth studying</h3>
+<ul>
+<li><strong>Models as approximations:</strong> every model is wrong, so the scientist has to watch for what is importantly wrong.</li>
+<li><strong>Errors and residuals:</strong> the errors <span class="math inline">\(\varepsilon = y - \mathbf x^T\boldsymbol\beta\)</span> are never observed, and the residuals <span class="math inline">\(r = y - \mathbf x^T\hat{\boldsymbol\beta}\)</span> are used as a proxy for them.</li>
+<li><strong>Centering:</strong> when <span class="math inline">\(\mathbf X_1\)</span> is the intercept column alone, partialling out is centering, and the intercept column is sometimes omitted by assuming that <span class="math inline">\(\mathbf y\)</span> and every column of <span class="math inline">\(\mathbf X\)</span> are centered.</li>
+<li><strong>Fitting to residuals:</strong> additive models, boosting, and causal machine learning also fit to residuals, without the guarantee of the partialling-out theorem.</li>
+</ul>
+</section>
+</section>
+<section id="week-3-classification-and-causality-part-1" class="level2">
+<h2 class="anchored" data-anchor-id="week-3-classification-and-causality-part-1">Week 3: classification, and causality (part 1)</h2>
+<p>Notes: <a href="weeks/03-classification-causality/lecture-notes.html">lecture notes</a></p>
+<section id="logistic-regression" class="level3">
+<h3 class="anchored" data-anchor-id="logistic-regression">Logistic regression</h3>
+<p>When the outcome takes the values 0 and 1, its conditional mean is the <strong>class probability</strong> <span class="math inline">\(p(x) = P(Y = 1 \mid X = x)\)</span>. By the optimal model theorem it is the best predictor under squared loss. <strong>Logistic regression</strong> models the log-odds as a linear function of the inputs, <span class="math inline">\(\log\big(p(x)/(1 - p(x))\big) = x^T\beta\)</span>, which keeps the fitted probability between 0 and 1. It is a <strong>generalized linear model</strong> with the logit link. It is fitted by maximum likelihood, and its <strong>deviance</strong> takes the place of the residual sum of squares. Raising <span class="math inline">\(x_j\)</span> by one unit with the other inputs fixed multiplies the odds <span class="math inline">\(p/(1 - p)\)</span> by <span class="math inline">\(e^{\beta_j}\)</span>, the <strong>odds ratio</strong>. A label is predicted by comparing the estimated probability with a <strong>threshold</strong> <span class="math inline">\(c\)</span>. Because the log-odds are linear in <span class="math inline">\(x\)</span>, the <strong>classification boundary</strong>, where <span class="math inline">\(\hat p(x) = c\)</span>, is a hyperplane for every threshold between 0 and 1.</p>
+<p>Additional reading: ISLR 4.1–4.3.</p>
+</section>
+<section id="error-rates-the-roc-curve-and-the-optimal-threshold" class="level3">
+<h3 class="anchored" data-anchor-id="error-rates-the-roc-curve-and-the-optimal-threshold">Error rates, the ROC curve, and the optimal threshold</h3>
+<p>A threshold sorts the predictions into true and false positives and negatives. Lowering it raises both the <strong>true positive rate</strong> <span class="math inline">\(\text{TP}/(\text{TP} + \text{FN})\)</span> and the <strong>false positive rate</strong> <span class="math inline">\(\text{FP}/(\text{FP} + \text{TN})\)</span>. <strong>Accuracy</strong> hides this split, and when positives are rare it can be high for a useless rule. The <strong>ROC curve</strong> plots the true positive rate against the false positive rate over all thresholds. The area under it, the <strong>AUC</strong>, is the probability that a random positive scores above a random negative. Let a false positive cost <span class="math inline">\(c_{FP}\)</span>, a false negative cost <span class="math inline">\(c_{FN}\)</span>, and a correct prediction cost nothing. The <strong>optimal threshold theorem</strong> says that the rule with the smallest expected cost predicts 1 exactly when <span class="math inline">\(p(x) &gt; c^\star = c_{FP}/(c_{FP} + c_{FN})\)</span>. Equal costs give <span class="math inline">\(c^\star = 1/2\)</span>, and the rule that predicts the more probable class is the <strong>Bayes classifier</strong>. With an estimate <span class="math inline">\(\hat p\)</span> in place of <span class="math inline">\(p\)</span>, the rule is only as good as the estimate.</p>
+<p>Additional reading: PPA chapter 2, “Types of errors and successes” and “The Neyman–Pearson lemma”.</p>
+</section>
+<section id="causal-graphs-confounders-and-interventions" class="level3">
+<h3 class="anchored" data-anchor-id="causal-graphs-confounders-and-interventions">Causal graphs, confounders, and interventions</h3>
+<p>A model that predicts well need not say what happens when someone changes an input. A regression coefficient is often read <strong>ceteris paribus</strong>, as the effect of raising one input with the others held fixed. That reading is usually wrong, because the other inputs are rarely held fixed and the association need not be causal. A <strong>causal graph</strong> draws variables as nodes and causes as arrows, and with no cycles it is a <strong>directed acyclic graph</strong> (DAG). A <strong>confounder</strong> obscures the causal relationship between a treatment and an outcome. Adjusting for <span class="math inline">\(Z\)</span> helps when <span class="math inline">\(Z\)</span> is a <strong>common cause</strong> of both and hurts when <span class="math inline">\(Z\)</span> is a consequence of the treatment. A <strong>structural model</strong> gives each variable as a function of its parents and its own noise, with the noises independent. The <strong>intervention</strong> <span class="math inline">\(do(T = t)\)</span> replaces the equation for <span class="math inline">\(T\)</span> with <span class="math inline">\(T = t\)</span>, and <span class="math inline">\(\mathbb E[Y \mid do(T = t)]\)</span> differs in general from <span class="math inline">\(\mathbb E[Y \mid T = t]\)</span>. In the linear model <span class="math inline">\(T = \alpha Z + \varepsilon_T\)</span>, <span class="math inline">\(Y = \tau T + \beta Z + \varepsilon_Y\)</span>, the treated and untreated means of <span class="math inline">\(Y\)</span> differ by <span class="math inline">\(\tau\)</span> plus a <strong>confounding gap</strong> <span class="math inline">\(\beta\big(\mathbb E[Z \mid T = 1] - \mathbb E[Z \mid T = 0]\big)\)</span>, which is omitted-variable bias read causally.</p>
+<p>Additional reading: PPA chapter 9, including “The limitations of observation” and “Confounding”.</p>
+</section>
+<section id="adjustment-and-inverse-propensity-weighting" class="level3">
+<h3 class="anchored" data-anchor-id="adjustment-and-inverse-propensity-weighting">Adjustment and inverse propensity weighting</h3>
+<p>Take the structural model <span class="math inline">\(T = h(Z, \varepsilon_T)\)</span>, <span class="math inline">\(Y = g(T, Z, \varepsilon_Y)\)</span>, with <span class="math inline">\(Z\)</span>, <span class="math inline">\(\varepsilon_T\)</span>, and <span class="math inline">\(\varepsilon_Y\)</span> independent, <span class="math inline">\(Z\)</span> observed, and <span class="math inline">\(T\)</span> discrete. The <strong>adjustment theorem</strong> says that if <span class="math inline">\(P(T = t \mid Z) &gt; 0\)</span> with probability one, then <span class="math inline">\(\mathbb E[Y \mid do(T = t)] = \mathbb E_Z\big[\mathbb E[Y \mid T = t, Z]\big]\)</span>. It is estimated by regressing <span class="math inline">\(Y\)</span> on <span class="math inline">\(T\)</span> and <span class="math inline">\(Z\)</span> and averaging the fit at <span class="math inline">\(T = t\)</span> over <span class="math inline">\(Z\)</span>. When <span class="math inline">\(T\)</span> is randomized, the intervention mean is the ordinary conditional mean. For a binary treatment the <strong>propensity score</strong> <span class="math inline">\(\pi(z) = P(T = 1 \mid Z = z)\)</span> is a class probability, and logistic regression of <span class="math inline">\(T\)</span> on <span class="math inline">\(Z\)</span> estimates it. The <strong>inverse propensity weighting theorem</strong> says that in the same structural model, if <span class="math inline">\(0 &lt; \pi(Z) &lt; 1\)</span> with probability one, then <span class="math inline">\(\mathbb E[Y \mid do(T = 1)] = \mathbb E[TY/\pi(Z)]\)</span>. When <span class="math inline">\(\pi(Z)\)</span> is near 0 or 1, a few units get huge weights and the estimate is unstable. Both results need <span class="math inline">\(Z\)</span> to hold every common cause of <span class="math inline">\(T\)</span> and <span class="math inline">\(Y\)</span> and no consequence of <span class="math inline">\(T\)</span>.</p>
+<p>Additional reading: PPA chapter 9, “Confounding”.</p>
+</section>
+<section id="also-worth-studying-2" class="level3">
+<h3 class="anchored" data-anchor-id="also-worth-studying-2">Also worth studying</h3>
+<ul>
+<li><strong>Logistic regression with many inputs:</strong> separable classes give no finite maximum likelihood estimate, guaranteed when <span class="math inline">\(p \ge n\)</span> with linearly independent design rows. With Gaussian inputs, the estimate is biased when <span class="math inline">\(n/p\)</span> tends to a constant.</li>
+<li><strong>Same slope, different causes:</strong> the regression slope can be about the same when <span class="math inline">\(X\)</span> causes <span class="math inline">\(Y\)</span>, a hidden <span class="math inline">\(U\)</span> causes both, or <span class="math inline">\(Y\)</span> causes <span class="math inline">\(X\)</span>. Intervening on <span class="math inline">\(X\)</span> changes <span class="math inline">\(Y\)</span> only in the first.</li>
+<li><strong>Experiments and observational studies:</strong> experiments intervene while collecting data. Observational studies replace the intervention with assumptions.</li>
+</ul>
+</section>
+</section>
+<section id="week-4-optimization-and-model-fitting" class="level2">
+<h2 class="anchored" data-anchor-id="week-4-optimization-and-model-fitting">Week 4: optimization and model fitting</h2>
+<p>Notes: <a href="weeks/04-optimization/lecture-notes.html">lecture notes</a></p>
+<section id="maximum-likelihood-for-logistic-regression" class="level3">
+<h3 class="anchored" data-anchor-id="maximum-likelihood-for-logistic-regression">Maximum likelihood for logistic regression</h3>
+<p><strong>Maximum likelihood</strong> chooses the parameter that makes the observed data most probable, and least squares is the Gaussian case. In logistic regression, with <span class="math inline">\(p_i(\beta) = 1/(1 + e^{-\mathbf x_i^T\beta})\)</span>, the log-likelihood is <span class="math inline">\(\ell(\beta) = \sum_{i=1}^n [y_i \log p_i + (1 - y_i)\log(1 - p_i)]\)</span>. Its maximizer <span class="math inline">\(\hat\beta\)</span> solves the <strong>logistic score equations</strong> <span class="math inline">\(\mathbf X^T(\mathbf y - \mathbf p(\hat\beta)) = \mathbf 0\)</span>. As in the normal equations, the residual is orthogonal to every column of <span class="math inline">\(\mathbf X\)</span>. There is no closed form, because <span class="math inline">\(\mathbf p(\beta)\)</span> is not linear in <span class="math inline">\(\beta\)</span>. The <strong>Hessian</strong> of <span class="math inline">\(\ell\)</span> is <span class="math inline">\(-\sum_{i=1}^n w_i\,\mathbf x_i\mathbf x_i^T\)</span> with <span class="math inline">\(w_i = p_i(\beta)(1 - p_i(\beta)) &gt; 0\)</span>. The log-likelihood is therefore <strong>concave</strong>, and any finite solution of the score equations is its global maximum. Concavity does not give existence, and with separable classes there is no finite solution. A finite maximizer is unique if <span class="math inline">\(\mathbf X\)</span> has full column rank. <strong>Newton-Raphson</strong> applied to the score equations has the update <span class="math inline">\(\hat\beta_{t+1} = \hat\beta_t + (\mathbf X^T\mathbf W_t\mathbf X)^{-1}\mathbf X^T(\mathbf y - \hat{\mathbf p}_t)\)</span>, with <span class="math inline">\(\hat{\mathbf p}_t = \mathbf p(\hat\beta_t)\)</span> and <span class="math inline">\(\mathbf W_t = \text{diag}[\hat{\mathbf p}_t(1 - \hat{\mathbf p}_t)]\)</span>. The same update is <strong>iteratively reweighted least squares</strong> (IRLS), a weighted least-squares fit with weights <span class="math inline">\(\mathbf W_t\)</span> at each iteration. Each step solves a <span class="math inline">\(p \times p\)</span> system.</p>
+<p>Additional reading: ESL 4.4.1 (optional).</p>
+</section>
+<section id="gradient-descent-and-the-step-size" class="level3">
+<h3 class="anchored" data-anchor-id="gradient-descent-and-the-step-size">Gradient descent and the step size</h3>
+<p><strong>Empirical risk minimization</strong> (ERM) chooses a <strong>function class</strong> <span class="math inline">\(\mathcal F\)</span> and minimizes the empirical risk <span class="math inline">\(\hat R_n\)</span> over it. <strong>Gradient descent</strong> starts at a point <span class="math inline">\(\beta_0\)</span> and repeats the update <span class="math inline">\(\beta_t = \beta_{t-1} - \gamma_t\nabla\hat R_n(\beta_{t-1})\)</span> until a convergence criterion is satisfied, with the <strong>step size</strong> <span class="math inline">\(\gamma_t &gt; 0\)</span> small enough that the loss decreases. It is a <strong>first-order</strong> method that needs only the gradient, while Newton-Raphson also needs the <span class="math inline">\(p \times p\)</span> Hessian. On the quadratic <span class="math inline">\(f(\beta) = \tfrac12 a\beta^2\)</span> with curvature <span class="math inline">\(a &gt; 0\)</span> and a constant step size <span class="math inline">\(\gamma\)</span>, the iterates converge if and only if <span class="math inline">\(0 &lt; \gamma &lt; 2/a\)</span>. With curvatures <span class="math inline">\(a_1 \ge \dots \ge a_d &gt; 0\)</span> and one step size, convergence needs <span class="math inline">\(\gamma &lt; 2/a_1\)</span>. The largest curvature sets the safe step size, and the ratio <span class="math inline">\(a_1/a_d\)</span> sets the speed. For least squares the <span class="math inline">\(a_j\)</span> are the eigenvalues of <span class="math inline">\(2\mathbf X^T\mathbf X/n\)</span>.</p>
+<p>Additional reading: PPA chapter 5, “Optimization”.</p>
+</section>
+<section id="the-descent-lemma-and-stationary-points" class="level3">
+<h3 class="anchored" data-anchor-id="the-descent-lemma-and-stationary-points">The descent lemma and stationary points</h3>
+<p>The gradient <span class="math inline">\(\nabla f\)</span> is <strong><span class="math inline">\(L\)</span>-Lipschitz</strong> if <span class="math inline">\(\|\nabla f(x) - \nabla f(y)\| \le L\,\|x - y\|\)</span> for all <span class="math inline">\(x\)</span> and <span class="math inline">\(y\)</span>. The <strong>descent lemma</strong> says that if <span class="math inline">\(f\)</span> is differentiable and <span class="math inline">\(\nabla f\)</span> is <span class="math inline">\(L\)</span>-Lipschitz, then <span class="math inline">\(f(x - \tfrac1L\nabla f(x)) \le f(x) - \|\nabla f(x)\|^2/(2L)\)</span> for every <span class="math inline">\(x\)</span>. Under the same conditions, every step size <span class="math inline">\(0 &lt; \gamma &lt; 2/L\)</span> decreases <span class="math inline">\(f\)</span> unless the gradient is zero. Least squares has <span class="math inline">\(L = 2\lambda_{\max}(\mathbf X^T\mathbf X)/n\)</span>. The lemma needs no convexity. It does not say that the steps converge, and if they do, the limit can be any <strong>stationary point</strong>, a point where the gradient is zero. Minima and a <strong>saddle point</strong> are stationary, and on a <strong>plateau</strong> the gradient is small and does not shrink. Least squares and logistic regression are convex. A neural network, later in the course, is not, and where gradient descent ends then depends on where it starts. A flat training loss can mean convergence, a plateau, or a step size that has shrunk to nothing, and the norm of the gradient tells these apart.</p>
+<p>Additional reading: PPA chapter 5, “Optimization”, and optionally its section “Analysis of the stochastic gradient method”.</p>
+</section>
+<section id="stochastic-gradient-descent-and-early-stopping" class="level3">
+<h3 class="anchored" data-anchor-id="stochastic-gradient-descent-and-early-stopping">Stochastic gradient descent and early stopping</h3>
+<p>Write <span class="math inline">\(\ell_i(\beta)\)</span> for the loss on row <span class="math inline">\(i\)</span>, so that <span class="math inline">\(\hat R_n(\beta) = \frac1n\sum_{i=1}^n \ell_i(\beta)\)</span>. <strong>Stochastic gradient descent</strong> (SGD) replaces the full gradient with <span class="math inline">\(\nabla\ell_I(\beta)\)</span> for one row <span class="math inline">\(I\)</span> drawn uniformly at random, or with the average over a random batch of rows (<strong>mini-batch</strong> SGD). With the data and <span class="math inline">\(\beta\)</span> held fixed, <span class="math inline">\(\mathbb E_I[\nabla\ell_I(\beta)] = \nabla\hat R_n(\beta)\)</span>, so the stochastic gradient is unbiased for the full gradient. A batch of <span class="math inline">\(b\)</span> rows drawn independently with replacement is also unbiased, with the variance of each coordinate equal to that of one row’s gradient divided by <span class="math inline">\(b\)</span>. A step is not guaranteed to decrease the training loss, and the step sizes must shrink, with <span class="math inline">\(\sum_t \gamma_t = \infty\)</span> and <span class="math inline">\(\sum_t \gamma_t^2\)</span> finite. <strong>Early stopping</strong> controls model complexity by stopping the algorithm before convergence. The number of steps is a tuning parameter, and diagnostics computed from the training loss do not show where to stop. If held-out rows are used to choose the step, their error at the chosen step is biased downward as an estimate of that model’s error.</p>
+<p>Additional reading: PPA chapter 5, “Optimization”, through “The SGD quick start guide”.</p>
+</section>
+<section id="biasvariance-decomposition-for-erm-and-no-free-lunch" class="level3">
+<h3 class="anchored" data-anchor-id="biasvariance-decomposition-for-erm-and-no-free-lunch">Bias–variance decomposition for ERM, and no free lunch</h3>
+<p>Let <span class="math inline">\(f^\star\)</span> minimize the risk <span class="math inline">\(R\)</span> over all predictors, <span class="math inline">\(f_{\mathcal F}\)</span> minimize <span class="math inline">\(R\)</span> over the class <span class="math inline">\(\mathcal F\)</span>, and <span class="math inline">\(\hat f\)</span> minimize <span class="math inline">\(\hat R_n\)</span> over <span class="math inline">\(\mathcal F\)</span>. The <strong>bias–variance decomposition, ERM form</strong>, is <span class="math inline">\(R(\hat f) = R(f^\star) + [R(\hat f) - R(f_{\mathcal F})] + [R(f_{\mathcal F}) - R(f^\star)]\)</span>. The first bracket is the <strong>estimation error</strong> and the second is the <strong>approximation error</strong>, and both are <span class="math inline">\(\ge 0\)</span>. The approximation error is fixed when the class is chosen. The estimation error depends on the sample and can include bias as well as variance. <strong>No free lunch</strong> says that no method has lower error than every other on every distribution, so choosing a method is an assumption about the world. It does not say that all methods are equally good.</p>
+</section>
+<section id="also-worth-studying-3" class="level3">
+<h3 class="anchored" data-anchor-id="also-worth-studying-3">Also worth studying</h3>
+<ul>
+<li><strong>Intercept and fitted probabilities:</strong> with an intercept column, the fitted probabilities average to the observed proportion of 1s on the training rows.</li>
+<li><strong>Zero curvature:</strong> a direction with <span class="math inline">\(a_j = 0\)</span>, as in least squares with <span class="math inline">\(p &gt; n\)</span>, never moves under gradient descent.</li>
+<li><strong>Curvature at a stationary point:</strong> all-positive Hessian eigenvalues give a strict local minimum, a negative one rules out a minimum, and zeros with none negative are inconclusive.</li>
+<li><strong>Cost per step:</strong> the least-squares formula costs about <span class="math inline">\(np^2 + p^3\)</span> operations once, a full gradient step <span class="math inline">\(np\)</span>, and a step on <span class="math inline">\(b\)</span> rows <span class="math inline">\(bp\)</span>. An epoch is <span class="math inline">\(n\)</span> single-row steps.</li>
+<li><strong>Constant functions as the class:</strong> with squared loss and <span class="math inline">\(\hat f = \bar y\)</span> from an i.i.d. sample, the approximation error is <span class="math inline">\(\mathrm{Var}(f^\star(X))\)</span> and the expected estimation error is <span class="math inline">\(\mathrm{Var}(Y)/n\)</span>.</li>
+<li><strong>No free lunch for binary classification:</strong> for any method and training size <span class="math inline">\(n\)</span>, some distribution on a domain of more than <span class="math inline">\(2n\)</span> points has a perfect predictor and gives expected 0–1 error at least <span class="math inline">\(1/4\)</span>.</li>
+</ul>
+</section>
+</section>
+<section id="week-5-functional-structures" class="level2">
+<h2 class="anchored" data-anchor-id="week-5-functional-structures">Week 5: functional structures</h2>
+<p>Notes: <a href="weeks/05-validation/lecture-notes.html">lecture notes</a></p>
+<section id="training-selection-and-test-sets" class="level3">
+<h3 class="anchored" data-anchor-id="training-selection-and-test-sets">Training, selection, and test sets</h3>
+<p>The data are split once, at random, before looking at them. The <strong>training set</strong> is for fitting. The <strong>selection set</strong>, which books call the validation set, is for choosing among fits: a method, or the value of its <strong>tuning parameter</strong>, which sets how closely the fit follows the data. The <strong>test set</strong> is reserved and used once, to give one number for the chosen model with its standard error. A row can score a model only if nothing about the model was chosen on it. The chosen model is refitted on the training and selection rows before the test set is opened.</p>
+</section>
+<section id="ridge-regression-and-the-lasso" class="level3">
+<h3 class="anchored" data-anchor-id="ridge-regression-and-the-lasso">Ridge regression and the lasso</h3>
+<p><strong>Penalized regression</strong> adds a penalty <span class="math inline">\(\mathcal P_\lambda(\beta)\)</span> to the least squares objective. The estimator is <strong>regularized</strong>, or shrunk toward values that decrease the penalty. <strong>Ridge regression</strong> minimizes <span class="math inline">\(\|\mathbf y - \mathbf X\beta\|_2^2 + \lambda\|\beta\|^2\)</span>, with <span class="math inline">\(\|\beta\|^2 = \sum_{j=1}^p \beta_j^2\)</span> and <span class="math inline">\(\lambda &gt; 0\)</span>. The <strong>ridge estimator</strong> is <span class="math inline">\(\hat\beta_\lambda = (\mathbf X^T\mathbf X + \lambda I)^{-1}\mathbf X^T\mathbf y\)</span>. The matrix <span class="math inline">\(\mathbf X^T\mathbf X + \lambda I\)</span> is invertible for every <span class="math inline">\(\lambda &gt; 0\)</span>, because <span class="math inline">\(\mathbf X^T\mathbf X\)</span> is positive semidefinite, so there is one solution, even when <span class="math inline">\(p &gt; n\)</span>. As <span class="math inline">\(\lambda \to 0\)</span> the estimator tends to least squares, when that exists, and as <span class="math inline">\(\lambda \to \infty\)</span> it tends to <span class="math inline">\(\mathbf 0\)</span>. The <strong>lasso</strong> uses the 1-norm <span class="math inline">\(\|\beta\|_1 = \sum_{j=1}^p |\beta_j|\)</span> where ridge uses the squared 2-norm. It minimizes <span class="math inline">\(\frac{1}{2n}\|\mathbf y - \mathbf X\beta\|_2^2\)</span> subject to <span class="math inline">\(\|\beta\|_1 \le t\)</span>, or in Lagrangian form it minimizes <span class="math inline">\(\frac{1}{2n}\|\mathbf y - \mathbf X\beta\|_2^2 + \lambda\|\beta\|_1\)</span>. The two forms give the same family of solutions as <span class="math inline">\(t\)</span> and <span class="math inline">\(\lambda\)</span> vary. A <strong>solution path</strong> shows every coefficient of <span class="math inline">\(\hat\beta_\lambda\)</span> as <span class="math inline">\(\lambda\)</span> varies. Lasso coefficients are exactly zero over whole ranges of <span class="math inline">\(\lambda\)</span>, and no ridge path stays at zero over a range of <span class="math inline">\(\lambda\)</span>.</p>
+<p>Additional reading: ISLR 6.2.1–6.2.2.</p>
+</section>
+<section id="splines-and-additive-models" class="level3">
+<h3 class="anchored" data-anchor-id="splines-and-additive-models">Splines and additive models</h3>
+<p>A <strong>basis</strong> is a set of fixed functions <span class="math inline">\(b_1(x), \ldots, b_J(x)\)</span> of one input, combined by least squares as <span class="math inline">\(f(x) = \beta_0 + \sum_{j=1}^J \beta_j\, b_j(x)\)</span>, a regression on <span class="math inline">\(J\)</span> new columns. A <strong>natural cubic spline</strong> is cubic between points called <strong>knots</strong>, joined at each knot with two continuous derivatives, and linear beyond the end knots. The basis size <span class="math inline">\(J\)</span> is the tuning parameter, and at <span class="math inline">\(J = n\)</span> the curve passes through every point. For a link function <span class="math inline">\(g\)</span>, <strong>linearity</strong> gives each predictor a coefficient, and <strong>additivity</strong> gives each a function, <span class="math inline">\(g(\mathbb E[\mathbf y \mid \mathbf X]) = \beta_0 + f_1(\mathbf x_1) + \cdots + f_p(\mathbf x_p)\)</span>. Only the sum is determined, so each <span class="math inline">\(f_j\)</span> is centered. When each <span class="math inline">\(f_j\)</span> is a spline with <span class="math inline">\(J\)</span> basis functions and <span class="math inline">\(g\)</span> is the identity, the model is one least squares fit on <span class="math inline">\(pJ\)</span> columns and an intercept. With a link it is the <strong>generalized additive model</strong> (GAM). An additive model cannot represent a relationship between one input and the outcome that depends on another input.</p>
+<p>Additional reading: ISLR 7.3–7.4; skim 7.6; ISLR 7.7, and the GAM part of the lab in 7.8.</p>
+</section>
+<section id="trees-random-forests-and-neural-networks" class="level3">
+<h3 class="anchored" data-anchor-id="trees-random-forests-and-neural-networks">Trees, random forests, and neural networks</h3>
+<p>A <strong>regression tree</strong> is a sequence of yes-or-no questions, each about one input, ending in a <strong>leaf</strong> that predicts the mean outcome of its training rows. Each leaf is a rectangle, so the prediction is a step function. A tree is grown by <strong>recursive splitting</strong> to a maximum depth, the tuning parameter here, and the procedure is <strong>greedy</strong>: no split looks ahead. A tree has high variance. A <strong>random forest</strong> averages hundreds of trees, each grown on a resample of the training rows with a random subset of the inputs offered at each split. It can nearly reproduce its training rows. In a <strong>neural network</strong> with one hidden layer, <strong>hidden unit</strong> <span class="math inline">\(k\)</span> is a logistic regression of the inputs, <span class="math inline">\(h_k(x) = g^{-1}(w_{k0} + w_k^T x)\)</span> with <span class="math inline">\(g\)</span> the logit link. The output is a linear regression on the <span class="math inline">\(M\)</span> hidden units, <span class="math inline">\(f(x) = \beta_0 + \sum_{k=1}^M \beta_k\, h_k(x)\)</span>. The hidden units are a basis fitted to the data along with the coefficients, by gradient-based optimization of a loss that is not convex. <span class="math inline">\(M\)</span> is the tuning parameter.</p>
+<p>Additional reading: ISLR 8.1.1; skim 8.1.2–8.1.4; ISLR 8.2.1–8.2.2.</p>
+</section>
+<section id="functional-structure-and-the-optimism-theorem" class="level3">
+<h3 class="anchored" data-anchor-id="functional-structure-and-the-optimism-theorem">Functional structure and the optimism theorem</h3>
+<p>Each family of models has a <strong>functional structure</strong>, the shape its predictors can take, and each is a bet on the shape of <span class="math inline">\(f^\star\)</span>. A problem can be wide or tall, sparse or dense, smooth or discontinuous, and additive or interactive, which are four separate questions. The lasso assumes that few inputs matter. Splines, <span class="math inline">\(k\)</span>-nearest neighbors, and networks assume smoothness, trees assume steps, and trees, forests, <span class="math inline">\(k\)</span>-nearest neighbors, and networks allow interactions. By the <strong>no free lunch theorem</strong>, no method has lower error than every other on every distribution. Let the training data be i.i.d. draws from the population and <span class="math inline">\(\mathcal F\)</span> a class fixed before the data are seen. Let <span class="math inline">\(f_{\mathcal F}\)</span> have the smallest risk in <span class="math inline">\(\mathcal F\)</span> and <span class="math inline">\(\hat f\)</span> be the <strong>empirical risk minimizer</strong> over <span class="math inline">\(\mathcal F\)</span>, with finite risks and both minimizers existing. The <strong>optimism theorem</strong> says that <span class="math inline">\(\mathbb E[\hat R_n(\hat f)] \le R(f_{\mathcal F}) \le \mathbb E[R(\hat f)]\)</span>, with the expectations over the training data. Training error underestimates the risk on average. The theorem covers least squares, regression on a spline basis with knots fixed in advance, and ridge or the lasso in constrained form with a fixed bound <span class="math inline">\(t\)</span>.</p>
+<p>Additional reading: PPA chapter 6, “Generalization gap” (optional).</p>
+</section>
+<section id="also-worth-studying-4" class="level3">
+<h3 class="anchored" data-anchor-id="also-worth-studying-4">Also worth studying</h3>
+<ul>
+<li><strong>Conventions for a penalty:</strong> the intercept is not penalized, columns are standardized first, and the factor <span class="math inline">\(\frac{1}{2n}\)</span> puts the lasso’s <span class="math inline">\(\lambda\)</span> on a different scale from ridge’s.</li>
+<li><strong>Three simulated truths:</strong> on sparse linear, additive smooth, and two-input step truths, the family with the matching structure (lasso, additive fit, tree) was near the noise variance.</li>
+<li><strong>Where the optimism theorem does not apply:</strong> ridge or the lasso penalized at a fixed <span class="math inline">\(\lambda\)</span>, a greedy tree, a forest, <span class="math inline">\(k\)</span>-nearest neighbors, a fitted network, and any tuning parameter chosen on the data.</li>
+<li><strong>Selection score of the winner:</strong> a tuning parameter chosen on the selection set minimizes an empirical risk over the candidates, so the winner’s selection score underestimates its risk on average.</li>
+</ul>
+</section>
+</section>
+<section id="week-7-tuning-and-regularization" class="level2">
+<h2 class="anchored" data-anchor-id="week-7-tuning-and-regularization">Week 7: tuning and regularization</h2>
+<p>Notes: <a href="weeks/07-regularization-highdim/lecture-notes.html">lecture notes</a></p>
+<section id="cross-validation" class="level3">
+<h3 class="anchored" data-anchor-id="cross-validation">Cross-validation</h3>
+<p>A tuning parameter such as <span class="math inline">\(\lambda\)</span> can be chosen by <strong><span class="math inline">\(K\)</span>-fold cross-validation</strong> (CV), which splits the data into <span class="math inline">\(K\)</span> disjoint <strong>folds</strong> and holds each out once. With <span class="math inline">\(\hat f^{(k)}_\lambda\)</span> the model fitted without fold <span class="math inline">\(k\)</span> and <span class="math inline">\(\hat R_k\)</span> its error on that fold, <span class="math inline">\(\hat\lambda\)</span> minimizes <span class="math inline">\(\hat R_{K\text{-cv}}(\lambda) = \frac1K\sum_{k=1}^K \hat R_k\big(\hat f^{(k)}_\lambda\big)\)</span>. The model is then refit at <span class="math inline">\(\hat\lambda\)</span> on the entire dataset. The entire model-building pipeline goes inside each fold, including standardizing, selecting inputs, and tuning. Refining a model many times against one test set is <strong>training on the testing data</strong>, after which the test error underestimates the true test error. Each fit uses the share <span class="math inline">\((K-1)/K\)</span> of the rows, so the score is pessimistic. A larger <span class="math inline">\(K\)</span> gives lower bias and more variance, and often <span class="math inline">\(K = 5\)</span> or <span class="math inline">\(10\)</span>. The bars that software draws on a CV curve are a heuristic, because the folds share fitting rows. The <strong>one-standard-error rule</strong> chooses the largest <span class="math inline">\(\lambda\)</span> whose CV error is within one bar of the minimum. The CV error at the minimum is biased low, because the minimum is chosen on the same rows.</p>
+<p>Additional reading: ISLR 5.1 and 6.2.3; ESL 7.2 and 7.10.2; PPA chapter 8, “Datasets”.</p>
+</section>
+<section id="the-nearest-neighbor-rate" class="level3">
+<h3 class="anchored" data-anchor-id="the-nearest-neighbor-rate">The nearest-neighbor rate</h3>
+<p>Fix the inputs, let <span class="math inline">\(y_i = f^\star(x_i) + \varepsilon_i\)</span> with independent noise of mean <span class="math inline">\(0\)</span> and variance <span class="math inline">\(\sigma^2\)</span>, and assume <span class="math inline">\(f^\star\)</span> is <strong><span class="math inline">\(L\)</span>-Lipschitz</strong>, <span class="math inline">\(|f^\star(x) - f^\star(x')| \le L\,\|x - x'\|\)</span> for all <span class="math inline">\(x, x'\)</span>. With <span class="math inline">\(r_k(x_0)\)</span> the distance from <span class="math inline">\(x_0\)</span> to its <span class="math inline">\(k\)</span>th nearest training input, the <strong><span class="math inline">\(k\)</span>-NN rate</strong> bound for the <span class="math inline">\(k\)</span>-nearest-neighbor estimate <span class="math inline">\(\hat f_k\)</span> is <span class="math inline">\(\mathbb E\big[(\hat f_k(x_0) - f^\star(x_0))^2 \mid \text{inputs}\big] \le L^2 r_k(x_0)^2 + \sigma^2/k\)</span>. For <span class="math inline">\(p\)</span> inputs, i.i.d. uniform on <span class="math inline">\([0, 1]^p\)</span>, and <span class="math inline">\(x_0\)</span> away from the boundary, the <strong>nearest-neighbor distance lemma</strong> says <span class="math inline">\(\mathbb E\big[r_k(x_0)^2\big] \le C_p (k/n)^{2/p}\)</span>, with <span class="math inline">\(C_p\)</span> depending on <span class="math inline">\(p\)</span> only. With the noise independent of the inputs, the two terms balance at <span class="math inline">\(k = c\,n^{2/(p+2)}\)</span>, where the error is at most <span class="math inline">\(C\,n^{-2/(p+2)}\)</span>, for <span class="math inline">\(c\)</span> and <span class="math inline">\(C\)</span> not depending on <span class="math inline">\(n\)</span>. By the <strong>minimax rate</strong> result, no estimator has a faster rate uniformly over all <span class="math inline">\(L\)</span>-Lipschitz <span class="math inline">\(f^\star\)</span> in <span class="math inline">\(p\)</span> dimensions. As in the <strong>no free lunch theorem</strong>, a faster rate needs a stronger assumption. Up to constants, under <strong>additivity</strong> (a sum of a fixed number of Lipschitz one-input curves, with design conditions) the rate is <span class="math inline">\(n^{-2/3}\)</span>, and under <strong>sparsity</strong> (linear with <span class="math inline">\(s\)</span> nonzero coefficients among <span class="math inline">\(p\)</span>, with design and noise conditions) the lasso’s prediction error is at most about <span class="math inline">\(s\log p/n\)</span>.</p>
+<p>Additional reading: ISLR 3.5; ESL 2.5.</p>
+</section>
+<section id="shrinkage-in-the-identity-design" class="level3">
+<h3 class="anchored" data-anchor-id="shrinkage-in-the-identity-design">Shrinkage in the identity design</h3>
+<p>Ridge minimizes <span class="math inline">\(\|\mathbf y - \mathbf X\beta\|_2^2 + \lambda\|\beta\|_2^2\)</span>, and the lasso minimizes <span class="math inline">\(\|\mathbf y - \mathbf X\beta\|_2^2 + \lambda\|\beta\|_1\)</span>, with no factor on the squared error. In the <strong>identity design</strong> <span class="math inline">\(\mathbf X = I\)</span>, so <span class="math inline">\(n = p\)</span>, <span class="math inline">\(\mathbf y = \beta + \boldsymbol\varepsilon\)</span>, least squares gives <span class="math inline">\(\hat\beta = \mathbf y\)</span>, and each objective splits into one problem per coefficient. Ridge gives <span class="math inline">\(\hat\beta_{\lambda,j} = y_j/(1 + \lambda)\)</span>. The lasso gives <strong>soft thresholding</strong>, <span class="math inline">\(\hat\beta_{\lambda,j} = \mathrm{sign}(y_j)\big(|y_j| - \tfrac{\lambda}{2}\big)_+\)</span> with <span class="math inline">\((u)_+ = \max(u, 0)\)</span>, which is exactly zero whenever <span class="math inline">\(|y_j| \le \lambda/2\)</span>. With a factor <span class="math inline">\(\tfrac12\)</span> on the squared error the threshold would be <span class="math inline">\(\lambda\)</span>. With independent noise of mean <span class="math inline">\(0\)</span> and variance <span class="math inline">\(\sigma^2 &gt; 0\)</span>, ridge has bias <span class="math inline">\(-\lambda\beta_j/(1 + \lambda)\)</span> and variance <span class="math inline">\(\sigma^2/(1 + \lambda)^2\)</span> per coefficient. The <strong>bias–variance decomposition, ridge form</strong> is <span class="math inline">\(\mathrm{MSE}(\lambda) = \mathbb E\|\hat\beta_\lambda - \beta\|^2 = \sum_{j=1}^p \big(\lambda^2\beta_j^2 + \sigma^2\big)/(1 + \lambda)^2\)</span>. Its slope at <span class="math inline">\(\lambda = 0\)</span> is <span class="math inline">\(-2p\sigma^2 &lt; 0\)</span>, so for every <span class="math inline">\(\beta\)</span> some <span class="math inline">\(\lambda &gt; 0\)</span> has smaller MSE than least squares. This can fail for large <span class="math inline">\(\lambda\)</span>. The best <span class="math inline">\(\lambda\)</span> is noise over signal, <span class="math inline">\(\sigma^2/\big(\frac1p\sum_{j=1}^p \beta_j^2\big)\)</span>, which is unknown because <span class="math inline">\(\beta\)</span> and <span class="math inline">\(\sigma^2\)</span> are.</p>
+<p>Additional reading: ISLR 6.2.1–6.2.2, including “A simple special case for ridge regression and the lasso”; ISLR 6.4; ESL 3.4.1–3.4.3.</p>
+</section>
+<section id="the-smoothing-penalty" class="level3">
+<h3 class="anchored" data-anchor-id="the-smoothing-penalty">The smoothing penalty</h3>
+<p>A spline can be tuned without choosing its number <span class="math inline">\(J\)</span> of basis functions. Take a large <span class="math inline">\(J\)</span> as a ceiling and penalize <strong>wiggliness</strong>, minimizing <span class="math inline">\(\sum_{i=1}^n \big(y_i - f(x_i)\big)^2 + \lambda\int f''(x)^2\,dx\)</span>. At <span class="math inline">\(\lambda = 0\)</span> this is the unpenalized fit with <span class="math inline">\(J\)</span> basis functions, and as <span class="math inline">\(\lambda \to \infty\)</span> it forces <span class="math inline">\(f'' = 0\)</span>, a straight line. In practice <span class="math inline">\(\lambda\)</span> is chosen by <strong>generalized cross-validation</strong> (GCV), an approximation to leave-one-out cross-validation (<span class="math inline">\(K = n\)</span>). In an orthonormal basis that makes the penalty diagonal, the penalized coefficient is the unpenalized one divided by <span class="math inline">\(1 + \lambda w_j\)</span>, where <span class="math inline">\(w_j \ge 0\)</span> is the wiggliness of basis function <span class="math inline">\(j\)</span>. This is ridge’s formula from the identity design, with a weight. The straight line has <span class="math inline">\(w = 0\)</span> and is never shrunk.</p>
+<p>Additional reading: ISLR 7.5.1–7.5.2.</p>
+</section>
+<section id="double-descent" class="level3">
+<h3 class="anchored" data-anchor-id="double-descent">Double descent</h3>
+<p>In the bias–variance trade-off, expected test error against flexibility is a U. Past the <strong>interpolation threshold</strong>, where the training error reaches zero, the test error can fall again. This is <strong>double descent</strong>. For splines with <span class="math inline">\(J\)</span> basis functions fitted to <span class="math inline">\(n\)</span> points, there are many fits with zero training error beyond <span class="math inline">\(J = n\)</span>, and the one used has the smallest <span class="math inline">\(\|\beta\|\)</span>, ridge’s limit as <span class="math inline">\(\lambda \to 0\)</span>. In a simulation its test error is a U up to <span class="math inline">\(J = n\)</span>, spikes just past it, and then descends a second time. Ridge with <span class="math inline">\(\lambda\)</span> chosen by cross-validation never interpolates and has no spike. The bias–variance decomposition always holds, and past <span class="math inline">\(J = n\)</span> more basis functions do not mean more flexibility.</p>
+<p>Additional reading: ISLR 10.8; PPA chapter 6, “Generalization gap” and “Overparameterization: empirical phenomena”; Belkin, Hsu, Ma, and Mandal (2019).</p>
+</section>
+<section id="also-worth-studying-5" class="level3">
+<h3 class="anchored" data-anchor-id="also-worth-studying-5">Also worth studying</h3>
+<ul>
+<li><strong>How cross-validation goes wrong:</strong> duplicate rows on both sides of a fold, a random split against a split in time, and inputs chosen on all the rows before cross-validating.</li>
+<li><strong>Reading the rates:</strong> the minimax rate is a worst case over all <span class="math inline">\(L\)</span>-Lipschitz functions, and a particular <span class="math inline">\(f^\star\)</span> can do better. The three rates bound different quantities.</li>
+<li><strong>Stein’s paradox:</strong> the sample mean of <span class="math inline">\(N(\mu, \sigma^2 I)\)</span> data is inadmissible if <span class="math inline">\(p &gt; 2\)</span>. The James–Stein estimator shrinks it toward a point chosen in advance, and bias is not always bad.</li>
+<li><strong>A fixed <span class="math inline">\(\lambda\)</span> and a data-chosen <span class="math inline">\(\hat\lambda\)</span>:</strong> the two lasso estimates differ in general, and results about the first, such as the sparse rate, may not apply to the second.</li>
+</ul>
+</section>
+</section>
+<section id="week-8-additivity-vs-interactions-and-ensembles" class="level2">
+<h2 class="anchored" data-anchor-id="week-8-additivity-vs-interactions-and-ensembles">Week 8: additivity vs interactions, and ensembles</h2>
+<p>Notes: <a href="weeks/08-additive/lecture-notes.html">lecture notes</a></p>
+<section id="additive-models-and-backfitting" class="level3">
+<h3 class="anchored" data-anchor-id="additive-models-and-backfitting">Additive models and backfitting</h3>
+<p>In an <strong>additive model</strong>, a plot of each fitted curve takes the place of a coefficient. The <strong>backfitting algorithm</strong> fits the curves one at a time, starting with <span class="math inline">\(\hat\beta_0 = \bar y\)</span> and every curve at zero. For each <span class="math inline">\(j\)</span> in turn, compute the <strong>partial residual</strong>, which is <span class="math inline">\(\mathbf y\)</span> minus <span class="math inline">\(\hat\beta_0\)</span> and the latest fits of the other curves. Set <span class="math inline">\(\hat f_j\)</span> to a one-input smoother of it on <span class="math inline">\(\mathbf x_j\)</span>, centered to mean zero, and repeat until the fitted values barely change. Centering keeps the constants from drifting between the components, since only their sum is determined. With centered inputs and a line for each component, the fixed point satisfies the normal equations, so it is the least-squares fit that the partialling-out theorem describes. Backfitting is slow when inputs are strongly related.</p>
+<p>Additional reading: ISLR 7.7.1; ESL 9.1.1 (optional).</p>
+</section>
+<section id="interactions-partial-dependence-and-mediators" class="level3">
+<h3 class="anchored" data-anchor-id="interactions-partial-dependence-and-mediators">Interactions, partial dependence, and mediators</h3>
+<p>For an additive fit, the partial dependence on <span class="math inline">\(x_j\)</span> is <span class="math inline">\(\hat f_j\)</span> plus a constant, so the fitted curves are the model’s <strong>partial dependence plots</strong>. Two inputs <strong>interact</strong> when the relationship between the average of <span class="math inline">\(Y\)</span> and <span class="math inline">\(x_j\)</span> varies with the value of another input <span class="math inline">\(x_k\)</span>. An additive model is then misspecified, and a fitted curve can be nearly flat when the dependence on <span class="math inline">\(x_j\)</span> cancels on averaging over <span class="math inline">\(x_k\)</span>. A <strong>mediator</strong> is a consequence of the treatment that in turn affects the outcome. Each plot holds the other inputs fixed, so with a mediator in the model the plot for the treatment shows the <strong>direct path</strong> only. In a model without the mediator, the plot for the treatment includes the path through it. The adjustment theorem’s condition is to adjust for common causes of the treatment and the outcome, and for no consequence of the treatment. Whether a question asks about the total or the direct dependence is not a statistical question.</p>
+</section>
+<section id="regression-trees-and-pruning" class="level3">
+<h3 class="anchored" data-anchor-id="regression-trees-and-pruning">Regression trees and pruning</h3>
+<p>A split in a regression tree asks whether one input is below a cutoff, and each side, a <strong>leaf</strong>, predicts the mean outcome of its training points. The residual sum of squares (RSS) of a split is the sum of the squared errors on both sides. Growing a tree is <strong>recursive</strong>: choose the split with the smallest RSS, then run the same search inside each leaf. It is <strong>greedy</strong>, so a weak split that would enable a strong one below it can be missed. A large tree is therefore grown first and then pruned, and a tree grown until it cannot split memorizes its training data. For each <span class="math inline">\(\alpha \ge 0\)</span>, <strong>pruning</strong> chooses the sub-tree that minimizes <span class="math inline">\(\text{RSS} + \alpha \times (\text{number of leaves})\)</span>, where <span class="math inline">\(\alpha\)</span> is the <strong>cost-complexity penalty</strong> per leaf. The sub-trees are nested as <span class="math inline">\(\alpha\)</span> grows, and <span class="math inline">\(\alpha\)</span> is chosen by cross-validation or on held-out data.</p>
+<p>Additional reading: ISLR 8.1.</p>
+</section>
+<section id="bagging-and-random-forests" class="level3">
+<h3 class="anchored" data-anchor-id="bagging-and-random-forests">Bagging and random forests</h3>
+<p><strong>Bagging</strong> (bootstrap aggregating) resamples the training data with replacement <span class="math inline">\(B\)</span> times and fits a model <span class="math inline">\(\hat f^b\)</span> on each bootstrap sample. It combines them by the mean for regression, <span class="math inline">\(\hat f_\text{bag} = \frac1B \sum_{b=1}^B \hat f^b\)</span>, or by majority vote for classification. The <strong>correlated-average variance</strong> result: if <span class="math inline">\(V_1, \ldots, V_B\)</span> each have variance <span class="math inline">\(\tau^2 &gt; 0\)</span> and every pair has correlation <span class="math inline">\(\rho\)</span>, then <span class="math inline">\(\mathrm{Var}\big(\frac1B \sum_{b=1}^B V_b\big) = \rho\tau^2 + (1 - \rho)\tau^2/B\)</span>. With <span class="math inline">\(V_b\)</span> the prediction of tree <span class="math inline">\(b\)</span> at one input, more trees shrink only the second term. A <strong>random forest</strong> is bagging in which each split chooses among a random subset of the <span class="math inline">\(p\)</span> predictors. The trees are then typically less correlated, which lowers <span class="math inline">\(\rho\tau^2\)</span>, and a smaller subset can raise <span class="math inline">\(\tau^2\)</span> a little. About <span class="math inline">\(1/e \approx 0.37\)</span> of the training rows are <strong>out of bag</strong> for each tree, left out of its bootstrap sample. Predicting each row from only the trees that left it out gives an estimate of test error. Once that score has been used to choose a tuning parameter, it is a validation score.</p>
+<p>Additional reading: ISLR 8.1.3, 8.2.1, and 8.2.2.</p>
+</section>
+<section id="boosting" class="level3">
+<h3 class="anchored" data-anchor-id="boosting">Boosting</h3>
+<p><strong>Boosting</strong> adds up small trees grown one after another, which can be <strong>weak learners</strong> such as <strong>stumps</strong>, trees with one split. For squared loss, <span class="math inline">\(L(\mathbf f) = \sum_{i=1}^n \frac12 (y_i - f_i)^2\)</span> and <span class="math inline">\(-\partial L/\partial f_i = y_i - f_i\)</span>, so the negative gradient in the fitted values <span class="math inline">\(f_i\)</span> is the residual vector. A gradient step gives no prediction at a new <span class="math inline">\(x\)</span>, so boosting sets <span class="math inline">\(\hat f^{(0)} = \bar y\)</span> and <span class="math inline">\(\hat f^{(b)} = \hat f^{(b-1)} + \gamma\, \hat t_b\)</span>, where <span class="math inline">\(\hat t_b\)</span> is a small tree fitted to the residuals <span class="math inline">\(y_i - \hat f^{(b-1)}(x_i)\)</span> and <span class="math inline">\(\gamma\)</span> is the <strong>learning rate</strong>. The descent is approximate. Boosting is tuned by the number of iterations <span class="math inline">\(B\)</span>, the tree depth <span class="math inline">\(d\)</span>, and <span class="math inline">\(\gamma\)</span>. It can overfit with large <span class="math inline">\(B\)</span>, and stopping when the tuning error turns is early stopping. A sum of stumps is an additive model, and trees of depth <span class="math inline">\(d\)</span> give interactions of up to <span class="math inline">\(d\)</span> inputs. Forests average large trees, each with high variance, to lower the variance. Boosting adds weak learners, each with high bias, to lower the bias.</p>
+<p>Additional reading: ISLR 8.2.3; ESL 10.10 and 10.11–10.12 (optional).</p>
+</section>
+<section id="also-worth-studying-6" class="level3">
+<h3 class="anchored" data-anchor-id="also-worth-studying-6">Also worth studying</h3>
+<ul>
+<li><strong>Backfitting as coordinate descent:</strong> with one coefficient per input, each update is a coordinate descent step on the RSS. Gram–Schmidt residualizes the inputs once, and backfitting residualizes <span class="math inline">\(\mathbf y\)</span> iteratively.</li>
+<li><strong>Risk of the selected model:</strong> for <span class="math inline">\(K\)</span> candidates fixed before the <span class="math inline">\(m\)</span> tuning rows are seen, with 0–1 loss, the lowest-scoring candidate has risk below <span class="math inline">\(R_{k^\star} + 2t_K\)</span> with probability at least <span class="math inline">\(1 - \delta\)</span>, where <span class="math inline">\(k^\star\)</span> is the lowest-risk candidate and <span class="math inline">\(t_K = \sqrt{\log(2K/\delta)/(2m)}\)</span>. Its reported score is still biased low.</li>
+</ul>
+</section>
+</section>
+<section id="week-9-uncertainty-and-interpretation" class="level2">
+<h2 class="anchored" data-anchor-id="week-9-uncertainty-and-interpretation">Week 9: uncertainty and interpretation</h2>
+<p>Notes: <a href="weeks/09-uncert-interp/intervals-calibration.html">Prediction intervals and calibration</a> (reading note) · <a href="weeks/09-uncert-interp/lecture-notes.html">lecture notes</a></p>
+<section id="prediction-intervals-and-quantile-regression" class="level3">
+<h3 class="anchored" data-anchor-id="prediction-intervals-and-quantile-regression">Prediction intervals and quantile regression</h3>
+<p>The <strong>decision principle</strong> is to choose the prediction <span class="math inline">\(\hat y\)</span> that minimizes the expected loss given the inputs, <span class="math inline">\(\mathbb E[\ell(Y, \hat y) \mid X = x]\)</span>. Squared error gives the conditional mean, and absolute error the conditional median. The <strong>pinball loss</strong> is <span class="math inline">\(\rho_\tau(y - \hat y) = (y - \hat y)\big(\tau - \mathbf 1\{y &lt; \hat y\}\big)\)</span>. The <strong>quantile optimality theorem</strong> says that if <span class="math inline">\(Y\)</span> given <span class="math inline">\(X = x\)</span> has a continuous distribution with a finite mean, the conditional <span class="math inline">\(\tau\)</span>-quantile <span class="math inline">\(q_\tau(x)\)</span> minimizes the expected pinball loss. <strong>Quantile regression</strong> minimizes the average pinball loss <span class="math inline">\(\frac1n\sum_i \rho_\tau(y_i - f(x_i))\)</span> over a class of functions <span class="math inline">\(f\)</span>, and two quantile fits give a <strong>local interval</strong>, <span class="math inline">\(\hat C(x) = [\hat q_{0.05}(x), \hat q_{0.95}(x)]\)</span>. At a new input <span class="math inline">\(x_0\)</span> the outcome is <span class="math inline">\(Y_0 = f^\star(x_0) + \varepsilon_0\)</span>. A <strong>confidence interval</strong> is for <span class="math inline">\(f^\star(x_0)\)</span> and narrows as the training sample grows. A <strong>prediction interval</strong> is for <span class="math inline">\(Y_0\)</span>, so it must also cover <span class="math inline">\(\varepsilon_0\)</span> and cannot narrow to nothing. The simplest is <span class="math inline">\(\hat f(x_0) \pm C\)</span>, with <span class="math inline">\(C\)</span> a quantile of the absolute residuals <span class="math inline">\(|y_i - \hat f(x_i)|\)</span>. <strong>Coverage</strong>, the share of fresh outcomes inside their intervals, is checked on data that played no part in the fit, overall and within ranges of <span class="math inline">\(x\)</span>, along with the mean width.</p>
+<p>Additional reading: ISLR 3.2.2, its last question, on confidence and prediction intervals.</p>
+</section>
+<section id="conformal-prediction-and-coverage" class="level3">
+<h3 class="anchored" data-anchor-id="conformal-prediction-and-coverage">Conformal prediction and coverage</h3>
+<p>Residuals on the training rows are too small for a flexible model. <strong>Split conformal prediction</strong> fits <span class="math inline">\(\hat f\)</span> on the training rows, computes <span class="math inline">\(R_i = |y_i - \hat f(x_i)|\)</span> on <span class="math inline">\(m\)</span> held-out rows, and takes <span class="math inline">\(C\)</span> to be the <span class="math inline">\(k\)</span>-th smallest of them, with <span class="math inline">\(k = \lceil 0.9(m + 1) \rceil\)</span>. The <strong>conformal coverage theorem</strong> says that if all the rows, including the new one, are independent draws from one distribution, then <span class="math inline">\(P\big(Y \in \hat C(X)\big) \ge 0.9\)</span>. Nothing is assumed about the model, but the fit must not use the held-out rows, tuning included. This is <strong>marginal coverage</strong>, an average over the inputs. <strong>Conditional coverage</strong> asks for <span class="math inline">\(P(Y \in \hat C(X) \mid X = x) \ge 0.9\)</span> at every <span class="math inline">\(x\)</span>. With one <span class="math inline">\(C\)</span> and noise that grows with <span class="math inline">\(x\)</span>, coverage is too high where the noise is small and too low where it is large, whatever <span class="math inline">\(n\)</span>. Ends fitted near each <span class="math inline">\(x\)</span> reach conditional coverage as <span class="math inline">\(n\)</span> grows if the fits approach the true quantiles, which is <strong>consistency</strong>. If a procedure guarantees conditional coverage in finite samples for every distribution, then wherever the inputs are continuous its intervals are infinitely long on average.</p>
+</section>
+<section id="calibration" class="level3">
+<h3 class="anchored" data-anchor-id="calibration">Calibration</h3>
+<p>A score <span class="math inline">\(\hat p\)</span> is <strong>calibrated</strong> if <span class="math inline">\(P\big(Y = 1 \mid \hat p(X)\big) = \hat p(X)\)</span>. A <strong>reliability diagram</strong> checks this on fresh data by plotting, for bins of units sorted by score, each bin’s share of 1s against its average score. If <span class="math inline">\(\hat p\)</span> is calibrated, predicting 1 when <span class="math inline">\(\hat p(x) &gt; c^\star = c_{FP}/(c_{FP} + c_{FN})\)</span> is optimal among rules based on that score, though it need not be optimal among rules that use all of <span class="math inline">\(x\)</span>. A useful score is also <strong>sharp</strong>, with values near 0 and 1 where it can. A score can be right on average and still too high for one group and too low for another. Calibration within groups is one of several fairness criteria that conflict. When the groups’ base rates differ, a score calibrated within groups cannot also be balanced unless it predicts perfectly. Balanced means that its average is the same in each group among those with the outcome, and among those without. <strong>Multicalibration</strong> asks for calibration within every group in a collection named in advance, at every range of scores. A group outside the collection gets no guarantee.</p>
+</section>
+<section id="partial-dependence-and-its-causal-reading" class="level3">
+<h3 class="anchored" data-anchor-id="partial-dependence-and-its-causal-reading">Partial dependence and its causal reading</h3>
+<p>For any fitted model <span class="math inline">\(\hat f\)</span>, unit <span class="math inline">\(i\)</span>’s <strong>individual conditional expectation</strong> (ICE) curve is the prediction with input <span class="math inline">\(j\)</span> set to <span class="math inline">\(t\)</span> and the other inputs unchanged, <span class="math inline">\(\mathrm{ICE}_i(t) = \hat f(x_{i1}, \ldots, t, \ldots, x_{ip})\)</span>. The <strong>partial dependence plot</strong> (PDP) is the average of the <span class="math inline">\(n\)</span> curves, <span class="math inline">\(\mathrm{PDP}_j(t) = \frac1n \sum_{i=1}^n \mathrm{ICE}_i(t)\)</span>. For an additive model the ICE curves are parallel. With an interaction the PDP can be flat while the curves rise for some units and fall for others. Both plots evaluate <span class="math inline">\(\hat f\)</span> at modified inputs that may match no plausible unit. An <strong>explanatory causal model</strong> adds the prediction <span class="math inline">\(\hat Y = \hat f(X)\)</span> to a causal model. In it the PDP is the <strong>natural direct dependence plot</strong>, and the <strong>total dependence plot</strong>, <span class="math inline">\(\mathbb E[\hat f(X) \mid do(x_1 = t)]\)</span>, has the other inputs recomputed from their equations. If the adjustment theorem’s assumptions hold, with the plotted input as <span class="math inline">\(T\)</span> and the model’s other inputs as <span class="math inline">\(Z\)</span>, and the model fits the true regression function well, the PDP can show the causal effect of <span class="math inline">\(T\)</span> on the outcome. Whatever the causal structure, it shows the natural direct effect of the plotted input on the prediction <span class="math inline">\(\hat Y\)</span>.</p>
+<p>Additional reading: IML, “Partial Dependence Plot (PDP)” and “Individual Conditional Expectation (ICE)”; Loftus, Bynum, and Hansen (2024), section 1; Zhao and Hastie (2021).</p>
+</section>
+<section id="shapley-values-and-importance-measures" class="level3">
+<h3 class="anchored" data-anchor-id="shapley-values-and-importance-measures">Shapley values and importance measures</h3>
+<p>The <strong>Shapley values</strong> <span class="math inline">\(\phi_{i1}, \ldots, \phi_{ip}\)</span> of unit <span class="math inline">\(i\)</span> split one prediction among the inputs. For a set <span class="math inline">\(S\)</span> of inputs, <span class="math inline">\(v_i(S)\)</span> predicts from the inputs in <span class="math inline">\(S\)</span> only, usually with the others averaged over the data. Then <span class="math inline">\(v_i(\varnothing)\)</span> is the average prediction, and <span class="math inline">\(\hat f(\mathbf x_i) - v_i(\varnothing) = \phi_{i1} + \dots + \phi_{ip}\)</span>. Each <span class="math inline">\(\phi_{ij}\)</span> is the average, over all <span class="math inline">\(p!\)</span> orders of adding the inputs, of what adding input <span class="math inline">\(j\)</span> changes, and a <strong>waterfall plot</strong> shows one unit’s values as bars. An importance measure gives one number for each input. <strong>Tree-specific importance</strong> sums the decrease in the residual sum of squares over every split on <span class="math inline">\(x_j\)</span> in a tree, then averages over trees. <strong>Permutation importance</strong> is <span class="math inline">\(\mathrm{PI}_j = \widehat{\mathrm{Err}}(\hat f, x_j \text{ permuted}) - \widehat{\mathrm{Err}}(\hat f)\)</span>, where <span class="math inline">\(\widehat{\mathrm{Err}}\)</span> is a held-out error estimate. <strong>Leave one covariate out</strong> (LOCO) importance refits without input <span class="math inline">\(j\)</span> and is <span class="math inline">\(\mathrm{LOCO}_j = \widehat{\mathrm{Err}}\big(\hat f^{(-j)}\big) - \widehat{\mathrm{Err}}(\hat f)\)</span>, at the cost of <span class="math inline">\(p\)</span> refits. Permuting one of two correlated inputs puts many points where the model has seen almost no data. Importance does not necessarily say anything about causation, and there is no satisfactory answer for dependent inputs such as weight, height, and BMI.</p>
+<p>Additional reading: IML, “Permutation Feature Importance”.</p>
+</section>
+<section id="also-worth-studying-7" class="level3">
+<h3 class="anchored" data-anchor-id="also-worth-studying-7">Also worth studying</h3>
+<ul>
+<li><strong>Bias and the confidence interval:</strong> <span class="math inline">\(\hat f(x_0)\)</span> plus or minus a multiple of its standard error is centered on <span class="math inline">\(f^\star(x_0)\)</span> only if <span class="math inline">\(\hat f(x_0)\)</span> has no bias.</li>
+<li><strong>Fitting quantiles:</strong> boosting with the pinball loss uses the negative gradient, <span class="math inline">\(\tau - \mathbf 1\{y_i &lt; \hat f(x_i)\}\)</span> at row <span class="math inline">\(i\)</span>. Extreme quantiles are harder to learn than the mean.</li>
+<li><strong>Conformal coverage in detail:</strong> exchangeable rows are enough. With no ties the probability is <span class="math inline">\(k/(m + 1)\)</span>. For one fixed held-out set, coverage varies with standard deviation about <span class="math inline">\(\sqrt{0.9 \times 0.1/m}\)</span>.</li>
+<li><strong>Conformalized quantile regression:</strong> two quantile fits with both ends moved by a held-out correction <span class="math inline">\(Q\)</span>. The marginal guarantee holds for any quantile fits, and the shape is kept.</li>
+<li><strong>Recalibration:</strong> a logistic regression of the label on <span class="math inline">\(\mathrm{logit}\,\hat p\)</span>, fitted on rows not used to fit the score. For a slope <span class="math inline">\(b &gt; 0\)</span> the ranking and the AUC are unchanged.</li>
+<li><strong>Consequences of the outcome as inputs:</strong> such an input can rank first on every importance measure, though setting it changes nothing, and can give another input’s PDP the wrong sign.</li>
+</ul>
+</section>
+</section>
+<section id="week-10-deployment-and-evaluation" class="level2">
+<h2 class="anchored" data-anchor-id="week-10-deployment-and-evaluation">Week 10: deployment and evaluation</h2>
+<p>Notes: <a href="weeks/10-deployment/winning-ctf.html">You found the best predictor. Now what?</a> (reading note) · <a href="weeks/10-deployment/lecture-notes.html">lecture notes</a></p>
+<section id="a-test-score-and-its-risk" class="level3">
+<h3 class="anchored" data-anchor-id="a-test-score-and-its-risk">A test score and its risk</h3>
+<p>A competition done correctly supports a comparison: on this task, with this metric, one model performs better than another, on one target and one distribution. Winning does not by itself warrant deploying the model. A model <span class="math inline">\(f\)</span>, fixed before the test data are seen, has <strong>score</strong> <span class="math inline">\(\hat R = \frac1m \sum_{j=1}^m \ell_j\)</span>, the mean of its losses on <span class="math inline">\(m\)</span> test rows. For independent rows from one distribution, the losses are independent with mean the risk <span class="math inline">\(R = R(f)\)</span>. <strong>Hoeffding’s inequality</strong> says that if <span class="math inline">\(Z_1, \ldots, Z_m\)</span> are independent with <span class="math inline">\(0 \le Z_i \le 1\)</span> and <span class="math inline">\(\bar Z\)</span> is their mean, then <span class="math inline">\(P\big(|\bar Z - \mathbb E\bar Z| \ge t\big) \le 2e^{-2mt^2}\)</span> for every <span class="math inline">\(t &gt; 0\)</span> and every <span class="math inline">\(m\)</span>. So if every loss is between 0 and 1, then with probability at least <span class="math inline">\(1 - \delta\)</span>, <span class="math inline">\(|\hat R - R| &lt; \sqrt{\log(2/\delta)/(2m)}\)</span>. The bound uses only the range of the losses, so it is loose when they vary much less than the worst case allows.</p>
+</section>
+<section id="many-models-paired-comparisons-and-reusing-a-test-set" class="level3">
+<h3 class="anchored" data-anchor-id="many-models-paired-comparisons-and-reusing-a-test-set">Many models, paired comparisons, and reusing a test set</h3>
+<p>If <span class="math inline">\(K\)</span> models were all fixed before the test rows were opened, then by the <strong>union bound</strong>, with probability at least <span class="math inline">\(1 - \delta\)</span>, every score is within <span class="math inline">\(t_K = \sqrt{\log(2K/\delta)/(2m)}\)</span> of its risk. No independence between the scores is needed, and <span class="math inline">\(K\)</span> enters only through <span class="math inline">\(\log K\)</span>. To compare models <span class="math inline">\(A\)</span> and <span class="math inline">\(B\)</span> on the same rows, take the <strong>paired difference</strong> <span class="math inline">\(\Delta_j = \ell_{A,j} - \ell_{B,j}\)</span>. The difference of the scores is <span class="math inline">\(\bar\Delta\)</span>, with standard error estimated by <span class="math inline">\(\mathrm{sd}(\Delta)/\sqrt m\)</span>, often much smaller than either score’s because two good models tend to be wrong on the same rows. An interval computed on rows that also chose which models to compare is not valid. <strong>Adaptive drift</strong> occurs when candidate models depend on earlier scores on the same rows, and then Hoeffding’s inequality no longer applies. In the worst case, with unpredictable binary labels, the majority vote of those among <span class="math inline">\(k\)</span> random classifiers that scored above <span class="math inline">\(\frac12\)</span> on <span class="math inline">\(n\)</span> test points has test accuracy above its accuracy on new data by order <span class="math inline">\(\sqrt{k/n}\)</span>. Among <span class="math inline">\(k\)</span> fixed classifiers the largest gap grows only like <span class="math inline">\(\sqrt{\log(k)/n}\)</span>.</p>
+<p>Additional reading: PPA chapter 8, “Longevity of benchmarks”.</p>
+</section>
+<section id="distribution-shift" class="level3">
+<h3 class="anchored" data-anchor-id="distribution-shift">Distribution shift</h3>
+<p>Training and held-out rows come from <span class="math inline">\(p_{\text{train}}(x, y)\)</span>, and the model is used on rows from <span class="math inline">\(p_{\text{test}}(x, y)\)</span>. Held-out performance is <strong>in distribution</strong>, and use under a different <span class="math inline">\(p_{\text{test}}\)</span> is <strong>out of distribution</strong>. <strong>Covariate shift</strong> changes only <span class="math inline">\(p(x)\)</span> in <span class="math inline">\(p(x)\,p(y \mid x)\)</span>. With <span class="math inline">\(w(x) = p_{\text{test}}(x)/p_{\text{train}}(x)\)</span>, the <strong>covariate-shift identity</strong> is <span class="math inline">\(R_{\text{test}}(f) = \mathbb E_{\text{train}}\big[w(X)\,\ell(Y, f(X))\big]\)</span>. It needs <strong>overlap</strong>, <span class="math inline">\(p_{\text{train}}(x) &gt; 0\)</span> wherever <span class="math inline">\(p_{\text{test}}(x) &gt; 0\)</span>, as inverse propensity weighting does. The reweighted held-out score <span class="math inline">\(\frac1m \sum_j w(x_j)\,\ell_j\)</span> is unbiased for <span class="math inline">\(R_{\text{test}}(f)\)</span>, and the <strong>effective sample size</strong> <span class="math inline">\((\sum_j w_j)^2 / \sum_j w_j^2\)</span> counts the unweighted rows with about the same variance. Under covariate shift, a correct model of <span class="math inline">\(p(y \mid x)\)</span> stays calibrated. <strong>Label shift</strong> changes only <span class="math inline">\(p(y)\)</span> in <span class="math inline">\(p(y)\,p(x \mid y)\)</span>. For binary <span class="math inline">\(Y\)</span> with <span class="math inline">\(q = P(Y = 1)\)</span>, the <strong>label-shift identity</strong> is <span class="math inline">\(\operatorname{logit} P_{\text{test}}(Y = 1 \mid X = x) = \operatorname{logit} P_{\text{train}}(Y = 1 \mid X = x) + \operatorname{logit} q_{\text{test}} - \operatorname{logit} q_{\text{train}}\)</span>. Adding <span class="math inline">\(\operatorname{logit} q_{\text{test}} - \operatorname{logit} q_{\text{train}}\)</span> to the log-odds of a score calibrated under training restores calibration, which needs <span class="math inline">\(q_{\text{test}}\)</span>. With unchanged costs, the threshold <span class="math inline">\(c^\star\)</span> on the correct probability is unchanged, so the old score needs a new threshold, and the ranking and the population AUC stay the same. Under <strong>other shift</strong>, any other change in <span class="math inline">\(p(y \mid x)\)</span>, only new outcomes reveal the new risk. Deployment can itself cause one (<strong>performative prediction</strong>).</p>
+</section>
+<section id="outcome-reasoning-and-model-reasoning" class="level3">
+<h3 class="anchored" data-anchor-id="outcome-reasoning-and-model-reasoning">Outcome reasoning and model reasoning</h3>
+<p><strong>Outcome reasoning</strong> judges an algorithm by its measured performance on outcomes, and it can only be applied once outcomes have been observed. <strong>Model reasoning</strong> judges it by whether its structure agrees with what we believe about the problem, and it can be debated before the algorithm is used. Outcome reasoning alone is enough under four conditions, called <strong>MARA</strong>. Measurement: future outcomes can be observed and scored. Adaptability: the algorithm can be updated faster than the problem changes, and its use does not itself change the outcomes it predicts. Resilience: the errors made while it is in use are tolerable. Agnosis: the people affected can tolerate a structure that may conflict with their beliefs. Each condition depends on the stakeholder, the “(s)” in MARA(s).</p>
+</section>
+<section id="target-construct-and-predictive-optimization" class="level3">
+<h3 class="anchored" data-anchor-id="target-construct-and-predictive-optimization">Target, construct, and predictive optimization</h3>
+<p>A commercial score used to choose patients for extra care predicted next year’s health care cost. It was accurate and calibrated for cost, and it understated the need of Black patients, because less was spent on them at the same number of chronic illnesses. The <strong>target</strong> is cost, and the <strong>construct</strong> the decision needs is health. Recalibration would not repair this, and a model that targeted the number of active chronic conditions selected a larger share of Black patients. <strong>Predictive optimization</strong> uses machine learning to predict a future outcome for each individual and makes decisions about them from those predictions. A model fitted to observational data predicts outcomes under the old decisions, which is different from the effect of a new one. Other objections are that training data rarely match deployment and that some life outcomes may be close to unpredictable. <strong>Contestability</strong> requires an explanation, the data and the model, and a way to have the decision reviewed. People also change their behavior in response to a score (<strong>Goodhart’s law</strong>).</p>
+<p>Additional reading: PPA chapter 8, “Harms associated with data” and “Limits of data and prediction”.</p>
+</section>
+<section id="also-worth-studying-8" class="level3">
+<h3 class="anchored" data-anchor-id="also-worth-studying-8">Also worth studying</h3>
+<ul>
+<li><strong>Brier score:</strong> the loss <span class="math inline">\(\ell(y, \hat p) = (y - \hat p)^2\)</span> for a predicted probability, which is between 0 and 1.</li>
+<li><strong>Bootstrap of the test rows:</strong> for a statistic that is not a mean of per-row losses, resample rows with replacement, each with both models’ predictions, and recompute it.</li>
+<li><strong>Three parts of a change in score:</strong> <span class="math inline">\(\hat R_{\text{new}} - \hat R_{\text{old}}\)</span> is a sampling term, a distribution term <span class="math inline">\(R_{\text{new}} - R_{\text{old}}\)</span>, and an adaptivity term. Hoeffding’s inequality controls only the first.</li>
+<li><strong>Benchmarks in practice:</strong> on new test sets built by the original procedures every model scored worse with the order almost unchanged, and public and private leaderboards mostly agreed.</li>
+<li><strong>Weights in practice:</strong> weights estimated with a classifier add error and are unstable where overlap is poor.</li>
+<li><strong>Intervals and variable importance under shift:</strong> split conformal coverage is not guaranteed under any shift, quantile regression coverage is kept under covariate shift if the quantile model is correct, and variable importance can change.</li>
+</ul>
+</section>
+</section>
+<section id="week-11-double-machine-learning-kernels-and-networks" class="level2">
+<h2 class="anchored" data-anchor-id="week-11-double-machine-learning-kernels-and-networks">Week 11: double machine learning, kernels, and networks</h2>
+<p>Notes: <a href="weeks/11-synthesis/effects-features.html">Causality, kernels, and deep networks</a> (reading note) · <a href="weeks/11-synthesis/lecture-notes.html">lecture notes</a></p>
+<section id="double-machine-learning" class="level3">
+<h3 class="anchored" data-anchor-id="double-machine-learning">Double machine learning</h3>
+<p>A <strong>causal effect</strong> is how much a treatment changes an outcome. With a treatment <span class="math inline">\(T\)</span>, an outcome <span class="math inline">\(Y\)</span>, and inputs <span class="math inline">\(X\)</span>, the change in the predicted <span class="math inline">\(Y\)</span> as <span class="math inline">\(T\)</span> rises with <span class="math inline">\(X\)</span> held fixed can differ from the change in <span class="math inline">\(Y\)</span> under an intervention on <span class="math inline">\(T\)</span>. They agree when <span class="math inline">\(X\)</span> is a <strong>valid adjustment set</strong>, one with <span class="math inline">\(\mathbb E[Y \mid do(T = t)] = \mathbb E_X\big[\mathbb E[Y \mid T = t, X]\big]\)</span>. The adjustment theorem’s condition is a special case. The <strong>partially linear model</strong> is <span class="math inline">\(Y = \theta T + g(X) + \varepsilon_Y\)</span> and <span class="math inline">\(T = m(X) + \varepsilon_T\)</span>, with <span class="math inline">\(\mathbb E[\varepsilon_Y \mid T, X] = 0\)</span> and <span class="math inline">\(\mathbb E[\varepsilon_T \mid X] = 0\)</span>. Here <span class="math inline">\(m(X) = \mathbb E[T \mid X]\)</span> and <span class="math inline">\(\ell(X) = \mathbb E[Y \mid X]\)</span> are <strong>nuisance functions</strong>. <strong>Residual on residual</strong>, the slope through the origin of <span class="math inline">\(Y - \ell(X)\)</span> on <span class="math inline">\(T - m(X)\)</span>, is <span class="math inline">\(\theta\)</span> provided <span class="math inline">\(T\)</span> still varies given <span class="math inline">\(X\)</span>. With linear regressions in place of <span class="math inline">\(m\)</span> and <span class="math inline">\(\ell\)</span> it is the partialling-out theorem. <strong>Double machine learning</strong> estimates <span class="math inline">\(m\)</span> and <span class="math inline">\(\ell\)</span> with learners and <strong>cross-fitting</strong>: each fold’s rows are predicted by learners fitted to the other folds. It reports <span class="math inline">\(\hat\theta \pm 1.96\,\widehat{\mathrm{se}}\)</span>. The learners’ errors enter the error of <span class="math inline">\(\hat\theta\)</span> only as products, and the interval is valid as <span class="math inline">\(n\)</span> grows when both learners’ root mean squared errors shrink faster than <span class="math inline">\(n^{-1/4}\)</span>.</p>
+<p>Additional reading: CausalML 9.1 and 9.2 up to Figure 9.2 (optional); CausalML 4.2 (the double lasso).</p>
+</section>
+<section id="limits-of-double-machine-learning" class="level3">
+<h3 class="anchored" data-anchor-id="limits-of-double-machine-learning">Limits of double machine learning</h3>
+<p>The estimate <span class="math inline">\(\hat\theta\)</span> is a causal effect only when <span class="math inline">\(X\)</span> is a valid adjustment set, which neither a learner nor a prediction score can check. A common cause of <span class="math inline">\(T\)</span> and <span class="math inline">\(Y\)</span> that acts on both other than through <span class="math inline">\(X\)</span> biases <span class="math inline">\(\hat\theta\)</span> however good the learners are. A <strong>sensitivity analysis</strong> checks how much the estimate would change under unobserved confounding of a given strength. Under <strong>weak overlap</strong>, when <span class="math inline">\(X\)</span> nearly determines <span class="math inline">\(T\)</span>, the residual <span class="math inline">\(T - \hat m(X)\)</span> is close to zero for most rows and <span class="math inline">\(\hat\theta\)</span> divides by almost nothing. If the effect differs between units, <span class="math inline">\(\hat\theta\)</span> estimates a weighted average of the effects, which generally differs from the average effect.</p>
+<p>Additional reading: CausalML 9.3 (optional).</p>
+</section>
+<section id="kernels-and-kernel-ridge-regression" class="level3">
+<h3 class="anchored" data-anchor-id="kernels-and-kernel-ridge-regression">Kernels and kernel ridge regression</h3>
+<p>A <strong>feature map</strong> <span class="math inline">\(\varphi\)</span> sends an input <span class="math inline">\(x\)</span> to a list of features. A <strong>kernel</strong> <span class="math inline">\(K(x, x')\)</span> is a symmetric, positive semi-definite function of two inputs. The inner product of any feature map, <span class="math inline">\(K(x, x') = \langle \varphi(x), \varphi(x') \rangle\)</span>, is a kernel, and every kernel is such an inner product. Examples are the linear kernel <span class="math inline">\(x^Tx'\)</span>, the <strong>polynomial kernel</strong> <span class="math inline">\((1 + x^Tx')^d\)</span>, and the <strong>Gaussian kernel</strong> <span class="math inline">\(\exp\big(-\|x - x'\|^2/(2h^2)\big)\)</span> with <strong>bandwidth</strong> <span class="math inline">\(h\)</span>. With <span class="math inline">\(\mathbf y\)</span> and the columns of <span class="math inline">\(\mathbf X\)</span> centered and <span class="math inline">\(\lambda &gt; 0\)</span>, the ridge coefficients are <span class="math inline">\(\hat\beta_\lambda = (\mathbf X^T\mathbf X + \lambda\mathbf I_p)^{-1}\mathbf X^T\mathbf y = \mathbf X^T(\mathbf X\mathbf X^T + \lambda\mathbf I_n)^{-1}\mathbf y\)</span>, a <span class="math inline">\(p \times p\)</span> system or an <span class="math inline">\(n \times n\)</span> one. The second form uses the inputs only through inner products, and replacing each by a kernel, the <strong>kernel trick</strong>, gives <strong>kernel ridge regression</strong>, <span class="math inline">\(\hat f(x) = \bar y + \sum_{i=1}^n \hat\alpha_i K(x, x_i)\)</span> with <span class="math inline">\(\hat\alpha = (\mathbf K + \lambda\mathbf I)^{-1}\mathbf y\)</span>, where <span class="math inline">\(\mathbf K\)</span> has entries <span class="math inline">\(K(x_i, x_{i'})\)</span>. By the <strong>representer theorem</strong>, with <span class="math inline">\(\mathbf y\)</span> centered, <span class="math inline">\(\sum_i \hat\alpha_i K(\cdot, x_i)\)</span> minimizes squared error plus <span class="math inline">\(\lambda\)</span> times the squared norm over the space of functions that <span class="math inline">\(K\)</span> defines. Kernel ridge takes about <span class="math inline">\(n^3\)</span> operations and keeps every training row. Like <span class="math inline">\(k\)</span>-nearest neighbors and the <strong>kernel-weighted average</strong>, it predicts with a weighted sum of the training outcomes. With many inputs no training point is near, so the prediction is not local.</p>
+<p>Additional reading: ISLR 9.3 and 7.6.</p>
+</section>
+<section id="random-features-and-deep-networks" class="level3">
+<h3 class="anchored" data-anchor-id="random-features-and-deep-networks">Random features and deep networks</h3>
+<p>With hidden weights drawn at random and never trained, a network with one hidden layer of <span class="math inline">\(M\)</span> units is linear regression on <span class="math inline">\(M\)</span> fixed features <span class="math inline">\(h_k(x)\)</span>, called <strong>random features</strong>. With a penalty on the squared output weights, <span class="math inline">\(\beta_0\)</span> included, it is kernel ridge applied to <span class="math inline">\(\mathbf y\)</span> without centering, with the kernel <span class="math inline">\(K(x, x') = 1 + \sum_{k=1}^M h_k(x)h_k(x')\)</span>. Training the first layer fits the features to <span class="math inline">\(y\)</span>, but the fit is no longer linear in the parameters, and where the optimizer stops depends on the starting weights. A <strong>deep network</strong> composes layers, <span class="math inline">\(f = f_L \circ \cdots \circ f_1\)</span>. <strong>Backpropagation</strong>, the chain rule applied from the output backward, gives the gradient for every weight, and large networks are fitted by stochastic gradient descent. Training a network is not a convex problem, yet local minima do not seem to cause problems in practice. An <strong>overparameterized</strong> network, with more weights than are needed to fit the training rows exactly, can reach zero training loss. One suggested reason why such fits generalize is <strong>implicit regularization</strong>: with no penalty, stochastic gradient descent converges to the fit with the smallest weight norm among those with zero training loss. Such a minimum-norm fit exists even for pure-noise outcomes, so it need not be good.</p>
+<p>Additional reading: ISLR 10.1 and 10.2.</p>
+</section>
+<section id="ablation" class="level3">
+<h3 class="anchored" data-anchor-id="ablation">Ablation</h3>
+<p>An <strong>ablation</strong> removes or replaces one part of a method, holds everything else fixed, runs it again on the same data, and compares. It is an experiment. Compare the versions on the same rows, with paired losses. Choose the ablations before the test rows are opened, say whether the reduced version was tuned again, and run several starting points when a method has random ones. An ablation answers for one pipeline on one distribution. Whether one part is needed can depend on another part, so removing parts one at a time can mislead. It also helps to ask how a job could be done without your usual tool, since simpler tools have been tested more and their failures are understood.</p>
+<p>Additional reading: Tao (2007).</p>
+</section>
+<section id="also-worth-studying-9" class="level3">
+<h3 class="anchored" data-anchor-id="also-worth-studying-9">Also worth studying</h3>
+<ul>
+<li><strong>Double lasso:</strong> residual on residual with lasso learners. A single lasso of <span class="math inline">\(Y\)</span> on <span class="math inline">\(T\)</span> and <span class="math inline">\(X\)</span> can drop a confounder that predicts <span class="math inline">\(Y\)</span> weakly but <span class="math inline">\(T\)</span> strongly, biasing <span class="math inline">\(\hat\theta\)</span>.</li>
+<li><strong>Why both residuals and cross-fitting:</strong> subtracting only <span class="math inline">\(\hat g\)</span> leaves an error of first order in the error of <span class="math inline">\(\hat g\)</span>. A 1-nearest neighbor <span class="math inline">\(\hat\ell\)</span> fitted to all rows leaves every outcome residual 0, so <span class="math inline">\(\hat\theta = 0\)</span> whatever <span class="math inline">\(\theta\)</span> is.</li>
+<li><strong>Polynomial and Gaussian kernels:</strong> the polynomial kernel’s features are all <span class="math inline">\(\binom{p+d}{d}\)</span> monomials of degree up to <span class="math inline">\(d\)</span>, and it grows with the size of the inputs. The Gaussian kernel falls toward zero with distance.</li>
+<li><strong>Neural tangent kernel:</strong> as a network’s width grows, training it by gradient descent becomes a kernel method with a fixed kernel.</li>
+<li><strong>Frozen and trained features:</strong> in a simulation, training the first layer helped when the truth depended on one direction of <span class="math inline">\(x\)</span> and did not help on a radial truth.</li>
+<li><strong>Approximation and depth:</strong> one hidden layer with enough units can approximate any continuous function on a closed, bounded set, though a fit need not find such weights. Some functions of deep, narrow networks need exponentially many units in much shallower ones.</li>
+</ul>
+</section>
+</section>
+<section id="references" class="level2">
+<h2 class="anchored" data-anchor-id="references">References</h2>
+<ul>
+<li>Belkin, M., Hsu, D., Ma, S. and Mandal, S. (2019). Reconciling modern machine-learning practice and the classical bias–variance trade-off. <em>Proceedings of the National Academy of Sciences</em> 116(32), 15849–15854. <a href="https://doi.org/10.1073/pnas.1903070116">doi:10.1073/pnas.1903070116</a></li>
+<li>Loftus, J. R., Bynum, L. E. J. and Hansen, S. (2024). Causal dependence plots. <em>Advances in Neural Information Processing Systems</em> 37, 112656–112683. <a href="https://doi.org/10.52202/079017-3579">doi:10.52202/079017-3579</a></li>
+<li>Tao, T. (2007). Learn the limitations of your tools. <em>What’s new</em> (blog), career advice. <a href="https://terrytao.wordpress.com/career-advice/learn-the-limitations-of-your-tools/">terrytao.wordpress.com/career-advice/learn-the-limitations-of-your-tools</a></li>
+<li>Zhao, Q. and Hastie, T. (2021). Causal interpretations of black-box models. <em>Journal of Business and Economic Statistics</em> 39(1), 272–281. <a href="https://doi.org/10.1080/07350015.2019.1624293">doi:10.1080/07350015.2019.1624293</a></li>
+</ul>
+
+
+</section>
+
+</main> <!-- /main -->
+<!-- Collapsible week blocks on the course page (index.qmd includes this file after the body).
+     Each level-2 section (one per week, from weeks/NN-<name>/_index.qmd) is collapsed
+     when the page loads; its heading toggles it. A link to a week's heading (the table of
+     contents, or a URL with the week's id in the hash) opens that week. Without JavaScript
+     the page is unchanged: every week is shown in full. -->
+<style>
+  .week-block > h2 { cursor: pointer; user-select: none; }
+  .week-block > h2::before {
+    content: "\25B8";            /* ▸ */
+    display: inline-block; width: 1.1em; margin-left: -1.1em;
+    font-size: 0.8em; color: #6c757d;
+  }
+  .week-block.open > h2::before { content: "\25BE"; }   /* ▾ */
+  .week-controls { font-size: 0.9em; color: #6c757d; margin: 0 0 1rem 0; }
+  .week-controls a { cursor: pointer; }
+  @media (max-width: 767px) { .week-block > h2::before { margin-left: 0; } }
+  @media print {
+    .week-body[hidden] { display: block !important; }
+    .week-block > h2::before, .week-controls { display: none; }
+  }
+</style>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  var main = document.querySelector("#quarto-document-content") || document.body;
+  var sections = Array.prototype.slice.call(main.querySelectorAll("section.level2"));
+  if (!sections.length) return;
+
+  sections.forEach(function (sec) {
+    var h = sec.querySelector(":scope > h2");
+    if (!h) return;
+    var body = document.createElement("div");
+    body.className = "week-body";
+    var node = h.nextSibling;
+    while (node) { var next = node.nextSibling; body.appendChild(node); node = next; }
+    sec.appendChild(body);
+    sec.classList.add("week-block");
+    h.setAttribute("role", "button");
+    h.setAttribute("tabindex", "0");
+    sec.setOpen = function (open) {
+      sec.classList.toggle("open", open);
+      h.setAttribute("aria-expanded", open ? "true" : "false");
+      body.hidden = !open;
+    };
+    sec.setOpen(false);
+    h.addEventListener("click", function (e) {
+      if (e.target.closest("a.anchorjs-link")) return;   /* the heading's own # link */
+      sec.setOpen(!sec.classList.contains("open"));
+    });
+    h.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); h.click(); }
+    });
+  });
+
+  function openFromHash() {
+    var id = decodeURIComponent(location.hash.slice(1));
+    if (!id) return;
+    var el = document.getElementById(id);
+    var sec = el && el.closest("section.level2");
+    if (sec && sec.setOpen) {
+      sec.setOpen(true);
+      el.scrollIntoView({ block: "start" });
+    }
+  }
+  openFromHash();
+  window.addEventListener("hashchange", openFromHash);
+
+  var controls = document.createElement("p");
+  controls.className = "week-controls";
+  var expand = document.createElement("a");
+  expand.textContent = "Expand all weeks";
+  var collapse = document.createElement("a");
+  collapse.textContent = "Collapse all";
+  expand.addEventListener("click", function (e) { e.preventDefault(); sections.forEach(function (s) { s.setOpen && s.setOpen(true); }); });
+  collapse.addEventListener("click", function (e) { e.preventDefault(); sections.forEach(function (s) { s.setOpen && s.setOpen(false); }); });
+  controls.appendChild(expand);
+  controls.appendChild(document.createTextNode(" · "));
+  controls.appendChild(collapse);
+  sections[0].parentNode.insertBefore(controls, sections[0]);
+});
+</script>
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/ml4ds\.com");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>ST310 Machine Learning, LSE. Original course content CC BY 4.0 except where otherwise credited; datasets and images carry their own licences.</p>
+</div>   
+    <div class="nav-footer-center">
+      &nbsp;
+    </div>
+    <div class="nav-footer-right">
+      &nbsp;
+    </div>
+  </div>
+</footer>
+
+
+
+
+</body></html>

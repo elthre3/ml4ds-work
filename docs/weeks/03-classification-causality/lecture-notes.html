@@ -1,0 +1,1032 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.10.18">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>Classification, and causality (part 1) – machine learning 4 data science</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="../../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../../site_libs/quarto-html/popper.min.js"></script>
+<script src="../../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-64a204ab8560d761af7679ceaba22944.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../../site_libs/bootstrap/bootstrap-2933ca209de16f787bfe4fe53c4e45ee.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="../../styles.css">
+</head>
+
+<body class="nav-fixed quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a href="https://ml4ds.com" class="navbar-brand navbar-brand-logo">
+    <img src="../../files/sticker.png" alt="ml4ds" class="navbar-logo light-content">
+    <img src="../../files/sticker.png" alt="ml4ds" class="navbar-logo dark-content">
+    </a>
+    <a class="navbar-brand" href="https://ml4ds.com">
+    <span class="navbar-title">machine learning 4 data science</span>
+    </a>
+  </div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-references" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">references</span>
+    </a>
+    <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="nav-menu-references">    
+        <li>
+    <a class="dropdown-item" href="https://www.statlearning.com/">
+ <span class="dropdown-text">ISLR</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://mlstory.org/">
+ <span class="dropdown-text">PPA (Patterns, Predictions, and Actions)</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://causalml-book.org/">
+ <span class="dropdown-text">CausalML</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://r4ds.hadley.nz/">
+ <span class="dropdown-text">R4DS</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://hastie.su.domains/ElemStatLearn/">
+ <span class="dropdown-text">ESL</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://hastie.su.domains/CASI/">
+ <span class="dropdown-text">CASI</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://christophm.github.io/interpretable-ml-book/">
+ <span class="dropdown-text">IML</span></a>
+  </li>  
+    </ul>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link" href="../../index.html"> 
+<span class="menu-text">content</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../../about.html"> 
+<span class="menu-text">about</span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul class="collapse">
+  <li><a href="#classification" id="toc-classification" class="nav-link active" data-scroll-target="#classification">Classification</a></li>
+  <li><a href="#causality" id="toc-causality" class="nav-link" data-scroll-target="#causality">Causality</a></li>
+  <li><a href="#references" id="toc-references" class="nav-link" data-scroll-target="#references">References</a></li>
+  </ul>
+<div class="quarto-alternate-formats"><h2>Other Formats</h2><ul><li><a href="lecture-notes.pdf"><i class="bi bi-file-pdf"></i>PDF</a></li></ul></div></nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">Classification, and causality (part 1)</h1>
+<p class="subtitle lead">Lecture notes</p>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p>These notes cover the lecture on classification and on causality: logistic regression, thresholds and the two kinds of mistake, and the optimal threshold theorem; then interventions, the adjustment theorem, and the inverse propensity weighting theorem with its proof. They follow the <a href="https://ml4ds.com/weeks/03-classification-causality/slides/03-1-classification-causality.html">lecture slides</a> in order. The exercises, problems, and questions they point to are in the <a href="https://ml4ds.com/weeks/03-classification-causality/notebooks/notebook3.html">seminar notebook</a>.</p>
+<section id="classification" class="level2">
+<h2 class="anchored" data-anchor-id="classification">Classification</h2>
+<section id="the-class-probability" class="level3">
+<h3 class="anchored" data-anchor-id="the-class-probability">The class probability</h3>
+<p>The optimal model theorem says that under squared loss the best predictor of <span class="math inline">\(Y\)</span> from <span class="math inline">\(X\)</span> is the conditional mean, <span class="math inline">\(f^\star(x) = \mathbb E[Y \mid X = x]\)</span>, and that any other <span class="math inline">\(f\)</span> pays <span class="math inline">\(\mathbb E[(f^\star(X) - f(X))^2]\)</span> on top of it. Now the outcome is a label, <span class="math inline">\(Y \in \{0, 1\}\)</span>. The mean of a variable that takes only the values <span class="math inline">\(0\)</span> and <span class="math inline">\(1\)</span> is the probability that it is <span class="math inline">\(1\)</span>, so the conditional mean is a probability: <span class="math display">\[
+p(x) = P(Y = 1 \mid X = x) = \mathbb E[Y \mid X = x].
+\]</span> The theorem’s target is the <strong>class probability</strong> <span class="math inline">\(p(x)\)</span>, and a fitted model gives an estimate <span class="math inline">\(\hat p(x)\)</span>. A straight line <span class="math inline">\(x^T\beta\)</span> does not stay inside <span class="math inline">\([0, 1]\)</span>, and that is the first thing logistic regression fixes. A label is predicted from a probability and a <strong>threshold</strong> <span class="math inline">\(c\)</span>: the prediction is <span class="math inline">\(1\)</span> when <span class="math inline">\(\hat p(x) &gt; c\)</span>.</p>
+<p><strong>Classification</strong> is supervised learning with a categorical outcome, in contrast to regression, where the outcome is numeric. The values of the outcome are often called labels, and <span class="math inline">\(K\)</span> is the number of classes. Here <span class="math inline">\(K = 2\)</span>: positive and negative, or <span class="math inline">\(1\)</span> and <span class="math inline">\(0\)</span>. The names are not mathematically important. The labels are defined in advance, not learned from the data (that would be unsupervised learning), and <span class="math inline">\(K\)</span> is fixed. Plots often mark the class by color or point shape.</p>
+</section>
+<section id="logistic-regression" class="level3">
+<h3 class="anchored" data-anchor-id="logistic-regression">Logistic regression</h3>
+<p><strong>Logistic regression</strong> models the class probability through a linear function <span class="math inline">\(x^T\beta\)</span> of the inputs, with coefficients <span class="math inline">\(\beta\)</span>: <span class="math display">\[
+\mathbb E[Y \mid X = x] = g^{-1}(x^T\beta), \qquad g(p) = \log\Big(\frac{p}{1 - p}\Big).
+\]</span> The function <span class="math inline">\(g\)</span> takes a probability <span class="math inline">\(p\)</span> to its log-odds. Solving <span class="math inline">\(g(p) = u\)</span> for <span class="math inline">\(p\)</span> gives <span class="math inline">\(g^{-1}(u) = 1/(1 + e^{-u})\)</span>, which is between <span class="math inline">\(0\)</span> and <span class="math inline">\(1\)</span> for every <span class="math inline">\(u\)</span>. Logistic regression is one of the <strong>generalized linear models</strong> (GLMs), which have various “link” functions <span class="math inline">\(g\)</span>; linear regression is the special case in which <span class="math inline">\(g\)</span> is the identity. In R, logistic regression is <code>glm(..., family = binomial())</code>, and <code>?family</code> lists the others, Poisson and Gamma among them.</p>
+<p>On the slides <span class="math inline">\(p\)</span> is also the number of predictors, as in regression, and the text below says so where it is meant. In the causality part, <span class="math inline">\(g\)</span> is a function in a structural model, not the link.</p>
+<p>The figures in this part use one simulated training set of 80 points, with a label <span class="math inline">\(y\)</span> and two predictors, <span class="math inline">\(x_1\)</span> and <span class="math inline">\(x_2\)</span>. With one predictor, the fitted probability is an S-shaped curve, and a threshold on it gives the classifications.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="../../_freeze/weeks/03-classification-causality/slides/03-1-classification-causality/figure-revealjs/logit-1d-class-1.png" class="img-fluid figure-img" style="width:56.0%"></p>
+<figcaption>The 80 training points against <span class="math inline">\(x_1\)</span>, at height 0 or 1 by their label, with the fitted probability from the logistic regression on <span class="math inline">\(x_1\)</span> alone (black curve, marked <span class="math inline">\(g^{-1}\)</span>). Dashed line: where the fitted probability crosses <span class="math inline">\(1/2\)</span>. At threshold <span class="math inline">\(1/2\)</span> the points to the right of the line are predicted <span class="math inline">\(1\)</span>, which sorts the points into the four groups named in the figure.</figcaption>
+</figure>
+</div>
+<p>With two predictors, the fitted probability is a function on the plane.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="../../_freeze/weeks/03-classification-causality/slides/03-1-classification-causality/figure-revealjs/logit-contour-1.png" class="img-fluid figure-img" style="width:75.0%"></p>
+<figcaption>The same points in the plane of <span class="math inline">\(x_1\)</span> and <span class="math inline">\(x_2\)</span>: circles are class 0 and squares class 1. Shading: the fitted probability of class 1 from the logistic regression on both predictors, from low (purple) to high (green). Dashed line: where the fitted probability is <span class="math inline">\(1/2\)</span>. Markers filled in pink: the training points that are misclassified at threshold <span class="math inline">\(1/2\)</span>.</figcaption>
+</figure>
+</div>
+<p>The fitted probability is an increasing function of <span class="math inline">\(x^T\hat\beta\)</span>, where <span class="math inline">\(\hat\beta\)</span> is the vector of fitted coefficients. It equals <span class="math inline">\(1/2\)</span> where <span class="math inline">\(x^T\hat\beta = 0\)</span>, which is a straight line in the plane. This is the <strong>classification boundary</strong>. With one predictor it is a point, with two a line, with <span class="math inline">\(p = 3\)</span> predictors a plane, and with <span class="math inline">\(p &gt; 3\)</span> a hyperplane. (In practice, “high-dimensional” means that we can’t easily plot it.)</p>
+</section>
+<section id="interpretation" class="level3">
+<h3 class="anchored" data-anchor-id="interpretation">Interpretation</h3>
+<p>The fitted model with both predictors, from <code>broom::tidy(model_fit)</code>:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 24%">
+<col style="width: 19%">
+<col style="width: 19%">
+<col style="width: 19%">
+<col style="width: 19%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">term</th>
+<th style="text-align: right;">estimate</th>
+<th style="text-align: right;">std.error</th>
+<th style="text-align: right;">statistic</th>
+<th style="text-align: right;">p.value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">(Intercept)</td>
+<td style="text-align: right;"><span class="math inline">\(-2.33\)</span></td>
+<td style="text-align: right;">0.583</td>
+<td style="text-align: right;"><span class="math inline">\(-3.99\)</span></td>
+<td style="text-align: right;">0.0000657</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">x1</td>
+<td style="text-align: right;">1.56</td>
+<td style="text-align: right;">0.391</td>
+<td style="text-align: right;">3.99</td>
+<td style="text-align: right;">0.0000656</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">x2</td>
+<td style="text-align: right;">1.22</td>
+<td style="text-align: right;">0.352</td>
+<td style="text-align: right;">3.46</td>
+<td style="text-align: right;">0.000547</td>
+</tr>
+</tbody>
+</table>
+<p>The coefficients are on the log-odds scale: <span class="math inline">\(g(\hat p(x)) = x^T\hat\beta\)</span>. Raising <span class="math inline">\(x_1\)</span> by one unit with <span class="math inline">\(x_2\)</span> fixed adds <span class="math inline">\(1.56\)</span> to the log-odds, so it multiplies the odds <span class="math inline">\(\hat p/(1 - \hat p)\)</span> by <span class="math inline">\(e^{1.56} = 4.76\)</span>. Exponentiating the coefficients gives the <strong>odds ratios</strong>, <span class="math inline">\(4.76\)</span> for <span class="math inline">\(x_1\)</span> and <span class="math inline">\(3.38\)</span> for <span class="math inline">\(x_2\)</span>. For the intercept it gives the baseline odds, <span class="math inline">\(0.0976\)</span>, the odds when <span class="math inline">\(x_1 = x_2 = 0\)</span>. An odds ratio is a multiplier on the odds, not a change in the probability: how far <span class="math inline">\(\hat p\)</span> moves depends on where it starts (question 1 in the seminar notebook).</p>
+<p>The model is fitted by maximum likelihood; how <code>glm</code> does it comes later in the course. Maximum likelihood estimates (MLEs) are asymptotically normal, for a fixed number of predictors <span class="math inline">\(p\)</span> and under regularity conditions, and that gives intervals and tests: <code>summary()</code>, <code>coef()</code>, <code>confint()</code>, and <code>anova()</code> in R. In place of the residual sum of squares there is the <strong>deviance</strong>, which <code>broom::glance(model_fit)</code> reports:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 16%">
+<col style="width: 11%">
+<col style="width: 11%">
+<col style="width: 10%">
+<col style="width: 10%">
+<col style="width: 13%">
+<col style="width: 16%">
+<col style="width: 9%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: right;">null.deviance</th>
+<th style="text-align: right;">df.null</th>
+<th style="text-align: right;">logLik</th>
+<th style="text-align: right;">AIC</th>
+<th style="text-align: right;">BIC</th>
+<th style="text-align: right;">deviance</th>
+<th style="text-align: right;">df.residual</th>
+<th style="text-align: right;">nobs</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">108</td>
+<td style="text-align: right;">79</td>
+<td style="text-align: right;"><span class="math inline">\(-29.8\)</span></td>
+<td style="text-align: right;">65.6</td>
+<td style="text-align: right;">72.8</td>
+<td style="text-align: right;">59.6</td>
+<td style="text-align: right;">77</td>
+<td style="text-align: right;">80</td>
+</tr>
+</tbody>
+</table>
+<p>Because <span class="math inline">\(y\)</span> is <span class="math inline">\(0\)</span> or <span class="math inline">\(1\)</span>, residual plots show patterns and are not as easy to interpret geometrically. The reading for this part is sections 4.1 to 4.3, pp.&nbsp;130–141, of <em>An Introduction to Statistical Learning</em> (ISLR).</p>
+</section>
+<section id="challenges" class="level3">
+<h3 class="anchored" data-anchor-id="challenges">Challenges</h3>
+<p><em>The separable case.</em> If the classes can be perfectly separated, there is no finite MLE: the likelihood keeps increasing as <span class="math inline">\(\hat\beta\)</span> runs off to infinity along a separating direction. Awkwardly, classification is too easy for this probabilistic approach. Separation is guaranteed if <span class="math inline">\(p \ge n\)</span> and the rows of the design matrix <span class="math inline">\(\mathbf X\)</span> are linearly independent, where <span class="math inline">\(p\)</span> is the number of predictors and <span class="math inline">\(n\)</span> the number of observations. Why there is no finite MLE comes later in the course.</p>
+<p><em>The curse of dimensionality.</em> With Gaussian inputs, if <span class="math inline">\(n/p\)</span> tends to a constant, even a constant greater than <span class="math inline">\(1\)</span>, the MLE is biased and its variance and asymptotic distribution are not the usual ones (Sur and Candès 2019).</p>
+</section>
+<section id="two-kinds-of-mistake" class="level3">
+<h3 class="anchored" data-anchor-id="two-kinds-of-mistake">Two kinds of mistake</h3>
+<p>A threshold sorts the predictions into four cells.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="../../_freeze/weeks/03-classification-causality/slides/03-1-classification-causality/figure-revealjs/confusion-1.png" class="img-fluid figure-img" style="width:55.0%"></p>
+<figcaption>The two-predictor model at threshold <span class="math inline">\(c = 1/2\)</span> on its 80 training points, by true label (rows) and predicted label (columns): 26 true positives, 41 true negatives, 7 false negatives (misses), and 6 false positives (false alarms).</figcaption>
+</figure>
+</div>
+<p>Write TP, TN, FN, and FP for the four counts. Move <span class="math inline">\(c\)</span> and the two kinds of mistake trade against each other. The two numbers that move are the <strong>true positive rate</strong> (TPR; also sensitivity, or recall) and the <strong>false positive rate</strong> (FPR; one minus specificity): <span class="math display">\[
+\text{TPR} = \frac{\text{TP}}{\text{TP} + \text{FN}}, \qquad \text{FPR} = \frac{\text{FP}}{\text{FP} + \text{TN}}.
+\]</span> In the figure, <span class="math inline">\(\text{TPR} = 26/33 \approx 0.79\)</span> and <span class="math inline">\(\text{FPR} = 6/47 \approx 0.13\)</span>. Accuracy, <span class="math inline">\((\text{TP} + \text{TN})/n\)</span>, is <span class="math inline">\(67/80 \approx 0.84\)</span> here, and it hides the split. In a data set with 95% zeros, predicting <span class="math inline">\(0\)</span> for everyone already scores 95%. All of these numbers are computed on the training points, and training error underestimates the risk.</p>
+</section>
+<section id="the-roc-curve" class="level3">
+<h3 class="anchored" data-anchor-id="the-roc-curve">The ROC curve</h3>
+<p>The <strong>receiver operating characteristic</strong> (ROC) curve plots the true positive rate against the false positive rate, one point per threshold <span class="math inline">\(c\)</span>, from <span class="math inline">\(c = 1\)</span> (predict <span class="math inline">\(0\)</span> for everyone, bottom left) to <span class="math inline">\(c = 0\)</span> (predict <span class="math inline">\(1\)</span> for everyone, top right). A lower <span class="math inline">\(c\)</span> catches more of the 1s and raises more false alarms.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="../../_freeze/weeks/03-classification-causality/slides/03-1-classification-causality/figure-revealjs/roc-1.png" class="img-fluid figure-img" style="width:42.0%"></p>
+<figcaption>The ROC curve on the training points for the logistic regression on <span class="math inline">\(x_1\)</span> alone (blue), with the points for <span class="math inline">\(c = 0.25\)</span>, <span class="math inline">\(0.5\)</span>, and <span class="math inline">\(0.75\)</span> marked (pink). Dotted: the diagonal, where the two rates are equal. The area under the curve is 0.84.</figcaption>
+</figure>
+</div>
+<p>This curve is for the one-predictor model, so its point at <span class="math inline">\(c = 0.5\)</span>, about <span class="math inline">\((0.19, 0.64)\)</span>, does not match the two-predictor counts above. The <strong>AUC</strong>, the area under the curve, is the probability that a random 1 scores above a random 0, a tie counting half. It measures the quality of the ranking and does not depend on <span class="math inline">\(c\)</span>; question 2 in the seminar notebook shows why the area is that probability. The curve is named for radar receivers in the 1940s. It does not answer the operator’s question: which point?</p>
+</section>
+<section id="costs-and-the-optimal-threshold" class="level3">
+<h3 class="anchored" data-anchor-id="costs-and-the-optimal-threshold">Costs and the optimal threshold</h3>
+<p>Suppose that predicting <span class="math inline">\(1\)</span> when the truth is <span class="math inline">\(0\)</span> costs <span class="math inline">\(c_{FP}\)</span>, that predicting <span class="math inline">\(0\)</span> when the truth is <span class="math inline">\(1\)</span> costs <span class="math inline">\(c_{FN}\)</span>, and that a correct prediction costs nothing. A miss costs ten times a false alarm, and the model says <span class="math inline">\(\hat p = 0.3\)</span>. Predict <span class="math inline">\(1\)</span> or <span class="math inline">\(0\)</span>?</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="../../_freeze/weeks/03-classification-causality/slides/03-1-classification-causality/figure-revealjs/cost-curve-1.png" class="img-fluid figure-img" style="width:100.0%"></p>
+<figcaption>Cost per unit, averaged over the 80 training points, against the threshold <span class="math inline">\(c\)</span> on the fitted probability of the one-predictor model. Left (blue): a miss and a false alarm each cost 1. Right (pink): a miss costs 10 and a false alarm 1. The two vertical scales differ. Dashed lines: the thresholds given by the optimal threshold theorem below, <span class="math inline">\(1/2\)</span> and <span class="math inline">\(1/11\)</span>.</figcaption>
+</figure>
+</div>
+<p>With equal costs, the cost on these points is lowest, about <span class="math inline">\(0.19\)</span>, at a threshold of about <span class="math inline">\(0.41\)</span>; at the dashed line, <span class="math inline">\(c = 1/2\)</span>, it is about <span class="math inline">\(0.26\)</span>. With costs of 10 and 1, the curve stays between about <span class="math inline">\(0.45\)</span> and <span class="math inline">\(0.6\)</span> for thresholds up to about <span class="math inline">\(0.2\)</span>, a range that contains the dashed line at <span class="math inline">\(1/11 \approx 0.09\)</span>, and then rises to more than <span class="math inline">\(4\)</span>.</p>
+<p><strong>Optimal threshold theorem.</strong> Let <span class="math inline">\(p(x) = P(Y = 1 \mid X = x)\)</span>. Let a false positive cost <span class="math inline">\(c_{FP}\)</span> and a false negative <span class="math inline">\(c_{FN}\)</span>, both <span class="math inline">\(\ge 0\)</span> and not both <span class="math inline">\(0\)</span>, and let a correct prediction cost nothing. The rule that minimizes expected cost at <span class="math inline">\(x\)</span> predicts <span class="math inline">\(1\)</span> exactly when <span class="math display">\[
+p(x) &gt; c^\star = \frac{c_{FP}}{c_{FP} + c_{FN}},
+\]</span> and at <span class="math inline">\(p(x) = c^\star\)</span> either prediction is optimal. Equal costs give <span class="math inline">\(c^\star = \tfrac12\)</span>: predict the more probable class, the <strong>Bayes classifier</strong>.</p>
+<p>The proof is exercise 1 in the seminar notebook. Its part (c) shows that the rule, applied at every <span class="math inline">\(x\)</span>, has the smallest expected cost of any rule, by the step used for the optimal model theorem: minimize at each <span class="math inline">\(x\)</span>, then average.</p>
+<p>For the question above, costs of ten to one give <span class="math inline">\(c^\star = 1/11\)</span>, about <span class="math inline">\(0.09\)</span>, so <span class="math inline">\(\hat p = 0.3\)</span> means “predict 1”. The model gives <span class="math inline">\(p\)</span>. The costs give <span class="math inline">\(c^\star\)</span>, and somebody chose the costs. The theorem is about the true <span class="math inline">\(p(x)\)</span>: with <span class="math inline">\(\hat p\)</span> in place of <span class="math inline">\(p\)</span>, the rule is only as good as the estimate. The curves in the figure use <span class="math inline">\(\hat p\)</span> on the training points, so their minima need not be at <span class="math inline">\(c^\star\)</span> (question 3 in the seminar notebook).</p>
+<p>In symbols, the predicted label is <span class="math inline">\(\hat y = \mathbb I(\hat p &gt; c)\)</span>: <span class="math inline">\(1\)</span> if <span class="math inline">\(\hat p &gt; c\)</span> and <span class="math inline">\(0\)</span> if <span class="math inline">\(\hat p \le c\)</span>. The log-odds function is monotonic, so for <span class="math inline">\(0 &lt; c &lt; 1\)</span> <span class="math display">\[
+\hat p &gt; c \iff x^T\hat\beta &gt; c' = \log\frac{c}{1 - c},
+\]</span> and the boundary is a hyperplane at every threshold. With more classes, transform to binary problems and predict the class <span class="math inline">\(k\)</span> with the largest estimated probability <span class="math inline">\(\hat p_k\)</span>. Non-linear boundaries need transformations of the predictors or methods other than GLMs, which come later in the course. Some classification methods output classes, not probabilities or other numeric scores.</p>
+</section>
+</section>
+<section id="causality" class="level2">
+<h2 class="anchored" data-anchor-id="causality">Causality</h2>
+<section id="prediction-and-intervention" class="level3">
+<h3 class="anchored" data-anchor-id="prediction-and-intervention">Prediction and intervention</h3>
+<p>Some concepts keep coming back in this course: prediction <span class="math inline">\(\neq\)</span> explanation <span class="math inline">\(\neq\)</span> intervention. A model predicts life expectancy from gross domestic product (GDP) per capita well on held-out countries. A minister raises GDP per capita by ten percent. What does the model say happens to life expectancy? Do you believe it?</p>
+</section>
+<section id="yule-and-multiple-regression" class="level3">
+<h3 class="anchored" data-anchor-id="yule-and-multiple-regression">Yule and multiple regression</h3>
+<p>Almost a century after Gauss, scientists were correlating and regressing anything. The problem was what it meant. Francis Galton related numeric traits of parents to those of their children (Galton 1886); why they are correlated is the “nature versus nurture” debate. Udny Yule (1871–1951) and others correlated poverty (“pauperism”) with welfare (“out-relief”); why is the “welfare trap” debate. (Both still unresolved?)</p>
+<p>Yule developed multiple regression in 1897, and in 1899 applied it to poverty, welfare, and age: the association between poverty and welfare while “controlling for” age. Roughly, <span class="math inline">\(Y\)</span> was the prevalence of poverty, <span class="math inline">\(X_1\)</span> the generosity of welfare policy, and <span class="math inline">\(X_2\)</span> age, with <span class="math inline">\(\text{cor}(Y, X_1) &gt; 0\)</span> and <span class="math inline">\(\text{cor}(X_2, X_1) &gt; 0\)</span>. Do more people enter or stay in poverty if welfare is more generous? Or is this association “due to” age? In Yule’s words:</p>
+<blockquote class="blockquote">
+<p>Instead of speaking of “causal relation,” … we will use the terms “correlation,” … (Yule 1897, p.&nbsp;812)</p>
+</blockquote>
+<blockquote class="blockquote">
+<p>The investigation of causal relations between economic phenomena presents many problems of peculiar difficulty, and offers many opportunities for fallacious conclusions.</p>
+<p>Since the statistician can seldom or never make experiments for himself, he has to accept the data of daily experience, and discuss as best he can the relations of a whole group of changes; he cannot, like the physicist, narrow down the issue to the effect of one variation at a time. The problems of statistics are in this sense far more complex than the problems of physics. (Yule 1897, p.&nbsp;812)</p>
+</blockquote>
+<p>But the effect of one variation at a time is how almost everyone interprets regression coefficients. And they are wrong.</p>
+</section>
+<section id="regression-coefficients-and-ceteris-paribus" class="level3">
+<h3 class="anchored" data-anchor-id="regression-coefficients-and-ceteris-paribus">Regression coefficients and ceteris paribus</h3>
+<p>People want these things to be true. One is that the linear model and our estimates are both good: <span class="math display">\[
+\frac{\partial}{\partial x_j}\, \mathbb E[Y \mid X = x] = \beta_j \approx \hat\beta_j.
+\]</span> The other is that the coefficient <span class="math inline">\(\beta_j\)</span> of predictor <span class="math inline">\(x_j\)</span> can be interpreted as a causal parameter: that intervening to increase <span class="math inline">\(x_j\)</span> by one unit would change the conditional average of the outcome by <span class="math inline">\(\beta_j\)</span> units. This is not guaranteed to work, and usually it’s wrong.</p>
+<p>Many textbooks say something like “the coefficient <span class="math inline">\(\hat\beta_j\)</span> estimates the relationship between the (conditional mean of the) outcome variable and <span class="math inline">\(x_j\)</span> while holding all other predictors constant”, that is, <strong>ceteris paribus</strong>, or other things equal. The fundamental problem of interpreting regression coefficients is that “holding all other predictors constant” is (almost) never applicable in the real world: ceteris is (almost) never paribus. The reasons the course takes up are causality, in this lecture, and nonlinearity, later in the course.</p>
+<p>Back to Yule. What does <span class="math inline">\(\hat\beta_\text{welfare}\)</span> mean? The data below are simulated, not Yule’s: 1,000 units in which poverty is generated from age, and welfare from poverty and age. In this simulated world the outcome of the first regression causes its predictor, and welfare has no effect on poverty. The first table is <code>lm(poverty ~ welfare + age)</code>:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 24%">
+<col style="width: 19%">
+<col style="width: 19%">
+<col style="width: 19%">
+<col style="width: 19%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">term</th>
+<th style="text-align: right;">estimate</th>
+<th style="text-align: right;">std.error</th>
+<th style="text-align: right;">statistic</th>
+<th style="text-align: right;">p.value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">(Intercept)</td>
+<td style="text-align: right;">0.006</td>
+<td style="text-align: right;">0.042</td>
+<td style="text-align: right;">0.145</td>
+<td style="text-align: right;">0.885</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">welfare</td>
+<td style="text-align: right;">0.499</td>
+<td style="text-align: right;">0.015</td>
+<td style="text-align: right;">33.420</td>
+<td style="text-align: right;">0.000</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">age</td>
+<td style="text-align: right;">0.204</td>
+<td style="text-align: right;">0.079</td>
+<td style="text-align: right;">2.596</td>
+<td style="text-align: right;">0.010</td>
+</tr>
+</tbody>
+</table>
+<p>The second is <code>lm(welfare ~ poverty + age)</code>:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 24%">
+<col style="width: 19%">
+<col style="width: 19%">
+<col style="width: 19%">
+<col style="width: 19%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">term</th>
+<th style="text-align: right;">estimate</th>
+<th style="text-align: right;">std.error</th>
+<th style="text-align: right;">statistic</th>
+<th style="text-align: right;">p.value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">(Intercept)</td>
+<td style="text-align: right;">0.014</td>
+<td style="text-align: right;">0.062</td>
+<td style="text-align: right;">0.235</td>
+<td style="text-align: right;">0.814</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">poverty</td>
+<td style="text-align: right;">1.058</td>
+<td style="text-align: right;">0.032</td>
+<td style="text-align: right;">33.420</td>
+<td style="text-align: right;">0.000</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">age</td>
+<td style="text-align: right;">0.447</td>
+<td style="text-align: right;">0.114</td>
+<td style="text-align: right;">3.923</td>
+<td style="text-align: right;">0.000</td>
+</tr>
+</tbody>
+</table>
+<p>Yule found a positive association between welfare and poverty after “controlling for” age. Which is the cause and which is the effect? Both? Neither?</p>
+</section>
+<section id="smoking-fisher-and-causal-graphs" class="level3">
+<h3 class="anchored" data-anchor-id="smoking-fisher-and-causal-graphs">Smoking, Fisher, and causal graphs</h3>
+<p>Another important historical example is smoking and lung cancer.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="slides/img/lung-cancer-deaths.png" class="img-fluid figure-img" style="width:65.0%"></p>
+<figcaption>Lung cancer deaths per 100,000 people, 1950 to 2002, for men and women in the United States and the United Kingdom. Chart: Our World in Data (OurWorldInData.org/smoking), CC BY, from data of the WHO International Agency for Research on Cancer.</figcaption>
+</figure>
+</div>
+<p>R. A. Fisher wrote on smoking and lung cancer in 1957. He described two kinds of alternative explanation that, in his words, “any statistical association, observed without the predictions of a definite experiment, allows” (Fisher 1957, pp.&nbsp;297–298). One is reverse causation: an incipient cancer, or a condition that precedes it, is a factor in inducing people to smoke. The other is a common cause: the individual genotype influences both smoking and lung cancer, and neither causes the other.</p>
+<p>Theories like these can be drawn as graphs. The variables are vertices (or nodes), and the relationships are directed edges (arrows). A shaded node with dashed edges is a variable that is not observed. A graph in which following the arrows never leads back to the starting node is called a directed acyclic graph (DAG).</p>
+<div class="quarto-layout-panel" data-layout-ncol="3">
+<div class="quarto-layout-row quarto-layout-valign-bottom">
+<div class="quarto-layout-cell" style="flex-basis: 33.3%;justify-content: center;">
+<p><img src="../../_freeze/weeks/03-classification-causality/slides/03-1-classification-causality/figure-revealjs/dag-smoking-1.png" class="img-fluid" alt="A graph with nodes S, C, and G: an arrow from S to C, and dashed arrows from the shaded node G to S and to C."></p>
+</div>
+<div class="quarto-layout-cell" style="flex-basis: 33.3%;justify-content: center;">
+<p><img src="../../_freeze/weeks/03-classification-causality/slides/03-1-classification-causality/figure-revealjs/dag-sc-1.png" class="img-fluid" alt="A graph with nodes S and C: an arrow from C to S."></p>
+</div>
+<div class="quarto-layout-cell" style="flex-basis: 33.3%;justify-content: center;">
+<p><img src="../../_freeze/weeks/03-classification-causality/slides/03-1-classification-causality/figure-revealjs/dag-gsc-1.png" class="img-fluid" alt="A graph with nodes S, C, and G: dashed arrows from the shaded node G to S and to C, and no arrow between S and C."></p>
+</div>
+</div>
+</div>
+<p>Here <span class="math inline">\(S\)</span> is smoking, <span class="math inline">\(C\)</span> lung cancer, and <span class="math inline">\(G\)</span> the genotype, which is not observed. Left: smoking causes cancer, and the genotype is a common cause of both. Middle and right, Fisher’s two theories: cancer causes smoking; the genotype is a common cause, with no arrow from smoking to cancer.</p>
+<p>Fisher did not use graphs like these. Yule would speak of correlation, not of causal relations, and for Fisher association is not causation. So what can we say about causation?</p>
+</section>
+<section id="confounders" class="level3">
+<h3 class="anchored" data-anchor-id="confounders">Confounders</h3>
+<p><strong>Confounders</strong> are other variables that obscure the (causal) relationship from <span class="math inline">\(X\)</span> to <span class="math inline">\(Y\)</span>. For example, let <span class="math inline">\(Y\)</span> be a health outcome, <span class="math inline">\(X\)</span> a treatment dose, and <span class="math inline">\(Z\)</span> the severity of the disease. Without considering <span class="math inline">\(Z\)</span>, it might seem that larger doses of <span class="math inline">\(X\)</span> correlate with worse health outcomes. A proposed solution is to add more variables to the model: including the (measured) confounders in the regression may give a more accurate estimate. (Here the treatment is <span class="math inline">\(X\)</span>; from the next section on it is <span class="math inline">\(T\)</span>.)</p>
+<p>Confounder adjustment is why some people think that multiple regression is One Weird Trick that lets us make causal conclusions. It’s not that simple, as Yule already knew. A simple argument with two DAGs shows why it might not work. The same association can come from a DAG in which <span class="math inline">\(Z\)</span> is a common cause of <span class="math inline">\(X\)</span> and <span class="math inline">\(Y\)</span>, and from one in which <span class="math inline">\(Z\)</span> is a consequence of <span class="math inline">\(X\)</span>. Adjusting for <span class="math inline">\(Z\)</span> helps in the first and hurts in the second.</p>
+</section>
+<section id="interventions" class="level3">
+<h3 class="anchored" data-anchor-id="interventions">Interventions</h3>
+<p>An <strong>intervention</strong> is a new type of operation in a probability model. Consider one that changes a target variable <span class="math inline">\(T\)</span>. Forget about the arrows pointing into <span class="math inline">\(T\)</span>: the intervention makes them irrelevant. Change <span class="math inline">\(T\)</span>, for example by setting it to an arbitrary new value <span class="math inline">\(t\)</span>. The change propagates along the directed paths out of <span class="math inline">\(T\)</span> to all the descendants of <span class="math inline">\(T\)</span> in the graph, which can change their values.</p>
+<p>Behind a DAG is a <strong>structural model</strong>: one equation per variable, giving it as a function of its parents (the variables with arrows into it) and its own noise. With <span class="math inline">\(T\)</span> the target, <span class="math inline">\(Y\)</span> the outcome, and <span class="math inline">\(Z\)</span> the other variables that matter, <span class="math display">\[
+T = h(Z, \varepsilon_T), \qquad Y = g(T, Z, \varepsilon_Y), \qquad Z,\ \varepsilon_T,\ \varepsilon_Y \text{ independent}.
+\]</span> To <strong>intervene</strong> on <span class="math inline">\(T\)</span>, written <span class="math inline">\(do(T = t)\)</span>, delete <span class="math inline">\(T\)</span>’s equation and set <span class="math inline">\(T = t\)</span>. Every other equation stays, and the noises keep their distribution. Nothing upstream of <span class="math inline">\(T\)</span> changes, so <span class="math inline">\(Z\)</span> keeps its distribution. Every expectation below is assumed to exist.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="../../_freeze/weeks/03-classification-causality/slides/03-1-classification-causality/figure-revealjs/dag-do-1.png" class="img-fluid figure-img" style="width:55.0%"></p>
+<figcaption>The graph of the structural model. Left, as observed: <span class="math inline">\(Z\)</span> causes <span class="math inline">\(T\)</span> and <span class="math inline">\(Y\)</span>, and <span class="math inline">\(T\)</span> causes <span class="math inline">\(Y\)</span>. Right, under <span class="math inline">\(do(T = t)\)</span>: the arrow from <span class="math inline">\(Z\)</span> into <span class="math inline">\(T\)</span> is removed.</figcaption>
+</figure>
+</div>
+<p>Under <span class="math inline">\(do(T = t)\)</span>, <span class="math inline">\(Y = g(t, Z, \varepsilon_Y)\)</span> with <span class="math inline">\((Z, \varepsilon_Y)\)</span> distributed as before, so <span class="math display">\[
+\mathbb E[Y \mid do(T = t)] = \mathbb E\, g(t, Z, \varepsilon_Y).
+\]</span> Compare <span class="math inline">\(\mathbb E[Y \mid T = t]\)</span>, the average over the units that happened to have <span class="math inline">\(T = t\)</span>.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="../../_freeze/weeks/03-classification-causality/slides/03-1-classification-causality/figure-revealjs/condition-vs-do-1.png" class="img-fluid figure-img" style="width:100.0%"></p>
+<figcaption>Forty units placed by their value of <span class="math inline">\(Z\)</span> (the vertical position has no meaning); a larger <span class="math inline">\(Z\)</span> raises the chance of <span class="math inline">\(T = 1\)</span>. Left: conditioning on <span class="math inline">\(T = 1\)</span> averages over the units that happened to have <span class="math inline">\(T = 1\)</span> (dark; the others are gray). Right: <span class="math inline">\(do(T = 1)\)</span> sets <span class="math inline">\(T = 1\)</span> for every unit and averages over all of them. Dashed lines: the mean of <span class="math inline">\(Z\)</span> among the units averaged over, about <span class="math inline">\(0.65\)</span> on the left and <span class="math inline">\(0\)</span> on the right.</figcaption>
+</figure>
+</div>
+<p>From observed <span class="math inline">\((T, Z, Y)\)</span>, what would you compute to get <span class="math inline">\(\mathbb E[Y \mid do(T = t)]\)</span>, and what has to be true of <span class="math inline">\(Z\)</span> for it to work? Common answers are “regress <span class="math inline">\(Y\)</span> on <span class="math inline">\(T\)</span> and <span class="math inline">\(Z\)</span>” and “average over <span class="math inline">\(Z\)</span>”. Each is half of it.</p>
+</section>
+<section id="the-confounding-gap" class="level3">
+<h3 class="anchored" data-anchor-id="the-confounding-gap">The confounding gap</h3>
+<p>Make the same DAG linear: <span class="math inline">\(T = \alpha Z + \varepsilon_T\)</span> and <span class="math inline">\(Y = \tau T + \beta Z + \varepsilon_Y\)</span>, with <span class="math inline">\(Z\)</span>, <span class="math inline">\(\varepsilon_T\)</span>, and <span class="math inline">\(\varepsilon_Y\)</span> independent and normal (so that <span class="math inline">\(T = 0\)</span> and <span class="math inline">\(T = 1\)</span> can be conditioned on), and the two noises of mean <span class="math inline">\(0\)</span>. Here <span class="math inline">\(\alpha\)</span>, <span class="math inline">\(\tau\)</span>, and <span class="math inline">\(\beta\)</span> are numbers, and <span class="math inline">\(\beta\)</span> is no longer a vector of regression coefficients. Then <span class="math display">\[
+\mathbb E[Y \mid do(T = 1)] - \mathbb E[Y \mid do(T = 0)] = \tau,
+\]</span> <span class="math display">\[
+\mathbb E[Y \mid T = 1] - \mathbb E[Y \mid T = 0] = \tau + \beta\,\big(\mathbb E[Z \mid T = 1] - \mathbb E[Z \mid T = 0]\big).
+\]</span> The naive difference is the effect plus what <span class="math inline">\(Z\)</span> contributes through selection. This is omitted-variable bias, read causally. Recall that formula, with inputs fixed: regressing on <span class="math inline">\(\mathbf x_1\)</span> alone gives <span class="math inline">\(\mathbb E\hat\beta_{\text{short}} = \beta_1 + \beta_2\hat\delta\)</span>, with <span class="math inline">\(\hat\delta\)</span> the slope of <span class="math inline">\(\mathbf x_2\)</span> on <span class="math inline">\(\mathbf x_1\)</span>, where <span class="math inline">\(\beta_1\)</span> and <span class="math inline">\(\beta_2\)</span> are the coefficients on <span class="math inline">\(\mathbf x_1\)</span> and <span class="math inline">\(\mathbf x_2\)</span> in the regression on both. The derivation of the gap is exercise 2 in the seminar notebook; its part (c) matches the two formulas term by term.</p>
+</section>
+<section id="adjustment-theorem" class="level3">
+<h3 class="anchored" data-anchor-id="adjustment-theorem">Adjustment theorem</h3>
+<p><strong>Adjustment theorem.</strong> Take the structural model <span class="math inline">\(T = h(Z, \varepsilon_T)\)</span>, <span class="math inline">\(Y = g(T, Z, \varepsilon_Y)\)</span>, with <span class="math inline">\(Z\)</span>, <span class="math inline">\(\varepsilon_T\)</span>, and <span class="math inline">\(\varepsilon_Y\)</span> independent, <span class="math inline">\(Z\)</span> observed, and <span class="math inline">\(T\)</span> taking finitely many values. If <span class="math inline">\(P(T = t \mid Z) &gt; 0\)</span> with probability one, then <span class="math display">\[
+\mathbb E[Y \mid do(T = t)] = \mathbb E_Z\Big[\, \mathbb E[Y \mid T = t, Z]\, \Big].
+\]</span></p>
+<p><strong>Corollary</strong> (<span class="math inline">\(Z\)</span> empty, <span class="math inline">\(T\)</span> randomized): <span class="math inline">\(\mathbb E[Y \mid do(T = t)] = \mathbb E[Y \mid T = t]\)</span>.</p>
+<p>The graph is the one drawn above, as observed and under <span class="math inline">\(do(T = t)\)</span>. The subscript on the outer expectation names what is averaged over: fix <span class="math inline">\(T\)</span> at <span class="math inline">\(t\)</span>, and average the conditional mean over the population’s <span class="math inline">\(Z\)</span>. Both answers to the question above are in the formula: a regression of <span class="math inline">\(Y\)</span> on <span class="math inline">\(T\)</span> and <span class="math inline">\(Z\)</span> estimates the inner conditional mean, and the outer expectation averages it over <span class="math inline">\(Z\)</span>. In this model the condition, in words, is that <span class="math inline">\(Z\)</span> holds every common cause of <span class="math inline">\(T\)</span> and <span class="math inline">\(Y\)</span> and no consequence of <span class="math inline">\(T\)</span>. In a larger graph that description is not enough on its own; the general condition, that <span class="math inline">\(Z\)</span> is a valid adjustment set, comes later in the course. The condition <span class="math inline">\(P(T = t \mid Z) &gt; 0\)</span> says that for the values of <span class="math inline">\(Z\)</span> the average runs over, there are units with <span class="math inline">\(T = t\)</span> to average.</p>
+<p>The proof is exercise 3 in the seminar notebook. For a continuous <span class="math inline">\(T\)</span> the event <span class="math inline">\(T = t\)</span> has probability <span class="math inline">\(0\)</span>, and the theorem needs two more conditions: <span class="math inline">\((T, Z)\)</span> has a continuous joint density that is positive everywhere, and <span class="math inline">\(\mathbb E\, g(t, z, \varepsilon_Y)\)</span> is continuous in <span class="math inline">\((t, z)\)</span>. The reading, chapter 9 of <em>Patterns, Predictions, and Actions</em> (PPA), from “The limitations of observation” through “Confounding”, pp.&nbsp;179–192, writes the result as a sum over the values of <span class="math inline">\(Z\)</span>, for probabilities of <span class="math inline">\(Y\)</span>, and calls it the adjustment formula.</p>
+</section>
+<section id="the-propensity-score-and-inverse-propensity-weighting" class="level3">
+<h3 class="anchored" data-anchor-id="the-propensity-score-and-inverse-propensity-weighting">The propensity score and inverse propensity weighting</h3>
+<p>From here on <span class="math inline">\(T \in \{0, 1\}\)</span>: treated or not. The <strong>propensity score</strong> is the class probability of the first part of the lecture, with <span class="math inline">\(T\)</span> as the label and <span class="math inline">\(Z\)</span> as the input: <span class="math display">\[
+\pi(z) = P(T = 1 \mid Z = z).
+\]</span> Logistic regression of <span class="math inline">\(T\)</span> on <span class="math inline">\(Z\)</span> estimates it: <code>glm(T ~ Z, family = binomial())</code>.</p>
+<p>Suppose that you can estimate <span class="math inline">\(\pi(z)\)</span> well, but you have no regression model for <span class="math inline">\(\mathbb E[Y \mid T, Z]\)</span>. How would you use <span class="math inline">\(\hat\pi\)</span> to estimate <span class="math inline">\(\mathbb E[Y \mid do(T = 1)]\)</span>? The idea is to make the data look as if <span class="math inline">\(T\)</span> had been assigned by a coin flip, not by the confounders.</p>
+<p><strong>Inverse propensity weighting (IPW) theorem.</strong> Take the structural model <span class="math inline">\(T = h(Z, \varepsilon_T)\)</span>, <span class="math inline">\(Y = g(T, Z, \varepsilon_Y)\)</span>, with <span class="math inline">\(Z\)</span>, <span class="math inline">\(\varepsilon_T\)</span>, and <span class="math inline">\(\varepsilon_Y\)</span> independent, <span class="math inline">\(Z\)</span> observed, <span class="math inline">\(T \in \{0, 1\}\)</span>, and <span class="math inline">\(\pi(z) = P(T = 1 \mid Z = z)\)</span>. If <span class="math inline">\(0 &lt; \pi(Z) &lt; 1\)</span> with probability one, then <span class="math display">\[
+\mathbb E[Y \mid do(T = 1)] = \mathbb E\Big[\frac{T\,Y}{\pi(Z)}\Big], \qquad \mathbb E[Y \mid do(T = 0)] = \mathbb E\Big[\frac{(1 - T)\,Y}{1 - \pi(Z)}\Big].
+\]</span></p>
+<p>Weight each treated unit by <span class="math inline">\(1/\pi(Z)\)</span>: it stands in for <span class="math inline">\(1/\pi(Z)\)</span> units with the same <span class="math inline">\(Z\)</span>. In problem 3 of the seminar notebook, where <span class="math inline">\(\pi(0) = 0.2\)</span>, picture 100 units: 10 of the 50 with <span class="math inline">\(Z = 0\)</span> are treated, and at weight <span class="math inline">\(1/0.2 = 5\)</span> they count as 50. In practice, the adjustment theorem needs a regression model for <span class="math inline">\(Y\)</span>. This one needs a regression model for <span class="math inline">\(T\)</span>, and logistic regression gives one.</p>
+<p><em>Proof.</em> Start from what we want, and change one term at a time. The subscript on each <span class="math inline">\(\mathbb E\)</span> names what is averaged over, and what follows the bar is held fixed. <span class="math display">\[
+\begin{aligned}
+\mathbb E[Y \mid do(T = 1)]
+&amp;= \mathbb E_{Z, \varepsilon_Y}\big[\,g(1, Z, \varepsilon_Y)\,\big] &amp;&amp; \text{(a)} \\[1pt]
+&amp;= \mathbb E_{Z, \varepsilon_Y}\Big[\,\frac{\pi(Z)}{\pi(Z)}\, g(1, Z, \varepsilon_Y)\Big] &amp;&amp; \text{(b)} \\[1pt]
+&amp;= \mathbb E_{Z, \varepsilon_Y}\Big[\,\frac{\mathbb E_{\varepsilon_T}[T \mid Z, \varepsilon_Y]}{\pi(Z)}\, g(1, Z, \varepsilon_Y)\Big] &amp;&amp; \text{(c)} \\[1pt]
+&amp;= \mathbb E_{Z, \varepsilon_Y}\Big[\,\mathbb E_{\varepsilon_T}\Big[\frac{T\, g(1, Z, \varepsilon_Y)}{\pi(Z)} \;\Big|\; Z, \varepsilon_Y\Big]\Big] &amp;&amp; \text{(d)} \\[1pt]
+&amp;= \mathbb E_{Z, \varepsilon_T, \varepsilon_Y}\Big[\frac{T\, g(1, Z, \varepsilon_Y)}{\pi(Z)}\Big] &amp;&amp; \text{(e)} \\[1pt]
+&amp;= \mathbb E_{T, Z, Y}\Big[\frac{T\,Y}{\pi(Z)}\Big]. &amp;&amp; \text{(f)}
+\end{aligned}
+\]</span></p>
+<p>(a) The left-hand side is a mean in the intervened world, where <span class="math inline">\(Y\)</span> is not observed for everyone. Under <span class="math inline">\(do(T = 1)\)</span>, <span class="math inline">\(Y = g(1, Z, \varepsilon_Y)\)</span>, and the average is over <span class="math inline">\((Z, \varepsilon_Y)\)</span>, which keep their distribution.</p>
+<p>(b) We want <span class="math inline">\(T\)</span> in the expression: the observed treatment <span class="math inline">\(h(Z, \varepsilon_T)\)</span>, not the <span class="math inline">\(1\)</span> that was set. But <span class="math inline">\(T\)</span> enters only through its chance, <span class="math inline">\(\pi(Z)\)</span>. So multiply and divide by <span class="math inline">\(\pi(Z)\)</span>, which is allowed because <span class="math inline">\(\pi(Z) &gt; 0\)</span>.</p>
+<p>(c) We want <span class="math inline">\(T\)</span> itself, not its chance. Given <span class="math inline">\((Z, \varepsilon_Y)\)</span>, only <span class="math inline">\(\varepsilon_T\)</span> is random in <span class="math inline">\(T = h(Z, \varepsilon_T)\)</span>, and <span class="math inline">\(\varepsilon_T\)</span> is independent of <span class="math inline">\((Z, \varepsilon_Y)\)</span>. So <span class="math inline">\(\mathbb E_{\varepsilon_T}[T \mid Z = z, \varepsilon_Y = e] = P\big(h(z, \varepsilon_T) = 1\big)\)</span> for every <span class="math inline">\(e\)</span>, and for the same reason <span class="math inline">\(\pi(z) = P\big(h(z, \varepsilon_T) = 1\big)\)</span>. The chance of treatment given <span class="math inline">\((Z, \varepsilon_Y)\)</span> is still <span class="math inline">\(\pi(Z)\)</span>.</p>
+<p>(d) The factor <span class="math inline">\(g(1, Z, \varepsilon_Y)/\pi(Z)\)</span> is fixed once <span class="math inline">\((Z, \varepsilon_Y)\)</span> is given, and we want it next to <span class="math inline">\(T\)</span>: take it inside the conditional expectation.</p>
+<p>(e) An average over <span class="math inline">\(\varepsilon_T\)</span> inside an average over <span class="math inline">\((Z, \varepsilon_Y)\)</span> is one average, over <span class="math inline">\(Z\)</span> and both noises: the tower property.</p>
+<p>(f) The term <span class="math inline">\(g(1, Z, \varepsilon_Y)\)</span> is not observed for everyone, but <span class="math inline">\(T\,g(1, Z, \varepsilon_Y) = T\,Y\)</span>: if <span class="math inline">\(T = 1\)</span> then <span class="math inline">\(Y = g(1, Z, \varepsilon_Y)\)</span>, and if <span class="math inline">\(T = 0\)</span> both sides are <span class="math inline">\(0\)</span>. What is left is an average of the observed variables <span class="math inline">\((T, Z, Y)\)</span>, which are functions of <span class="math inline">\((Z, \varepsilon_T, \varepsilon_Y)\)</span>, with the true <span class="math inline">\(\pi(Z)\)</span>. <span class="math inline">\(\blacksquare\)</span></p>
+<p>For <span class="math inline">\(T = 0\)</span> the steps are the same with <span class="math inline">\(1 - T\)</span> and <span class="math inline">\(1 - \pi(Z)\)</span>; step (b) then needs <span class="math inline">\(\pi(Z) &lt; 1\)</span>.</p>
+<p>Each assumption is used in one step. Step (a), where <span class="math inline">\(Z\)</span> keeps its distribution, uses that <span class="math inline">\(Z\)</span> is not a consequence of <span class="math inline">\(T\)</span>: in the model, <span class="math inline">\(Z\)</span> has no equation in which <span class="math inline">\(T\)</span> appears. Step (b) uses <span class="math inline">\(\pi(Z) &gt; 0\)</span>, and step (c) the independence of the noises. Exercise 4 in the seminar notebook is this proof again, with the slides closed. Its part (c) shows, by conditioning on <span class="math inline">\(Z\)</span>, that <span class="math inline">\(\mathbb E[T\,Y/\pi(Z)] = \mathbb E_Z\big[\mathbb E[Y \mid T = 1, Z]\big]\)</span>, the right-hand side of the adjustment theorem.</p>
+</section>
+<section id="limits-of-inverse-propensity-weighting" class="level3">
+<h3 class="anchored" data-anchor-id="limits-of-inverse-propensity-weighting">Limits of inverse propensity weighting</h3>
+<p>When <span class="math inline">\(\pi(Z)\)</span> is near <span class="math inline">\(0\)</span> or <span class="math inline">\(1\)</span>, a few units get huge weights and the estimate is unstable. The condition <span class="math inline">\(0 &lt; \pi(Z) &lt; 1\)</span> is about the population; in a sample it shows up as extreme weights.</p>
+<p>Causal machine learning replaces logistic regression with more flexible models. If these models achieve high accuracy, they can output probabilities close to <span class="math inline">\(0\)</span> or <span class="math inline">\(1\)</span>, and the weights explode: a better classifier can make a worse weighting estimate.</p>
+<p>If a common cause is left out of <span class="math inline">\(Z\)</span>, then <span class="math inline">\(\varepsilon_T\)</span> and <span class="math inline">\(\varepsilon_Y\)</span> are dependent, and step (c) of the proof breaks. And with <span class="math inline">\(\hat\pi\)</span> in place of <span class="math inline">\(\pi\)</span>, the weights are only as good as the logistic regression that produced them.</p>
+</section>
+<section id="experiments-and-observational-studies" class="level3">
+<h3 class="anchored" data-anchor-id="experiments-and-observational-studies">Experiments and observational studies</h3>
+<p>Experiments actually do interventions while collecting data. Observational studies try to infer causal relationships without interventions, by using more, and more specialized, assumptions and methods that require careful interpretation. They are increasingly common because of the superabundance of data. Scientific progress: be wrong in more interesting and more specific ways.</p>
+<p>Before the seminar, do exercises 1 to 4 at the top of the notebook. Wisdom from one of the great early statistical explorers, Udny Yule:</p>
+<blockquote class="blockquote">
+<p>Measurement does not necessarily mean progress. Failing the possibility of your measuring that which you desire, the lust for measurement may, for example, merely result in your measuring something else—and perhaps forgetting the difference—or in your ignoring some things merely because they cannot be measured. (Yule 1921, pp.&nbsp;106–107)</p>
+</blockquote>
+<p>Remember that regression coefficients do not necessarily mean causal relationships. Causal inference is an exciting interdisciplinary field, practically important, with connections to machine learning. The slides end: “Data scientists have hitherto only predicted the world in various ways; the point is to change it” (Joshua Loftus).</p>
+</section>
+</section>
+<section id="references" class="level2">
+<h2 class="anchored" data-anchor-id="references">References</h2>
+<ul>
+<li>Fisher, R. A. (1957). Dangers of cigarette-smoking [letter]. <em>British Medical Journal</em> 2(5039), 297–298. <a href="https://doi.org/10.1136/bmj.2.5039.297-b">doi:10.1136/bmj.2.5039.297-b</a>. Text as reprinted in Fisher’s <em>Smoking: The Cancer Controversy</em>, transcribed at <a href="https://www.york.ac.uk/depts/maths/histstat/smoking.htm">york.ac.uk/depts/maths/histstat/smoking.htm</a></li>
+<li>Galton, F. (1886). Regression towards mediocrity in hereditary stature. <em>The Journal of the Anthropological Institute of Great Britain and Ireland</em> 15, 246 ff.&nbsp;<a href="https://doi.org/10.2307/2841583">doi:10.2307/2841583</a></li>
+<li>Hardt, M. and Recht, B. (2022). <em>Patterns, Predictions, and Actions: Foundations of Machine Learning</em>. Princeton University Press. Chapter 9, “Causality”, from “The limitations of observation” through “Confounding”, pp.&nbsp;179–192. Free online: <a href="https://mlstory.org/">mlstory.org</a></li>
+<li>James, G., Witten, D., Hastie, T. and Tibshirani, R. (2021). <em>An Introduction to Statistical Learning: with Applications in R</em>, 2nd edition. Springer, New York. Sections 4.1 to 4.3, pp.&nbsp;130–141. <a href="https://doi.org/10.1007/978-1-0716-1418-1">doi:10.1007/978-1-0716-1418-1</a>. Free online: <a href="https://www.statlearning.com/">statlearning.com</a></li>
+<li>Ritchie, H. and Roser, M. (2023). Smoking. <em>Our World in Data</em>. Chart “Lung cancer death rates, 1950 to 2002”; source: WHO, International Agency for Research on Cancer; CC BY. <a href="https://ourworldindata.org/smoking">ourworldindata.org/smoking</a>; <a href="https://ourworldindata.org/grapher/lung-cancer-deaths-per-100000-by-sex-1950-2002">the chart</a>. Accessed 11 December 2026.</li>
+<li>Sur, P. and Candès, E. J. (2019). A modern maximum-likelihood theory for high-dimensional logistic regression. <em>Proceedings of the National Academy of Sciences</em> 116(29), 14516–14525. <a href="https://doi.org/10.1073/pnas.1810420116">doi:10.1073/pnas.1810420116</a></li>
+<li>Yule, G. U. (1897). On the theory of correlation. <em>Journal of the Royal Statistical Society</em> 60(4), 812–854. <a href="https://doi.org/10.2307/2979746">doi:10.2307/2979746</a></li>
+<li>Yule, G. U. (1899). An investigation into the causes of changes in pauperism in England, chiefly during the last two intercensal decades (Part I.). <em>Journal of the Royal Statistical Society</em> 62(2), 249–295. <a href="https://doi.org/10.2307/2979889">doi:10.2307/2979889</a></li>
+<li>Yule, G. U. (1921). Critical notice [of W. Brown and G. H. Thomson, <em>The Essentials of Mental Measurement</em>]. <em>British Journal of Psychology. General Section</em> 12(1), 100–107. <a href="https://doi.org/10.1111/j.2044-8295.1921.tb00040.x">doi:10.1111/j.2044-8295.1921.tb00040.x</a></li>
+</ul>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/ml4ds\.com");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>ST310 Machine Learning, LSE. Original course content CC BY 4.0 except where otherwise credited; datasets and images carry their own licences.</p>
+</div>   
+    <div class="nav-footer-center">
+      &nbsp;
+    </div>
+    <div class="nav-footer-right">
+      &nbsp;
+    </div>
+  </div>
+</footer>
+
+
+
+
+</body></html>
