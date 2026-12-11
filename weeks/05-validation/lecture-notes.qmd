@@ -1,0 +1,329 @@
+---
+title: "Functional Structures"
+subtitle: "Lecture notes"
+format:
+  html: default
+  pdf:
+    pdf-engine: pdflatex
+    geometry: margin=2.5cm
+---
+
+These notes cover the lecture on functional structures: ridge and the lasso, additive models on splines, a regression tree, a random forest, and a network with one hidden layer. The families are compared on one task and on simulated data, and the optimism theorem follows. They follow the [lecture slides](https://ml4ds.com/weeks/05-validation/slides/05-1-structures.html) in order, and the exercises and problems they point to are in the [seminar notebook](https://ml4ds.com/weeks/05-validation/notebooks/notebook5.html).
+
+```{=latex}
+\renewcommand{\arraystretch}{1.4}
+```
+
+## The task and the data split
+
+Optimization gave the general concepts and the methods that fit a model. This lecture introduces a few specific families of supervised models, each briefly, and each returns later in the course. Each family has its own **functional structure**, the shape its predictors can take: a plane, a sum of curves, a set of rectangles. Each is a bet on the shape of $f^\star$, the regression function $f^\star(x) = \mathbb E[Y \mid X = x]$. To compare the bets we need one task.
+
+### The Spotify tracks
+
+The task is to predict a track's popularity (Spotify's score, 0 to 100) from ten audio features (danceability, energy, loudness, valence, tempo, and five more), its release year, and its genre. The loss is squared error. The data are 10,000 tracks from playlists of six genres ([data note](https://ml4ds.com/data/spotify.html)). Popularity is Spotify's score in January 2020, which rewards recent plays, so the release year measures recency as well as era. A tenth of the tracks score exactly 0.
+
+![The 5,000 training tracks. Left: a histogram of popularity, in bins of width 5. Middle: popularity against loudness in decibels, one gray point per track, with a smooth curve through the points (pink). Right: popularity against release year, with the same marks.](../../_freeze/weeks/05-validation/slides/05-1-structures/figure-revealjs/spotify-task-1.png){width=100%}
+
+The popularity of the 5,000 training tracks has variance 565. That is the mean squared error (MSE) of predicting the mean for everyone.
+
+### Training, selection, and test sets
+
+| | Used for | How often |
+|---|---|---|
+| **Training** | fitting | as much as you like |
+| **Selection** (books: validation) | choosing among fits: a method, its knob | as much as you like |
+| **Test**, reserved | one number for the model you chose, with its standard error | once |
+
+: {tbl-colwidths="[24,40,36]"}
+
+The seminar notebook calls the **selection set** the tuning set. *The Elements of Statistical Learning* (ESL; Hastie, Tibshirani, and Friedman 2009, section 7.2, p. 222) has a word for the test set: a "vault". Split once, at random, before looking at the data: here 5,000 training, 2,000 selection, and 3,000 test tracks. Refit the chosen model on training plus selection, and open the vault once. A test set may score several competitors fixed in advance; nothing is chosen on it. The one rule for evaluation data: a row is fair game for scoring only if nothing about the model was chosen on it.
+
+### Baselines
+
+Each family we can fit so far is a bet on $f^\star$. **Least squares** fits a plane, with a slope for every input. **Logistic regression** fits a plane for the log-odds; it is for a label, so it is not used here. **$k$-nearest neighbors** ($k$-NN) is a local average, and $k$ is its **knob**, its tuning parameter. Turn a knob, and the fit follows the data more or less closely.
+
+![MSE on the 2,000 selection tracks for the training mean, least squares on the eleven numeric inputs, and $k$-nearest neighbors on the same eleven inputs, with $k$ chosen on these tracks. Bars: one standard error.](../../_freeze/weeks/05-validation/slides/05-1-structures/figure-revealjs/baselines-1.png){width=85%}
+
+Least squares and $k$-NN both use the eleven numeric inputs (ten audio features and the release year), standardized for $k$-NN. On the selection tracks the training mean scores 564 and least squares 526. $k$-NN, at the $k = 100$ chosen on those tracks, scores 523. A bar is the standard error of an MSE on $m$ tracks: the standard deviation of the $m$ squared errors, divided by $\sqrt m$. The bars reach about 12 on each side, so the local average and the plane are well within a standard error of each other. Can a different shape beat both?
+
+### Candidate methods
+
+The candidates have different functional structures for $f$. GLM stands for generalized linear model, the class that contains logistic regression.
+
+| Structure | Family | What is tuned |
+|---|---|---|
+| a plane, shrunk or sparse | ridge, lasso | $\lambda$, how hard the penalty pulls |
+| a sum of one-input curves | additive splines | $J$, how many basis functions per input |
+| rectangles with a constant in each | a tree | its depth |
+| an average of many trees | a random forest | nothing in this lecture |
+| a composition: a GLM of GLMs | a neural network | $M$, how many hidden units |
+
+: {tbl-colwidths="[36,26,38]"}
+
+Each model is tuned so that it is the best version of its kind, with every knob chosen on the selection tracks, as $k$ was. Then the best of each kind are compared.
+
+## Ridge and the lasso
+
+### Penalized regression
+
+Early stopping made the number of gradient-descent steps a knob that controlled how far the fit went. The knob can be written into the objective instead. Let $\mathbf X$ be the $n \times p$ matrix of inputs, $\mathbf y$ the outcomes, and $\beta$ the coefficients. For a penalty function $\mathcal P_\lambda$ that depends on a tuning parameter $\lambda$, the estimator
+$$
+\hat\beta_\lambda = \arg\min_\beta\; \|\mathbf y - \mathbf X\beta\|_2^2 + \mathcal P_\lambda(\beta)
+$$
+is **regularized**, or shrunk toward values that decrease the penalty. Often $\mathcal P_\lambda(\beta)$ is $\lambda$ times a norm of $\beta$, or the square of one. Many machine learning methods optimize "loss + penalty".
+
+### Ridge regression
+
+**Ridge regression** uses the squared 2-norm (L2) penalty. It was originally motivated by problems where $\mathbf X^T\mathbf X$ is not invertible, or is badly conditioned. If $p > n$ this always happens, and the least squares estimator is undefined or numerically unstable. For a constant $\lambda > 0$, ridge solves
+$$
+\text{minimize } \|\mathbf y - \mathbf X\beta\|_2^2 + \lambda\|\beta\|^2, \qquad \|\beta\|^2 = \sum_{j=1}^p \beta_j^2.
+$$
+It shrinks the coefficients $\hat\beta$ toward 0, and larger coefficients are penalized more, because the penalty is squared. The intercept is not penalized. The columns of $\mathbf X$ are standardized before the penalty is applied, since a penalty on $\beta_j$ depends on the units of input $j$.
+
+### The ridge estimator
+
+Setting the gradient of $\|\mathbf y - \mathbf X\beta\|^2 + \lambda\|\beta\|^2$ to zero gives ridge's normal equations and their solution:
+$$
+(\mathbf X^T\mathbf X + \lambda I)\,\hat\beta_\lambda = \mathbf X^T\mathbf y, \qquad \hat\beta_\lambda = (\mathbf X^T\mathbf X + \lambda I)^{-1}\mathbf X^T\mathbf y.
+$$
+The matrix $\mathbf X^T\mathbf X + \lambda I$ is invertible for every $\lambda > 0$: $\mathbf X^T\mathbf X$ is positive semidefinite, and adding $\lambda I$ adds $\lambda$ to every eigenvalue. So there is one solution, even when $p > n$. As $\lambda \to 0$ the estimator tends to least squares, when that exists, and as $\lambda \to \infty$, $\hat\beta_\lambda \to \mathbf 0$. Exercise 2 in the seminar notebook derives these results, with $\mathbf y$ and the columns of $\mathbf X$ centered so that there is no intercept to fit.
+
+![Ridge on the 5,000 training tracks: the coefficient of each of the 16 standardized inputs (eleven numeric, five genre indicators) against $-\log\lambda$, with $\lambda$ on `glmnet`'s scale and large $\lambda$ on the left. Six paths are blue and named; the other ten are gray.](../../_freeze/weeks/05-validation/slides/05-1-structures/figure-revealjs/ridge-path-1.png){width=55%}
+
+The figure is a **solution path**: every coefficient of $\hat\beta_\lambda$ as $\lambda$ varies. On the left, at large $\lambda$, every coefficient is near zero. On the right the path approaches least squares, which exists here because $p = 16 < n$.
+
+### The lasso
+
+The **lasso** differs from ridge in the penalty or constraint: the 1-norm instead of the 2-norm. It is
+$$
+\text{minimize } \frac{1}{2n}\|\mathbf y - \mathbf X\beta\|_2^2 \ \text{ subject to } \ \|\beta\|_1 \le t, \qquad \|\beta\|_1 = \sum_{j=1}^p |\beta_j|,
+$$
+for a bound $t$, or in Lagrangian form
+$$
+\text{minimize } \frac{1}{2n}\|\mathbf y - \mathbf X\beta\|_2^2 + \lambda\|\beta\|_1.
+$$
+The two forms give the same family of solutions as $t$ and $\lambda$ vary. The factor $\frac{1}{2n}$ is `glmnet`'s scaling. The ridge objective above has no such factor, so the two $\lambda$ are on different scales. The lasso often gives estimates with many coefficients set to exactly zero.
+
+![The lasso on the same training tracks and the same 16 inputs: each coefficient against $-\log\lambda$, with $\lambda$ on `glmnet`'s scale and large $\lambda$ on the left. The six blue, named paths are the same six inputs as in the ridge figure, the first six to enter the lasso path; the other ten are gray.](../../_freeze/weeks/05-validation/slides/05-1-structures/figure-revealjs/lasso-path-1.png){width=55%}
+
+The lasso's coefficients are exactly zero over whole ranges of $\lambda$, and they enter one at a time as $\lambda$ falls. No ridge path stays at zero over a range of $\lambda$. The reading on both penalties is *An Introduction to Statistical Learning* (ISLR; James, Witten, Hastie, and Tibshirani 2021), sections 6.2.1--6.2.2, pp. 237--250.
+
+## Additive models
+
+### Curves in one input
+
+The example is life expectancy against gross domestic product (GDP) per capita, not logged, for 142 countries in 2007 (Bryan 2025). With one input there are two ways to turn a line into a curve. **Average nearby**: $k$-NN does this, and a *kernel* weights by distance instead of cutting at $k$. **Fit a basis**: fixed curves, combined by least squares. What follows uses the second.
+
+![Life expectancy against GDP per capita in dollars for 142 countries in 2007 (gray points). Left: the mean of the 10 nearest neighbors (teal). Right: a natural spline with $J = 4$ basis functions, fitted by least squares (dark).](../../_freeze/weeks/05-validation/slides/05-1-structures/figure-revealjs/two-ways-1.png){width=100%}
+
+### Regression on basis functions
+
+A **basis** is a set of fixed functions $b_1(x), \ldots, b_J(x)$ of one input, combined by least squares:
+$$
+f(x) = \beta_0 + \sum_{j=1}^J \beta_j\, b_j(x).
+$$
+(Here $j$ indexes basis functions; elsewhere in these notes it indexes inputs.) This is linear in $\beta$, so it is a regression on $J$ new columns. In R, `ns(gdpPercap, df = J)` builds the $J$ columns for `lm()`, and `lm` adds the intercept $\beta_0$, which $J$ does not count. A **natural cubic spline** is built from pieces: cubic between points called knots, joined smoothly at each knot (two continuous derivatives), and linear beyond the end knots. `ns()` places the knots at quantiles of $x$.
+
+![Six natural-spline basis functions over the range of GDP per capita, one color each.](../../_freeze/weeks/05-validation/slides/05-1-structures/figure-revealjs/spline-basis-1.png){width=55%}
+
+The basis size $J$ is the knob. With small $J$ the fit is a gentle curve. With large $J$ the curve follows the points, and at $J = n$, the number of points, it passes through every one, with training error zero. $J$ is chosen on the selection set, as $k$ and $\lambda$ are. Later in the course a penalty on wiggliness takes its place, with $J$ as a ceiling.
+
+![The same countries (gray points), with natural-spline fits of size $J = 2$, $J = 5$, and $J = 15$ (dark curves).](../../_freeze/weeks/05-validation/slides/05-1-structures/figure-revealjs/basis-size-1.png){width=100%}
+
+### The additive modeling assumption
+
+Write $\mathbf x_j$ for the column of input $j$ and $g$ for a link function, the identity in this lecture. The **linearity** assumption gives each predictor a coefficient:
+$$
+g(\mathbb E[\mathbf y \mid \mathbf X]) = \beta_0 + \beta_1\mathbf x_1 + \beta_2\mathbf x_2 + \cdots + \beta_p\mathbf x_p.
+$$
+The **additivity** assumption gives each predictor a function:
+$$
+g(\mathbb E[\mathbf y \mid \mathbf X]) = \beta_0 + f_1(\mathbf x_1) + f_2(\mathbf x_2) + \cdots + f_p(\mathbf x_p).
+$$
+Linear models are the special case $f_j(\mathbf x_j) = \beta_j\mathbf x_j$. Only the sum is determined, so each $f_j$ is centered and the level is in $\beta_0$. Here each $f_j$ is a spline with $J$ basis functions, so the whole model is one least-squares fit on $pJ$ columns and an intercept: `lm(y ~ ns(x1, J) + ns(x2, J) + ...)`. The generalized additive model (GAM) of the reading is this model, with a link (ISLR sections 7.3--7.4, pp. 294--301, on splines, and 7.7, pp. 306--310, on GAMs).
+
+### An additive model for popularity
+
+```r
+fit_add <- lm(track_popularity ~ ns(loudness, 4) + ns(release_year, 4) +
+                ns(danceability, 4) + ns(duration_min, 4) + ns(energy, 4) +
+                ns(acousticness, 4) + genre, data = sp_train)
+```
+
+Six of the numeric inputs enter as splines with $J = 4$ and genre as a factor: one least-squares fit with 30 coefficients, for 24 spline columns, 5 genre indicators, and the intercept. Its $R^2$ is about 0.17, so most of popularity is not in these inputs.
+
+![The six fitted components of the additive model, each centered and drawn over the middle 98 percent of its input. Top row: loudness, release year, danceability. Bottom row: duration in minutes, energy, acousticness. Vertical axis: the component's contribution to predicted popularity, with tick marks at $-10$, $-5$, 0, 5, and 10 in every panel.](../../_freeze/weeks/05-validation/slides/05-1-structures/figure-revealjs/spotify-components-1.png){width=100%}
+
+Each variable gets a curve instead of a coefficient (a slope). Louder tracks score higher, by about 18 points across the range. The year component is high for the oldest tracks, lowest around 2012, and rises steeply for the most recent: recency. The energy component falls. Energy and loudness are correlated, and the component is what energy adds with loudness held fixed.
+
+## Trees and forests
+
+### A regression tree
+
+A **regression tree** is a sequence of yes-or-no questions, each about one input, with a predicted value at each end, a **leaf**. This one predicts popularity from release year and energy, with depth 3 and at least 250 tracks in a leaf:
+
+```r
+fit_tree <- rpart(track_popularity ~ release_year + energy, sp_train,
+                  control = rpart.control(maxdepth = 3, cp = 0, minbucket = 250))
+```
+
+![The fitted tree. At each node the left branch is taken when the condition is true. The number at each leaf is the mean popularity of the training tracks that reach it.](../../_freeze/weeks/05-validation/slides/05-1-structures/figure-revealjs/spotify-tree-1.png){width=100%}
+
+Tracks from 2017 or earlier go left at the first question, and that side splits on the year alone. Tracks from 2018 on go right, where the next question is about energy, and then the year again.
+
+![The tree's prediction over the plane of release year and energy. Each colored rectangle is a leaf, and the color is its predicted popularity (scale at the right). White points: the training tracks.](../../_freeze/weeks/05-validation/slides/05-1-structures/figure-revealjs/spotify-rectangles-1.png){width=85%}
+
+Each leaf is a rectangle with one value, so the prediction is a step function. Energy is used only on the right, from 2018 on, with one leaf for the most energetic tracks and two below it. How energy is related to popularity depends on the year, which an additive model cannot represent.
+
+### The best split
+
+For one input: try every cutoff, predict each side's mean, and keep the cutoff with the smallest training MSE. For a cutoff $c$ on an input $x$, with $\bar y_L$ the mean outcome of the training rows with $x_i < c$ and $\bar y_R$ the mean of the rest, the training MSE is
+$$
+\frac1n\Big[\sum_{i:\, x_i < c} (y_i - \bar y_L)^2 + \sum_{i:\, x_i \ge c} (y_i - \bar y_R)^2\Big].
+$$
+
+![Left: the training MSE of the two-leaf fit at every cutoff on release year (blue), with its minimum, at 2018, marked in orange. Right: popularity against release year for the training tracks (gray), with the two-leaf fit at that cutoff (orange).](../../_freeze/weeks/05-validation/slides/05-1-structures/figure-revealjs/best-cutoff-1.png){width=100%}
+
+For release year the best cutoff is 2018: one question, two leaves. It is the tree's first split, which `rpart` writes as 2017.5.
+
+### Recursive splitting
+
+A tree is grown by recursive rectangular splitting on the predictors, or "stratification of the feature space". One step:
+
+```
+Input: subset of data
+  For each predictor variable x_j in subset
+    Scan cutoff values to find the best split for x_j
+Output: the predictor and cutoff with the best improvement
+```
+
+Starting from the full dataset, compute the first split. Then **recurse**: put the subset of data on each side of the split back into the same function, until a **stopping rule** prevents more splitting. Here the rule is a maximum depth, the tree's knob; growing deep and pruning back comes later in the course. The procedure is greedy: no split looks ahead.
+
+### Instability and random forests
+
+![The 142 countries (gray points), resampled eight times with replacement, with one fit per resample (blue lines). Left: trees of depth 3, with the average of the eight trees (orange). Right: natural splines with $J = 4$.](../../_freeze/weeks/05-validation/slides/05-1-structures/figure-revealjs/tree-variance-1.png){width=100%}
+
+The trees' cutoffs jump with the sample, and their steps with them, while the splines barely move. A tree has high variance. The average of the eight trees is smoother than any one of them.
+
+A **random forest** combines many trees into one model. It grows hundreds of trees, each on a resample of the training rows, with a random subset of the inputs offered at each split, and averages them: the orange line with hundreds of trees instead of eight. The forests in this lecture are fitted by `randomForest()` with 300 trees and its other settings at their defaults, and nothing is tuned. What the resampling and the random subsets do comes later in the course. The reading is ISLR section 8.1.1, pp. 328--335, on regression trees, and sections 8.2.1--8.2.2, pp. 340--345, on forests.
+
+## Neural networks
+
+### A GLM of GLMs
+
+A GLM is the inverse link applied to a linear predictor, $g^{-1}(\mathbf x^T\beta)$. A network iterates it. **Hidden unit** $k$ is a logistic regression of the inputs, with its own weights $w_{k0}$ and $w_k$:
+$$
+h_k(x) = g^{-1}(w_{k0} + w_k^T x), \qquad g \text{ the logit link}.
+$$
+(Here $k$ indexes the hidden units, not neighbors.) The **output** is a linear regression on the $M$ hidden units, or a logistic regression for a label:
+$$
+f(x) = \beta_0 + \sum_{k=1}^M \beta_k\, h_k(x).
+$$
+This is a GLM whose inputs are $M$ GLMs. Iterating again gives a *deep* network. The hidden units are a basis like the spline basis, except that they are fitted to the data along with the coefficients, and each unit uses every input.
+
+![A network with one hidden layer: the inputs $x_1, \ldots, x_p$ (gray circles), the $M$ hidden units $h_1, \ldots, h_M$ (blue), and the output $f(x)$ (pink). Blue lines: the weights into the hidden units. Pink lines: the output's coefficients.](../../_freeze/weeks/05-validation/slides/05-1-structures/figure-revealjs/network-diagram-1.png){width=50%}
+
+### Fitting and tuning
+
+All $M(p + 1) + M + 1$ weights are fitted at once: $p + 1$ for each hidden unit, and $M + 1$ for the output. The fit is by gradient-based optimization of a loss that is not convex: many valleys, with plateaus and saddles between them. The fits here use `nnet()`, a quasi-Newton method.
+
+The knob is $M$, the number of hidden units, chosen on the selection set: `nnet(size = M, linout = TRUE)` in R. Depth and a penalty on the weights are later knobs; the fits here keep a small penalty on the weights fixed.
+
+## Comparison of the structures
+
+### Three simulated truths
+
+The simulated data have $p = 10$ inputs, uniform on $[-1, 1]$, and $y = f^\star(x) + \varepsilon$ with noise variance $\sigma^2 = 1$, which is the smallest population MSE. There are three truths:
+
+- **A, sparse linear:** $f^\star(x) = 2x_1 - 1.5x_2 + x_3$.
+- **B, additive smooth:** $f^\star(x) = 1.5\,[f_1(x_1) + f_2(x_2) + f_3(x_3)]$, with $f_1(x) = -1 + 2x - x^2$, $f_2(x) = \sin \pi x$, and $f_3(x) = e^{-5(x - 1/2)^2}$.
+- **C, one step, two inputs at once:** $f^\star(x) = 4 \cdot \mathbf 1\{x_1 > 0,\ x_2 > 0\}$.
+
+Each has the same task: 300 training, 100 selection, and 2,000 test rows. There are seven competitors: least squares, the lasso ($\lambda$), $k$-NN ($k$), additive splines ($J$), a tree (depth), a forest, and a network ($M$). Each knob is chosen on the selection rows, the chosen fit is refitted on the 400 training and selection rows, and it is scored once on the test rows. Each leaderboard is one simulated dataset. For each truth: which family wins, which loses, and why?
+
+### Truth A
+
+![Truth A. Left: 300 training and 100 selection rows, $p = 10$. Right: 100 training and 50 selection rows, $p = 200$. In each panel the competitors are ordered by test MSE, best at the top. Filled points: test MSE on 2,000 new rows, with bars of one standard error. Hollow points: training MSE, on the rows of the refit. Dotted line: the noise variance.](../../_freeze/weeks/05-validation/slides/05-1-structures/figure-revealjs/lb-A-1.png){width=100%}
+
+In the tall panel, least squares and the lasso are at the noise variance. The additive fit and the network are close, each with many more parameters to estimate. The forest and the tree approximate the plane with steps and do worse, and $k$-NN in ten dimensions is last.
+
+The wide panel has the same truth with $p = 200$, 100 training rows, and 50 selection rows. With more columns than rows, least squares and the additive fit have no unique fit and are left out, and ridge is added. The lasso is far ahead, with the forest and the tree next. Ridge and $k$-NN score about 3 in the figure, against about 3.4 for predicting the mean. The network chosen has $M = 16$, over 3,000 weights for 150 rows. Its training MSE is zero to the resolution of the figure, and it is last, worse than the mean. On both panels the forest's training error is under a fifth of its test error.
+
+### Truth B
+
+![Truth B, with 300 training and 100 selection rows and $p = 10$. Competitors ordered by test MSE, best at the top. Filled points: test MSE on 2,000 new rows, with bars of one standard error. Hollow points: training MSE. Dotted line: the noise variance.](../../_freeze/weeks/05-validation/slides/05-1-structures/figure-revealjs/lb-B-1.png){width=70%}
+
+The additive fit was built for this truth, and it is near the noise variance. The forest and the network are behind it, then the tree, then the two planes (the lasso and least squares), with $k$-NN last. A forest can bend, with rectangles, but needs many of them for a smooth curve. A plane cannot bend at all.
+
+### Truth C
+
+![Truth C, with 300 training and 100 selection rows and $p = 10$. Competitors ordered by test MSE, best at the top. Filled points: test MSE on 2,000 new rows, with bars of one standard error. Hollow points: training MSE. Dotted line: the noise variance.](../../_freeze/weeks/05-validation/slides/05-1-structures/figure-revealjs/lb-C-1.png){width=70%}
+
+The truth is a tree of depth 2: two questions in a row hold all of it. The tree is near the noise variance, level with the forest. A sum of one-input functions can hold each input's share of this step, two thirds of the signal at best, and not the product. The signal has variance 3, of which the best sum of one-input functions holds 2 and the product the last 1. Smooth splines hold less than that, so the additive fit and least squares are far from the noise variance, and the additive fit is last. Here the network, the lasso, and least squares have training errors above their test errors.
+
+### Every family on the Spotify tracks
+
+![Every competitor on the Spotify tracks, ordered by selection MSE, best at the top. Filled points: MSE on the 2,000 selection tracks, with bars of one standard error. Hollow points: MSE on the 5,000 training tracks. A label with "+ genre" means that genre is among the inputs, and the labels give the chosen knobs. The forest has 300 trees.](../../_freeze/weeks/05-validation/slides/05-1-structures/figure-revealjs/spotify-six-1.png){width=100%}
+
+On the selection tracks, with every knob chosen there, the scores are: the forest 477; the additive splines ($J = 4$) 485; the tree (depth 6) 501; the network ($M = 8$) 513; the lasso and least squares with genre 515; $k$-NN 523; least squares without genre 526; the mean 564. Least squares with genre has the same inputs as the forest, the splines, the tree, and the network, so their difference from it is the structure: 30 to 40 for the forest and the additive splines.
+
+The bars are each method's own standard error, not that of a difference, and the knobs were chosen on these same tracks. So the ranking is descriptive. The seminar computes the standard error of a difference on the test set, from paired losses, for a pair chosen before the test set is opened.
+
+The forest's training score is 86: it nearly reproduces its training rows. Its out-of-bag score, with each row predicted only by the trees that did not use it, is 475. The vault stays shut: the seminar refits on training plus selection and opens it once.
+
+### Four dimensions
+
+The comparisons raise four separate questions about $f^\star$, not one scale from simple to complex: a truth can be tall and interactive, or wide and smooth. A family is a bet on the answers, and a selection set shows which bet did best on these data.
+
+{{< pagebreak >}}
+
+| Axis | The question about $f^\star$ | Who bets which way |
+|---|---|---|
+| **wide or tall** | how $p$ compares with $n$ | least squares needs full column rank for one fit; the additive fit and a network overfit when $n$ is small; ridge and the lasso fit at any $p$ |
+| **sparse or dense** | how many inputs matter | the lasso bets few; least squares and ridge spread the fit over all; a forest tolerates idle inputs, $k$-NN is hurt by them |
+| **smooth or discontinuous** | how $f^\star$ moves with each input | splines, $k$-NN, and networks bet smooth; trees bet on steps |
+| **additive or interactive** | whether inputs act separately | the additive fit bets separately; trees, forests, $k$-NN, and networks allow interactions |
+
+: {tbl-colwidths="[22,30,48]"}
+
+The curse of dimensionality: $k$-NN was last on truths A and B, with seven idle inputs of ten and 300 training rows. The no free lunch theorem (no method has lower error than every other on every distribution; Shalev-Shwartz and Ben-David 2014, Theorem 5.1): no family won every truth, and none can.
+
+### Training error and risk
+
+On most rows of the leaderboards the training MSE was below the test or selection MSE. On a few it was above: three rows on truth C, and on the Spotify tracks least squares without genre and the mean, by 1 or 2. The training error is the only error that can be computed without new data. Is the usual direction luck, or a law?
+
+The training data $(x_i, y_i)$, $i = 1, \ldots, n$, are independent and identically distributed (i.i.d.) draws from the population, and $\mathcal F$ is a class of predictors fixed before the data are seen. For a loss $\ell$, the risk of $f$ is $R(f) = \mathbb E\,\ell(Y, f(X))$ and its training error is $\hat R_n(f) = \frac1n\sum_{i=1}^n \ell(y_i, f(x_i))$. The best in the class, $f_{\mathcal F}$, has the smallest $R$ in $\mathcal F$, and the empirical risk minimizer $\hat f$ the smallest $\hat R_n$. What is the order of three numbers: $\mathbb E[\hat R_n(\hat f)]$, $R(f_{\mathcal F})$, and $\mathbb E[R(\hat f)]$?
+
+### Optimism theorem
+
+A function fixed before the data has an unbiased training error. The fitted $\hat f$ was chosen to make its own training error small, and it cannot beat $f_{\mathcal F}$ on the population.
+
+**Optimism theorem.** Let the training data be i.i.d. draws from the population, $\mathcal F$ a class fixed before the data are seen, $\hat f$ the empirical risk minimizer over $\mathcal F$, and $f_{\mathcal F}$ the best in $\mathcal F$. Assume the risks are finite and both minimizers exist. Then
+$$
+\mathbb E\big[\hat R_n(\hat f)\big] \;\le\; R(f_{\mathcal F}) \;\le\; \mathbb E\big[R(\hat f)\big],
+$$
+where the expectations are over the training data.
+
+Training error underestimates the risk: on average it is below the best risk the class can reach, and the fitted model's risk is above that. A test set estimates $R(\hat f)$, and the average of the test score is the right end of the chain. The proof is exercise 1 in the seminar notebook.
+
+The theorem is about the minimizer of the training error over a class fixed before the data are seen, and about averages over training sets. On one training set the order can go either way by a little, and a test MSE is itself a noisy number. The theorem covers least squares, regression on a spline basis with knots fixed in advance (`ns()` places its knots at quantiles of the sample, so strictly its class depends on the data), and ridge or the lasso in constrained form with a fixed bound $t$. It does not cover:
+
+- ridge or the lasso penalized at a fixed $\lambda$, which minimize a different objective (problem 2 in the seminar notebook has a case where the left inequality fails);
+- a tree grown greedily, a forest, or $k$-NN;
+- a network as fitted, because the optimizer is not guaranteed to find the global minimizer of the training error;
+- any knob chosen on the data.
+
+For these the left inequality is not guaranteed, and the theorem does not say whether the training error is below or above the risk. The right inequality needs only that $\hat f$ is in $\mathcal F$ (problem 2(d)). Choosing a knob on the selection set is itself a minimization of an empirical risk, over the finite class of candidates, so the winner's selection score underestimates its risk on average (problem 1). A test set opened once, for a model chosen before it is opened, has no such bias. Optional reading on this setting: *Patterns, Predictions, and Actions* (PPA; Hardt and Recht 2022), Chapter 6 ("Generalization"), section "Generalization gap", pp. 100--101.
+
+## Summary
+
+Each family is a bet on the shape of $f^\star$: a plane, a sparse plane, a sum of curves, a set of rectangles, an average of many, a composition. Fit on the training rows, tune on the selection rows, and open the test set once. Training error underestimates the risk on average, for every minimizer over a fixed class.
+
+## References
+
+- Bryan, J. (2025). *gapminder: Data from Gapminder*. R package version 1.0.1. [doi:10.32614/CRAN.package.gapminder](https://doi.org/10.32614/CRAN.package.gapminder). An excerpt of the data of [gapminder.org/data](https://www.gapminder.org/data/).
+- Data Science Learning Community (2024). Tidy Tuesday: a weekly social data project. [tidytues.day](https://tidytues.day). Dataset "Spotify Songs", 21 January 2020, collected by Kaylin Pavlik from the Spotify Web API with the R package `spotifyr`: [readme](https://rfordatascience.github.io/tidytuesday/data/2020/2020-01-21/readme.html). [Data note](https://ml4ds.com/data/spotify.html).
+- Hardt, M. and Recht, B. (2022). *Patterns, Predictions, and Actions: Foundations of Machine Learning*. Princeton University Press. Chapter 6, "Generalization", section "Generalization gap", pp. 100--101. Free online: [mlstory.org](https://mlstory.org/)
+- Hastie, T., Tibshirani, R. and Friedman, J. (2009). *The Elements of Statistical Learning: Data Mining, Inference, and Prediction*, 2nd edition. Springer, New York. Section 7.2, p. 222. [doi:10.1007/978-0-387-84858-7](https://doi.org/10.1007/978-0-387-84858-7). Free online: [hastie.su.domains/ElemStatLearn](https://hastie.su.domains/ElemStatLearn/)
+- James, G., Witten, D., Hastie, T. and Tibshirani, R. (2021). *An Introduction to Statistical Learning: with Applications in R*, 2nd edition. Springer, New York. Sections 6.2.1--6.2.2, pp. 237--250; sections 7.3--7.4, pp. 294--301, and 7.7, pp. 306--310; section 8.1.1, pp. 328--335, and sections 8.2.1--8.2.2, pp. 340--345. [doi:10.1007/978-1-0716-1418-1](https://doi.org/10.1007/978-1-0716-1418-1). Free online: [statlearning.com](https://www.statlearning.com/)
+- Shalev-Shwartz, S. and Ben-David, S. (2014). *Understanding Machine Learning: From Theory to Algorithms*. Cambridge University Press. Theorem 5.1 (No-Free-Lunch), section 5.1. [doi:10.1017/CBO9781107298019](https://doi.org/10.1017/CBO9781107298019). Free online: [cs.huji.ac.il/~shais/UnderstandingMachineLearning](https://www.cs.huji.ac.il/~shais/UnderstandingMachineLearning/)

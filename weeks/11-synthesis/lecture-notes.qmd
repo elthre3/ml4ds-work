@@ -1,0 +1,81 @@
+---
+title: "Double machine learning, kernels, and networks"
+subtitle: "Lecture notes"
+format:
+  html: default
+  pdf:
+    pdf-engine: pdflatex
+    geometry: margin=2.5cm
+---
+
+The reading note [Causality, kernels, and deep networks](https://ml4ds.com/weeks/11-synthesis/effects-features.html) covers this lecture. These notes add what the [lecture slides](https://ml4ds.com/weeks/11-synthesis/slides/11-1-representations.html) have and the reading note does not: the slides on networks with more than one hidden layer, and a few shorter points, in the reading note's order. The coding part mentioned below is in the [seminar notebook](https://ml4ds.com/weeks/11-synthesis/notebooks/notebook11.html).
+
+## Double machine learning
+
+The lecture began where the lecture on deployment and evaluation ended. A winning score shows that one model beats another, on one target and one distribution. Deciding whether to offer patients extra care needs something a score does not give: how much the care changes the outcome, a **causal effect**. As in the reading note, $X$ is the inputs that are adjusted for (the adjustment theorem's $Z$).
+
+### Cross-fitting
+
+The reading note's box "Cross-fitting and the zero terms" has one extreme case of fitting on the same rows: a learner $\hat m$ of the treatment $T$ that fits them exactly, for which $\hat\theta$ is not defined. The lecture's case, on the slide "Fitted on the same rows", is the learner $\hat\ell$ of the outcome $Y$. The 1-nearest neighbor fitted to all rows fits them exactly, because each row is its own nearest neighbor (figure, left). Every outcome residual $Y_i - \hat\ell(X_i)$ is then 0, and so is the numerator of
+$$
+\hat\theta = \frac{\sum_i \big(T_i - \hat m(X_i)\big)\big(Y_i - \hat\ell(X_i)\big)}{\sum_i \big(T_i - \hat m(X_i)\big)^2}.
+$$
+So $\hat\theta = 0$ whatever the effect $\theta$ is, provided the treatment's residuals are not all 0. Milder overfitting can also bias $\hat\theta$, as in the seminar's coding part, "The same rows".
+
+![Eight points and the 1-nearest neighbor. Left: fitted to all eight rows, the fit (pink line) passes through every point (black), so every residual is 0. Right: each row predicted from its nearest other row (open pink circle); the residual (pink segment) keeps the row's own noise.](../../_freeze/weeks/11-synthesis/slides/11-1-representations/figure-revealjs/same-rows-1.png){width=100%}
+
+### Limits
+
+The reading note's first limit is that a causal claim needs a valid adjustment set. Practically all methods for estimating effects assume no unobserved confounding, meaning no common cause of $T$ and $Y$ that adjusting for $X$ fails to block. Some analyses add a **sensitivity analysis**: a check of how much the estimate would change under unobserved confounding of a given strength.
+
+## Kernels
+
+These points go with the reading note's "Kernel ridge". A method that uses the inputs only through a kernel, a measure of how similar two inputs are, can use any kernel, and so fit curved functions with the tools of linear ones. The reading note has the uses: kernel ridge, support vector machines, kernel-weighted averages, and a network with its first layer frozen. The slide adds another link to networks: as a network's width grows, training it by gradient descent becomes a kernel method with a fixed kernel, the **neural tangent kernel** (Jacot et al. 2018).
+
+The slide "Lasting impacts of kernels" lists what kernels left behind. Feature engineering became "automatic", with no features designed by hand. Outside low-dimensional motivating examples, the type of kernel is typically not chosen very carefully. Kernels also left an approach to supervised learning that concentrates on expanding the **expressivity** of the function class (how rich a set of functions a method can represent) and leaves it to efficient optimization algorithms to respect the structure in the data. That idea led to deep learning.
+
+## Beyond one hidden layer
+
+This section adds to the reading note's "Deeper networks". Networks came last in the lecture's list of model families for approximating $\mathbb E[Y \mid X = x]$:
+
+- linear models;
+- linear models with global transformations of the predictors, $x_j' = \varphi_j(x_j)$ for input $j$;
+- additive non-linear models: kernel methods, generalized additive models (GAMs, like global transformations with each $\hat\varphi_j$ learned from the outcomes), and trees and ensembles of trees (sums of indicators);
+- compositional non-linear models, $\hat f = \hat f_L \circ \cdots \circ \hat f_2 \circ \hat f_1$: the networks.
+
+### Modeling choices
+
+A network's **architecture** is the set of modeling choices fixed before training: the number $L$ of hidden layers and, for every layer,
+
+- its type, such as dense, convolutional, or pooling (matrix or tensor multiplication with some kind of structure);
+- the number and shape of its outputs;
+- its activation function, the function each unit applies, such as ReLU (rectified linear unit), sigmoid (the reading note's logistic function), linear, or tanh;
+- its regularizer, such as L1 or L2 norm penalties, or dropout.
+
+Compare regularized kernel regression: choose a kernel, a regularizer, and a bandwidth. Not that many choices. A network's architecture is a combinatorial explosion of choices.
+
+### Depth
+
+Some functions need exponentially many parameters in a network with two layers, but only polynomially many as depth increases (Telgarsky 2015, [arXiv:1509.08101](https://arxiv.org/abs/1509.08101)). Expressivity depends more strongly on depth (Raghu et al. 2017, [arXiv:1606.05336](https://arxiv.org/abs/1606.05336)).
+
+### Zero training loss and generalization
+
+Training a network is not a convex problem: the loss can have many local minima, and where the optimizer stops depends on the starting weights (reading note, "Training the first layer"). For **overparametrized** networks, with more weights than are needed to fit the training rows exactly, local minima do not seem to cause problems, and the global optimum is zero training loss. The question is why such fits generalize.
+
+The slide's suggested answer is **implicit regularization**. With no penalty in the objective, stochastic gradient descent converges to minimum-norm solutions: fits whose weights have the smallest norm among those with zero training loss. For least squares this is the smallest-norm fit of the regularization lecture, where gradient descent started from zero stops. Optimization and generalization are not equivalent. Nothing guarantees that the minimum-norm solution is a good one: one can always be found, even for pure-noise outcomes drawn with `rnorm(n)`. It may be good if the data have signal. Recall double descent: past the interpolation threshold, where the training error reaches zero, the test error of the minimum-norm interpolant can fall again.
+
+### The analogy with neurons
+
+Early work (McCulloch and Pitts 1943) was motivated by an analogy with neurons: the "activation" of a neuron cell's action potential, which sends an electric signal to connected neurons. The slide records an equivalence between a mathematical model of brain activity and Boolean logic. The analogy is useful and can inspire research ideas. It does not mean that brain biology works this way, or that neural networks are like thinking brains.
+
+## Working without the tool
+
+Tao's advice (Tao 2007) is in the reading note's section of the same name. The slide adds the lecturer's reasons for asking how to do a job without your usual tools: simpler tools have been tested more, their failures are understood, and you can more easily explain your work. So what's the opportunity cost?
+
+## References
+
+- Jacot, A., Gabriel, F. and Hongler, C. (2018). Neural tangent kernel: convergence and generalization in neural networks. *Advances in Neural Information Processing Systems* 31, 8571--8580. [proceedings.neurips.cc](https://proceedings.neurips.cc/paper/2018/hash/5a4be1fa34e62bb8a6ec6b91d2462f5a-Abstract.html)
+- McCulloch, W. S. and Pitts, W. (1943). A logical calculus of the ideas immanent in nervous activity. *The Bulletin of Mathematical Biophysics* 5(4), 115--133. [doi:10.1007/BF02478259](https://doi.org/10.1007/BF02478259)
+- Raghu, M. et al. (2017). On the expressive power of deep neural networks. *Proceedings of the 34th International Conference on Machine Learning*, PMLR 70, 2847--2854. [proceedings.mlr.press/v70/raghu17a.html](https://proceedings.mlr.press/v70/raghu17a.html). Also [arXiv:1606.05336](https://arxiv.org/abs/1606.05336).
+- Tao, T. (2007). Learn the limitations of your tools. *What's new* (blog), career advice. [terrytao.wordpress.com/career-advice/learn-the-limitations-of-your-tools](https://terrytao.wordpress.com/career-advice/learn-the-limitations-of-your-tools/)
+- Telgarsky, M. (2015). Representation benefits of deep feedforward networks. Preprint, [arXiv:1509.08101](https://arxiv.org/abs/1509.08101).

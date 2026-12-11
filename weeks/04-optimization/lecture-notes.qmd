@@ -1,0 +1,392 @@
+---
+title: "Optimization and model fitting"
+subtitle: "Lecture notes"
+format:
+  html: default
+  pdf:
+    pdf-engine: pdflatex
+    geometry: margin=2.5cm
+---
+
+These notes cover the lecture on optimization and model fitting: how logistic regression is fitted by maximum likelihood, gradient descent and its step size, what the gradient shows about progress, stochastic gradient descent, and when to stop iterating. They follow the [lecture slides](https://ml4ds.com/weeks/04-optimization/slides/04-1-optimization.html) in order. The exercises, problems, and questions they point to are in the [seminar notebook](https://ml4ds.com/weeks/04-optimization/notebooks/notebook4.html).
+
+Least squares has a formula for $\hat\beta$, and $\hat\beta$ solves the normal equations. Logistic regression is fitted by maximum likelihood, and `glm` did the fitting for us. What did `glm` do? How can we tell whether fitting is working? Should we let it finish?
+
+## Fitting logistic regression
+
+### Maximum likelihood
+
+**Maximum likelihood** (Fisher 1912, 1922) chooses the parameter that makes the observed data most probable. For independent and identically distributed (i.i.d.) data, the likelihood of $\beta$ is a product over the rows,
+$$
+L(\beta ; \mathbf y \mid \mathbf X) = \prod_{i=1}^n L(\beta ; y_i \mid \mathbf x_i).
+$$
+
+We maximize the log-likelihood $\ell = \log L$, because a product of $n$ small numbers underflows and a sum differentiates term by term. The logarithm is increasing, so the maximizer is the same.
+
+Least squares is a log-likelihood. For $y_i \sim N(\mathbf x_i^T\beta, \sigma^2)$,
+$$
+\ell(\beta) = -\frac{1}{2\sigma^2}\sum_{i=1}^n (y_i - \mathbf x_i^T\beta)^2 + \text{const}.
+$$
+In `glm`, `family` names the distribution whose likelihood is maximized: `gaussian` is `lm`, and `binomial` is logistic regression.
+
+### The logistic log-likelihood and its derivative
+
+In logistic regression each factor of the likelihood is a Bernoulli (binomial, one trial) probability,
+$$
+P(y_i \mid \mathbf x_i) = p_i^{y_i}(1 - p_i)^{1 - y_i}, \qquad p_i = p_i(\beta) = \frac{1}{1 + e^{-\mathbf x_i^T\beta}}.
+$$
+The slides also write $\hat p_i(\beta)$ for $p_i(\beta)$. The logarithm turns the product into a sum:
+$$
+\ell(\beta ; \mathbf y \mid \mathbf X) = \sum_{i=1}^n \big[\, y_i \log p_i + (1 - y_i) \log (1 - p_i) \,\big].
+$$
+To differentiate, use $\log p_i = -\log(1 + e^{-\mathbf x_i^T\beta})$ and $1 - p_i = e^{-\mathbf x_i^T\beta}/(1 + e^{-\mathbf x_i^T\beta})$:
+$$
+\frac{\partial}{\partial\beta}\log p_i = \frac{\mathbf x_i\, e^{-\mathbf x_i^T\beta}}{1 + e^{-\mathbf x_i^T\beta}} = (1 - p_i)\,\mathbf x_i,
+\qquad
+\frac{\partial}{\partial\beta}\log(1 - p_i) = \frac{-\mathbf x_i}{1 + e^{-\mathbf x_i^T\beta}} = -p_i\,\mathbf x_i.
+$$
+Therefore
+$$
+\frac{\partial}{\partial\beta}\,\ell(\beta ; \mathbf y \mid \mathbf X) = \sum_{i=1}^n \big[\, y_i(1 - p_i) - (1 - y_i)\,p_i \,\big]\,\mathbf x_i = \sum_{i=1}^n \mathbf x_i\,\big[\, y_i - p_i(\beta) \,\big].
+$$
+Each row contributes its inputs times its residual. The maximum likelihood estimate (MLE) $\hat\beta$ is found by setting this derivative equal to $\mathbf 0$ and solving for $\beta$.
+
+### The score equations
+
+The normal equations of least squares are $\mathbf X^T(\mathbf y - \mathbf X\hat\beta) = \mathbf 0$: the residual is orthogonal to every column of $\mathbf X$. Stack the rows of the derivative above in the same way. With $\mathbf p(\beta) = (p_1(\beta), \ldots, p_n(\beta))^T$, the derivative is $\mathbf X^T(\mathbf y - \mathbf p(\beta))$.
+
+**Logistic score equations.** The MLE $\hat\beta$ solves
+$$
+\mathbf X^T\big(\mathbf y - \mathbf p(\hat\beta)\big) = \mathbf 0.
+$$
+
+These have the same shape as the normal equations, with $\mathbf X\hat\beta$ replaced by the fitted probabilities $\hat{\mathbf p} = \mathbf p(\hat\beta)$: the residual $\mathbf y - \hat{\mathbf p}$ is orthogonal to every column of $\mathbf X$. There is no closed form, because $\mathbf p(\beta)$ is not linear in $\beta$.
+
+### The intercept row and concavity
+
+If the first column of $\mathbf X$ is all ones (an intercept), the first score equation is $\sum_i (y_i - \hat p_i) = 0$: the fitted probabilities average to the observed proportion of 1s on the training rows.
+
+Differentiate once more to get the Hessian, the matrix of second derivatives, using $\partial p_i/\partial\beta = p_i(1 - p_i)\,\mathbf x_i$ (exercise 3(b) in the seminar notebook):
+$$
+\frac{\partial^2 \ell}{\partial\beta\,\partial\beta^T} = -\sum_{i=1}^n w_i\, \mathbf x_i\mathbf x_i^T, \qquad w_i = p_i(\beta)\,\big(1 - p_i(\beta)\big) > 0.
+$$
+In any direction $v$, $v^T \mathbf x_i\mathbf x_i^T v = (\mathbf x_i^T v)^2 \ge 0$, so
+$$
+v^T\,\frac{\partial^2 \ell}{\partial\beta\,\partial\beta^T}\,v = -\sum_{i=1}^n w_i\,(\mathbf x_i^T v)^2 \le 0.
+$$
+The log-likelihood curves downward, or is flat, in every direction. It is **concave**, and any finite solution of the score equations is its global maximum. Concavity does not give existence: in the separable case there is no finite solution. Exercise 3(c) shows that a finite maximizer, when there is one, is unique if $\mathbf X$ has full column rank.
+
+### Newton-Raphson and iteratively reweighted least squares
+
+**Newton-Raphson** finds a root of a function by approximating the function by its tangent and taking the root of the tangent line as the starting point of the next approximation (there is an [animation on Wikipedia](https://en.wikipedia.org/wiki/Newton%27s_method)). Applied to the score equations, with the gradient and the Hessian above, the update from the current estimate $\hat\beta_t$ is
+$$
+\hat\beta_{t+1} = \hat\beta_t + (\mathbf X^T\mathbf W_t\mathbf X)^{-1}\mathbf X^T(\mathbf y - \hat{\mathbf p}_t), \qquad \hat{\mathbf p}_t = \mathbf p(\hat\beta_t), \quad \mathbf W_t = \text{diag}\big[\hat{\mathbf p}_t (1 - \hat{\mathbf p}_t)\big].
+$$
+Deriving it is exercise 3(d).
+
+The same update can be computed as **iteratively reweighted least squares** (IRLS). With $g(p) = \log(p/(1-p))$ the logit link, each iteration is a weighted least-squares fit around the current fit:
+$$
+\begin{aligned}
+\hat{\mathbf p}_t &\gets g^{-1}(\mathbf X \hat \beta_t) && \text{update the probabilities} \\
+\mathbf W_t &\gets \text{diag}\big[\hat{\mathbf p}_t (1 - \hat{\mathbf p}_t)\big] && \text{update the weights} \\
+\hat{\mathbf{y}}_t &\gets g(\hat{\mathbf p}_t) + \mathbf W_t^{-1}(\mathbf y - \hat{\mathbf p}_t) && \text{update the response} \\
+\hat{\beta}_{t+1} &\gets \arg \min_{\beta}\; (\hat{\mathbf{y}}_t - \mathbf X \beta)^T \mathbf W_t (\hat{\mathbf{y}}_t - \mathbf X \beta) && \text{weighted least squares}
+\end{aligned}
+$$
+Here $\hat{\mathbf y}_t$ is a working response, not a prediction. The weights are larger on observations with $\hat p$ closer to $1/2$, the most difficult to classify (look for variations of this theme). Section 4.4.1 of *The Elements of Statistical Learning* (ESL; Hastie, Tibshirani, and Friedman 2009) has the details.
+
+In R, `glm` fits every family by IRLS, which is Fisher scoring: Newton with the expected Hessian in place of the actual one. For the default links (`binomial` with logit, `poisson` with log, `gaussian` with identity) the two coincide, and `lm` is the one-step case. It usually takes under ten iterations; `summary()` prints `Number of Fisher Scoring iterations`. It fails mostly when there is no finite MLE, the separable case, with coefficients growing at every iteration. The warning `fitted probabilities numerically 0 or 1 occurred` is a symptom to investigate: a finite MLE with a steep slope triggers it too. Each step solves a $p \times p$ system, and for $p$ in the millions that cost is too high. Gradient descent avoids it.
+
+## Gradient descent
+
+### Empirical risk minimization
+
+Every method so far is a loss, a class, and an algorithm. From here on the algorithm is gradient descent, and usually its stochastic version. In short, ML $\approx$ ERM $+$ SGD: machine learning (ML) is approximately empirical risk minimization (ERM) plus stochastic gradient descent (SGD).
+
+For a given **loss function** $\ell(y, f(x))$ and **probability model** $(X, Y) \sim P$, we want a function $f$ that minimizes the **risk**:
+$$
+\underset{f}{\text{minimize }}\ R(f) = \mathbb E_P[\ell(Y, f(X))].
+$$
+Here $\ell$ is a loss, not a log-likelihood. With an i.i.d. sample from $P$, we minimize the **empirical risk** instead:
+$$
+\underset{f \in \mathcal F}{\text{minimize }}\ \hat R_n(f) = \frac{1}{n} \sum_{i=1}^n \ell(y_i, f(x_i)).
+$$
+We also choose a **function class** $\mathcal F$ (or a parameter set), which is the domain of the optimization. Linear regression and generalized linear models (GLMs) have this form:
+
+| | Linear regression | GLM |
+|---|---|---|
+| Probability model | errors $\varepsilon \sim N(0, \sigma^2)$ | `family`: `binomial()`, `poisson()`, etc. |
+| Loss | squared, $(y - f(\mathbf x))^2$ | negative log-likelihood |
+| Class $\mathcal F$ | $\{ f_\beta(\mathbf x) = \mathbf x^T \beta : \beta \in \mathbb R^{p+1} \}$ | $\{ g^{-1}(\mathbf x^T \beta) : \beta \in \mathbb R^{p+1} \}$, link $g$ fixed |
+| Empirical risk | $\frac{1}{n} \sum_{i} (y_i - \mathbf x_i^T \beta)^2$ | $-\frac{1}{n} \sum_{i} \log L(\beta ; y_i \mid \mathbf x_i)$ |
+| Algorithm | least squares, closed form | ERM (here also MLE), usually iterative |
+
+: {tbl-colwidths="[19,36,45]"}
+
+For a GLM, then, $\hat R_n(\beta) = -\ell(\beta)/n$, where the $\ell$ on the right is the log-likelihood.
+
+### The algorithm
+
+Newton-Raphson requires second derivatives, including inverting the $p \times p$ Hessian matrix when optimizing over $p > 1$ parameters. If $p$ is large, **second-order** methods like Newton's are very costly. First-order methods require only the $p \times 1$ gradient vector, which points in the direction of steepest increase in the parameter space.
+
+**Gradient descent**, or steepest descent, is skiing as fast as possible. The objective is the empirical risk $\hat R_n(\beta)$, and $t$ counts steps.
+
+1. Start at an initial point $\beta_0$.
+2. For step $t = 1, 2, \ldots$, compute the gradient $\mathbf d_t = \nabla \hat R_n(\beta_{t-1})$ and update $\beta_{t} = \beta_{t-1} - \gamma_t \mathbf d_t$.
+3. Stop when a convergence criterion is satisfied.
+
+The **step size** $\gamma_t > 0$ is made small enough not to overshoot, so that the loss only decreases. The reading, Chapter 5 of *Patterns, Predictions, and Actions* (PPA; Hardt and Recht 2022), pp. 70--86, covers gradient descent, the quadratic case, and stochastic gradient descent in practice.
+
+### Step size
+
+The valley is the function $f(\beta) = \tfrac12(\beta_1^2 + 10\beta_2^2)$, ten times steeper across than along. Here, and wherever it has a parameter as its argument, $f$ is a function to be minimized and not a predictor. From the start $(-4, 1.2)$ with $\gamma = 0.15$, gradient descent takes a few zigzags across the valley and then crawls along it.
+
+![The valley: contours (gray) of $f(\beta) = \tfrac12(\beta_1^2 + 10\beta_2^2)$ and 25 steps of gradient descent (blue) with $\gamma = 0.15$ from the orange point.](../../_freeze/weeks/04-optimization/slides/04-1-optimization/figure-revealjs/valley-1.png){width=60%}
+
+The panels below show the same start with three other step sizes, from left to right, with the same contours and colors: $\gamma = 0.05$ (25 steps, still crawling), $\gamma = 0.18$ (25 steps, a zigzag that converges), and $\gamma = 0.21$ (the first 8 steps of a run that diverges).
+
+::: {layout-ncol=3}
+![](../../_freeze/weeks/04-optimization/slides/04-1-optimization/figure-revealjs/three-steps-a-1.png){fig-alt="Gradient descent on the valley with step size 0.05."}
+
+![](../../_freeze/weeks/04-optimization/slides/04-1-optimization/figure-revealjs/three-steps-b-1.png){fig-alt="Gradient descent on the valley with step size 0.18."}
+
+![](../../_freeze/weeks/04-optimization/slides/04-1-optimization/figure-revealjs/three-steps-c-1.png){fig-alt="Gradient descent on the valley with step size 0.21."}
+:::
+
+Across the valley the update multiplies $\beta_2$ by $1 - 10\gamma$, which is $0.5$, $-0.8$, and $-1.1$ for the three step sizes. The largest curvature sets the largest safe step, and the smallest sets how long it takes.
+
+### The quadratic case
+
+Take one direction with curvature $a > 0$: $f(\beta) = \tfrac12 a\beta^2$, with $\nabla f = a\beta$. Then
+$$
+\beta_{t+1} = \beta_t - \gamma a\beta_t = (1 - \gamma a)\,\beta_t, \qquad \beta_t = (1 - \gamma a)^t \beta_0.
+$$
+The iterates converge if and only if $|1 - \gamma a| < 1$, that is, $0 < \gamma < 2/a$. The step $\gamma = 1/a$ reaches the minimum in one move.
+
+With several directions, curvatures $a_1 \ge \dots \ge a_d > 0$, and one step size for all of them, convergence needs $\gamma < 2/a_1$. The slowest direction shrinks like $\max_j |1 - \gamma a_j|^t$, which for $\gamma \le 1/a_1$ is $(1 - \gamma a_d)^t$. So the largest curvature sets the safe step, and the ratio $a_1/a_d$, the shape of the valley, sets the speed. A direction with $a_j = 0$, as in least squares with $p > n$, never moves. The valley has curvatures $10$ and $1$, so its safe range is $\gamma < 0.2$. The step size $0.21$ diverged. At $0.05$ the flat direction shrinks by the factor $0.95$ at each step. For least squares, $\hat R_n(\beta) = \frac1n\|\mathbf y - \mathbf X\beta\|^2$, the $a_j$ are the eigenvalues of $2\mathbf X^T\mathbf X/n$.
+
+## Gradient diagnostics
+
+The loop computes one quantity at each step, the gradient.
+
+### Stationary points and plateaus
+
+The hilly road is a one-parameter loss.
+
+![The hilly road, a one-parameter loss (blue). The orange points, each with its tangent line, mark a steep wall (large gradient), a local minimum (zero gradient), a plateau (small gradient, about 0.01 in size), and the global minimum (zero gradient).](../../_freeze/weeks/04-optimization/slides/04-1-optimization/figure-revealjs/hilly-road-1.png){width=100%}
+
+A point where the gradient is zero is a **stationary point**. The global minimum is one, and so is the local minimum. On the plateau the gradient is small and does not shrink. On the wall it is large, and a step may overshoot. When a loss has stopped falling, the question is which of these places the iterate is at.
+
+![Left: the hilly road (gray) and the iterates of gradient descent (blue points) over 60 steps from three starts (open circles, at $-5.3$, $-1$, and $4.2$), with one step size. Right: contours (gray) of the saddle, $f(u, v) = (u^2 - 1)^2 + v^2$, and three gradient-descent paths (pink) from $(-0.15, 1.2)$, $(0, 1.2)$, and $(0.15, 1.2)$ (open circles, overlapping); the cross is the saddle point $(0, 0)$.](../../_freeze/weeks/04-optimization/slides/04-1-optimization/figure-revealjs/landscapes-1.png){width=100%}
+
+On the hilly road, the start at $-5.3$ ends in the local minimum and the start at $4.2$ in the global minimum. The start at $-1$ barely moves in 60 steps.
+
+The saddle has gradient $(4u(u^2 - 1),\, 2v)$, which is zero at $(0, 0)$. That point is not a local minimum. Along $v = 0$ the function is $(u^2 - 1)^2 = 1 - 2u^2 + u^4$, which is below $f(0, 0) = 1$ for every small $u \ne 0$, and along $u = 0$ it is $1 + v^2$, which is above. The surface curves down in $u$ and up in $v$: $(0, 0)$ is a **saddle point**. The path from $(0, 1.2)$ runs into $(0, 0)$ and stays there, because the $u$-component of the gradient is zero on the whole line $u = 0$. The other two paths end at the two minima.
+
+Where you start decides where you end. Least squares and logistic regression have one valley (they are convex); a neural network, later in the course, does not.
+
+### Large steps and small gradients
+
+The penguin fit uses the Palmer penguins (Horst, Hill, and Gorman 2020, from data first published by Gorman, Williams, and Fraser 2014; [data note](https://ml4ds.com/data/penguins.html)): a logistic regression of Chinstrap against Adelie on standardized flipper length, fitted by gradient descent on the empirical risk $\hat R_n(\beta) = -\ell(\beta)/n$, the negative log-likelihood per bird.
+
+![Left: the penguin fit. The first 6 steps of gradient descent from $(0, 0)$ (open circle) in the plane of the intercept and the slope, with $\gamma = 4$ (blue) and $\gamma = 12$ (orange); the cross is the answer from `glm`. Right: the hilly road from $\beta = -1$: the position of the iterate at each step; the dotted line is the global minimum.](../../_freeze/weeks/04-optimization/slides/04-1-optimization/figure-revealjs/big-small-1.png){width=100%}
+
+With $\gamma = 4$ the iterates walk to the `glm` answer. The step $\gamma = 12$ is too big: it overshoots and bounces. The safe range is $\gamma < 2/L$, where $L$ is the bound on curvature defined below, and here $2/L = 8$ (question 3 in the seminar notebook).
+
+On the plateau of the hilly road the gradient is too small, about $0.01$: the iterate creeps for hundreds of steps and then moves all at once. In deep networks the chain rule can make gradients **explode** or **vanish**.
+
+### Convergence
+
+The first 200 steps of three runs, A, B, and C, are shown below. One has converged, one is on a plateau, and one has a step size that shrank to nothing.
+
+All three losses are flat by step 200. The gradient norms differ. In A the norm falls geometrically to nothing, and the run has converged. In B it is small and constant, as on a plateau. In C it is large and constant: the gradient is not small, the step is.
+
+![Three runs of gradient descent over 200 steps, on log scales. Top row: training loss (blue), plus a constant (0.3 for A and C, 1 for B). Bottom row: the norm of the gradient (orange), drawn at $10^{-12}$ when it is smaller. Dotted line in B: the slope of the plateau, 0.01.](../../_freeze/weeks/04-optimization/slides/04-1-optimization/figure-revealjs/converged-200-1.png){width=100%}
+
+![The same three runs over 800 steps, drawn in the same way.](../../_freeze/weeks/04-optimization/slides/04-1-optimization/figure-revealjs/converged-800-1.png){width=100%}
+
+A is the valley with $\gamma = 0.15$, and it had converged. B is the hilly road from $\beta = -1$: its loss fell by 0.005 in 200 steps, its gradient is $0.01$ and not shrinking, and the drop comes at step 445. C is the valley with the step sizes $\gamma_t = 0.3 \cdot 0.6^t$, and it stopped short of the minimum (problem 4 in the seminar notebook). A flat loss was consistent with all three, and the gradient norm was not. Everything here is computed from the training loss.
+
+### Directions with zero slope
+
+The slope of a function $f$ in the direction $v$ is $\nabla f^T v$. In $\mathbb R^d$, at a point where the gradient is not zero, the slope is zero in the $d - 1$ directions orthogonal to the gradient. At a stationary point, where the gradient is zero, the slope is zero in all $d$ directions. Whether those directions lead down is a question of curvature, which the gradient does not give.
+
+![Loss against step for gradient descent on $\sum_{j=1}^5 a_j(z_j^2 - 1)^2$, with unequal curvatures $a_j$, from a start very close to the origin, where the gradient is zero. Solid blue: the shrinking step sizes $\gamma_t = 0.1/(1 + t/25)$. Dashed gray: the fixed step size $\gamma = 0.05$. The label marks the last flat stretch of the blue curve.](../../_freeze/weeks/04-optimization/slides/04-1-optimization/figure-revealjs/zero-slope-1.png){width=100%}
+
+On each flat stretch the iterate is near a stationary point. Some coordinate $z_j$ is still close to $0$, where the slope along it is almost zero and the curvature along it is negative. The loss stays flat until that coordinate has grown. With the shrinking step sizes, each later stretch is met with a smaller step. On the last one the loss stays at about 0.6 for about 250 steps and looks converged. The run with the fixed step size is done by about step 170.
+
+If the gradient is zero, what tells a minimum from a saddle is the curvature, the $d$ eigenvalues of the Hessian. If all are positive, the point is a strict local minimum. If any is negative, it is not a minimum. If some are zero and none is negative, the test is inconclusive.
+
+### Curvature
+
+From here to the end of the proof, $f$ is again a function to be minimized, and $x$ and $y$ are points in its domain $\mathbb R^d$, not inputs and outcomes.
+
+Recall Taylor's expansion to second order, with $H = \nabla^2 f(x)$ the Hessian: for a smooth $f$ and a small move $\delta$,
+$$
+f(x + \delta) \approx f(x) + \nabla f(x)^T\delta + \tfrac12\,\delta^T H\,\delta.
+$$
+What decides whether a step helps is how fast the gradient changes along it. Take the step $\delta = -\gamma\nabla f(x)$:
+$$
+f(x - \gamma\nabla f(x)) \approx f(x) \;\underbrace{-\; \gamma\,\|\nabla f(x)\|^2}_{\text{always down}} \;\underbrace{+\; \tfrac12\gamma^2\, \nabla f(x)^T H\, \nabla f(x)}_{\text{the curvature pushes back}}.
+$$
+In the quadratic case the curvature was a fixed number $a$. On the saddle, in the $u$ direction, it is $+8$ at the two minima and $-4$ at the saddle point. On the plateau of the hilly road it is about $0$.
+
+If the curvature in every direction is at most $L$ in size, the push-back is at most $\tfrac12 L\gamma^2\|\nabla f(x)\|^2$, and then
+$$
+f(x - \gamma\nabla f(x)) \lesssim f(x) - \gamma\underbrace{\big(1 - \tfrac12 L\gamma\big)}_{> 0 \text{ for } \gamma < 2/L}\|\nabla f(x)\|^2.
+$$
+The bound is best at $\gamma = 1/L$. This is the rule of the quadratic case, in general. From here on $L$ is this bound, not a likelihood.
+
+To make the heuristic a theorem, say "curvature at most $L$" about the gradient.
+
+**Assumption.** $\nabla f$ is **$L$-Lipschitz** for some $L > 0$: $\|\nabla f(x) - \nabla f(y)\| \le L\,\|x - y\|$ for all $x, y$. In words, the gradient changes at a rate of at most $L$.
+
+A quadratic with curvatures $a_j$ has $L = \max_j |a_j|$, which is 10 for the valley. Least squares has $L = 2\lambda_{\max}(\mathbf X^T\mathbf X)/n$, with $\lambda_{\max}$ the largest eigenvalue. The saddle has no single $L$: its curvature in $u$ is $12u^2 - 4$, which grows without bound.
+
+### Descent lemma
+
+**Descent lemma.** Let $f$ be differentiable. If $\nabla f$ is $L$-Lipschitz, then for every $x$
+$$
+f\!\left(x - \tfrac1L\nabla f(x)\right) \le f(x) - \frac{\|\nabla f(x)\|^2}{2L}.
+$$
+Every step of size $1/L$ decreases $f$ by at least the squared gradient over $2L$ (strictly, unless $\nabla f(x) = 0$).
+
+The lemma says that each step helps, and more where the gradient is large. It needs no convexity. It does not say where the steps end, or that they end. On $f(x) = -x$, whose gradient is constant, the steps go on forever while $f$ falls at every one (exercise 1(d)). If the steps do converge, the limit can be any stationary point of the landscape. When the gradient is small, the lemma says only that the next step gains little, as on the plateau.
+
+### Proof
+
+Fix $x$ and a step size $\gamma > 0$. Write $y = x - \gamma\nabla f(x)$ for the point after the step and $v = y - x = -\gamma\nabla f(x)$ for the step. Write $x_t = x + tv$ for the point a fraction $t$ of the way along it, $0 \le t \le 1$, so that $\|x_t - x\| = t\|v\|$. In this proof $t$ is that fraction and not a count of steps.
+
+$$
+\begin{aligned}
+f(y) - f(x) &= \int_0^1 \nabla f(x_t)^T v\, dt && \text{(a)} \\
+&= \nabla f(x)^T v + \int_0^1 \big[\nabla f(x_t) - \nabla f(x)\big]^T v\, dt && \text{(b)} \\
+&\le \nabla f(x)^T v + \int_0^1 \|\nabla f(x_t) - \nabla f(x)\|\,\|v\|\, dt && \text{(c)} \\
+&\le \nabla f(x)^T v + \int_0^1 L\,t\,\|v\|^2\, dt && \text{(d)} \\
+&= \nabla f(x)^T v + \tfrac{L}{2}\|v\|^2 && \text{(e)} \\
+&= -\gamma\|\nabla f(x)\|^2 + \tfrac{L}{2}\gamma^2\|\nabla f(x)\|^2 && \text{(f)} \\
+&= -\gamma\big(1 - \tfrac12 L\gamma\big)\|\nabla f(x)\|^2 && \text{(g)}
+\end{aligned}
+$$
+
+Line (a): we want the gradient in the difference $f(y) - f(x)$, so integrate it along the step. The function $t \mapsto f(x_t)$ has derivative $\nabla f(x_t)^T v$, and the fundamental theorem of calculus gives the line.
+
+Line (b): to have the first-order term on its own, add and subtract $\nabla f(x)^T v$ inside the integral.
+
+Line (c): the Cauchy-Schwarz inequality, $|a^T b| \le \|a\|\,\|b\|$, bounds what is left.
+
+Line (d): the assumption is used here, since $\|\nabla f(x_t) - \nabla f(x)\| \le L\,\|x_t - x\| = L\,t\,\|v\|$.
+
+Line (e): $\int_0^1 t\, dt = \tfrac12$.
+
+Line (f): put the step in, $v = -\gamma\nabla f(x)$, so $\nabla f(x)^T v = -\gamma\|\nabla f(x)\|^2$ and $\|v\|^2 = \gamma^2\|\nabla f(x)\|^2$.
+
+Line (g): collect the terms.
+
+At $\gamma = 1/L$ line (g) reads $f(y) - f(x) \le -\|\nabla f(x)\|^2/2L$, which is the lemma. $\blacksquare$
+
+For any $0 < \gamma < 2/L$ the right-hand side of (g) is negative unless the gradient is zero, so every such step decreases $f$, as the curvature heuristic said. Exercise 1 in the seminar notebook is this proof again, with the slides closed.
+
+## Stochastic gradient descent
+
+One exact gradient per step is too expensive at scale. A random row's gradient is cheap and, on average, right.
+
+### Cost per step
+
+For a linear model or a GLM, one row's gradient costs about $p$ operations.
+
+| | Operations | Once or per step? |
+|---|---|---|
+| Least-squares formula $(\mathbf X^T\mathbf X)^{-1}\mathbf X^T\mathbf y$ | about $np^2 + p^3$ | once |
+| One gradient-descent step | about $np$ | per step |
+| One step on a random batch of $b$ rows | about $bp$ | per step |
+
+: {tbl-colwidths="[50,25,25]"}
+
+Take $n = 1{,}200{,}000$ images (Russakovsky et al. 2015, section 3.1.4) and $p = 60{,}000{,}000$ parameters. If one image's gradient cost about $p$ operations, one full gradient would be about $7 \times 10^{13}$ operations and one step on a batch of 128 about $8 \times 10^{9}$, about ten thousand times cheaper. For a network, one image's gradient does not cost $p$ operations; the ratio of the two costs is still $n/b$.
+
+### The stochastic gradient
+
+Write $\ell_i(\beta)$ for the loss on row $i$, so that $\hat R_n(\beta) = \frac1n\sum_{i=1}^n \ell_i(\beta)$. Instead of computing the gradient of the loss on the entire dataset, compute it on a random sample: pick one row $I$ uniformly at random from $\{1, \ldots, n\}$ and use its gradient $\nabla\ell_I(\beta)$ in place of the average over all $n$ rows.
+
+With the data and $\beta$ held fixed, only $I$ is random, and it equals each $i$ with probability $1/n$. By the linearity of $\nabla$, $\mathbb E$, and $\sum$,
+$$
+\mathbb E_I\big[\nabla\ell_I(\beta)\big] = \sum_{i=1}^n \frac1n\,\nabla\ell_i(\beta) = \nabla\Big(\frac1n\sum_{i=1}^n \ell_i(\beta)\Big) = \nabla\hat R_n(\beta).
+$$
+The stochastic gradient is unbiased for the full gradient, whatever the data are. A batch of $b$ rows drawn independently, with replacement, averages $b$ such gradients. It is still unbiased, and the variance of each coordinate is that of one row's gradient divided by $b$ (problem 3(b)).
+
+Stochastic gradient descent computes each update from one randomly sampled observation, or from a randomly sampled subset (mini-batch SGD). The step is correct on average and cheap. It is not guaranteed to decrease the training loss on any one step: the descent lemma is about the full gradient (problem 3(d) has an example).
+
+### The two paths
+
+The figure compares the two kinds of step on a simulated least-squares problem with $n = 200$ rows and two inputs.
+
+![Simulated least squares with $n = 200$ rows and two inputs. Gray: contours of the empirical risk. Blue: 30 full-gradient steps. Orange: 600 single-row steps with step size $0.05/(1 + t/100)$. Both paths start at $(-2, 2)$; the cross is the least-squares solution.](../../_freeze/weeks/04-optimization/slides/04-1-optimization/figure-revealjs/two-paths-1.png){width=55%}
+
+The blue path uses $6{,}000$ row-gradients and the orange path $600$. The orange path is a tenth of the work, and it never comes to rest. One pass through the rows is an **epoch**, here 200 single-row steps, so the orange path is three epochs. The blue path is exact and expensive; the orange path is cheap and noisy. The step size must shrink, but not so fast that the iterate stops short like run C above (Robbins and Monro 1951). The step sizes must sum to infinity, $\sum_t \gamma_t = \infty$, and their squares must sum to a finite number. Run C's step sizes sum to $0.45$, so its iterate could travel only a finite distance (problem 4(c)); the step sizes $0.05/(1 + t/100)$ meet both conditions. The optional section of PPA, "Analysis of the stochastic gradient method", pp. 86--88, has a convergence bound.
+
+### ImageNet, 2012
+
+The network of Krizhevsky, Sutskever, and Hinton (2012) had about 60 million parameters. It was fitted in five to six days on two gaming graphics cards by stochastic gradient descent, on a loss with every feature described under gradient diagnostics. The winning entry, an ensemble of seven such networks, cut the ImageNet top-5 test error to 15.3%, against 26.2% for the next best (the dataset is described by Deng et al. 2009, and the yearly challenge by Russakovsky et al. 2015). Nobody solved an equation, and no theorem said the descent would find anything good.
+
+## Stopping
+
+### Early stopping
+
+For many optimization algorithms the model fits closer to the training data the longer the algorithm runs: optimization time is complexity. Examples are more steps of (stochastic) gradient descent with a flexible function class, and more steps of forward stepwise (adding more predictor variables). The idea of **[early stopping](https://en.wikipedia.org/wiki/Early_stopping)** is to control model complexity by stopping the algorithm before convergence.
+
+### The wide regression
+
+The wide regression is a simulated least-squares problem with $n = 80$, $p = 60$, and noise standard deviation 3, fitted by gradient descent from $\beta_0 = \mathbf 0$ with step size $1/(2L)$, where $L$ is the bound on curvature for least squares. The training error, the quantity the algorithm minimizes, falls at every step and is still falling at step 300.
+
+![The wide regression: mean squared error against the gradient-descent step (log scale, from step 1), on the 80 training rows (blue) and on 2,000 new rows from the same model (orange).](../../_freeze/weeks/04-optimization/slides/04-1-optimization/figure-revealjs/early-stopping-1.png){width=55%}
+
+Scored on 2,000 new rows from the same model, the held-out error falls, turns at step 7, and ends far above its minimum. Every gradient diagnostic above was computed from the training loss, and every one said "keep going". The number of steps is a tuning parameter, like $k$ for nearest neighbors.
+
+If the held-out rows are used to choose the step, the held-out error at the chosen step is the smallest of 300 noisy numbers, selected because it was small. It is biased downward as an estimate of the chosen model's error, and an unbiased estimate needs data used neither to fit the model nor to choose it (question 5 in the seminar notebook).
+
+### Bias--variance decomposition, ERM form
+
+The decomposition involves three functions. The best of all is $f^\star = \arg\min_f R(f)$; for squared loss it is the conditional mean, by the optimal model theorem. The best in the class is $f_{\mathcal F} = \arg\min_{f \in \mathcal F} R(f)$, which is fixed once $\mathcal F$ is. What the data give is $\hat f = \arg\min_{f \in \mathcal F} \hat R_n(f)$, which is random.
+
+**Bias--variance decomposition, ERM form.** Suppose that $f^\star$ minimizes the risk $R$ over all predictors, that $f_{\mathcal F}$ minimizes $R$ over the class $\mathcal F$, and that $\hat f$ minimizes the empirical risk $\hat R_n$ over $\mathcal F$. Then
+$$
+R(\hat f) = R(f^\star) + \underbrace{\big[R(\hat f) - R(f_{\mathcal F})\big]}_{\text{estimation}} + \underbrace{\big[R(f_{\mathcal F}) - R(f^\star)\big]}_{\text{approximation}},
+$$
+and both underbraced terms are $\ge 0$.
+
+The proof is exercise 2 in the seminar notebook. The equation is an identity, and it is useful for what each term does as $n$ and $\mathcal F$ change. The class was chosen before the data, and so was the approximation error. The estimation error depends on the sample, and can include bias as well as variance. This is the same trade-off as in the bias--variance decomposition for $k$-nearest neighbors, now for any method that minimizes over a class.
+
+Exercise 2 also works an example: squared loss, $\mathcal F$ the constant functions, and $\hat f = \bar y$ from an i.i.d. sample. The approximation error is $\mathrm{Var}(f^\star(X))$, which does not depend on $n$, and the expected estimation error is $\mathrm{Var}(Y)/n$.
+
+### No free lunch
+
+**No free lunch** (stated). No method has lower error than every other on every distribution. For binary classification with 0--1 loss: for any learning method and any training size $n$, on a domain with more than $2n$ points there is a distribution for which a perfect predictor exists and the method's expected error (over training samples) is at least $1/4$ (Shalev-Shwartz and Ben-David 2014, Theorem 5.1; this is the expectation form, equation (5.2) in their proof).
+
+The result says that choosing a method is an assumption about the world. The ERM form shows where one such assumption enters: the class $\mathcal F$, chosen before the data. No free lunch does not say that all methods are equally good. The intuition is that the sample says nothing about the labels at points it has not seen, and on a large domain those labels can be set against the method. Exercise 4 in the seminar notebook proves a version on a finite domain: with a fixed training set, on average over all labelings of the domain, every method has error $\tfrac12$ on the points it has not seen.
+
+A question from the lecture: in the gapminder competition (data: Bryan 2025), a line and $k$-nearest neighbors often scored within a standard error of each other. Is that a fact about the methods, or about the data?
+
+## Summary
+
+Each small step of the fitting algorithm helps when curvature is bounded. Where the steps end, and whether they have ended, the guarantee does not say.
+
+Every diagnostic here was computed from the training loss. A lower training loss is numerical progress; whether it is a better model is a different question.
+
+Stopping at the right amount of complexity is maybe the most important part, and it comes later in the course.
+
+## References
+
+- Bryan, J. (2025). *gapminder: Data from Gapminder*. R package version 1.0.1. [doi:10.32614/CRAN.package.gapminder](https://doi.org/10.32614/CRAN.package.gapminder). An excerpt of the data of [gapminder.org/data](https://www.gapminder.org/data/).
+- Deng, J., Dong, W., Socher, R., Li, L.-J. et al. (2009). ImageNet: a large-scale hierarchical image database. *2009 IEEE Conference on Computer Vision and Pattern Recognition*, 248--255. [doi:10.1109/CVPR.2009.5206848](https://doi.org/10.1109/CVPR.2009.5206848)
+- Fisher, R. A. (1912). On an absolute criterion for fitting frequency curves. *Messenger of Mathematics* 41, 155--160. [hdl.handle.net/2440/15165](https://hdl.handle.net/2440/15165)
+- Fisher, R. A. (1922). On the mathematical foundations of theoretical statistics. *Philosophical Transactions of the Royal Society of London, Series A* 222(594--604), 309--368. [doi:10.1098/rsta.1922.0009](https://doi.org/10.1098/rsta.1922.0009)
+- Gorman, K. B., Williams, T. D. and Fraser, W. R. (2014). Ecological sexual dimorphism and environmental variability within a community of Antarctic penguins (genus *Pygoscelis*). *PLoS ONE* 9(3), e90081. [doi:10.1371/journal.pone.0090081](https://doi.org/10.1371/journal.pone.0090081)
+- Hardt, M. and Recht, B. (2022). *Patterns, Predictions, and Actions: Foundations of Machine Learning*. Princeton University Press. Chapter 5, "Optimization", from "Optimization basics" through "The SGD quick start guide", pp. 70--86; optional, "Analysis of the stochastic gradient method", pp. 86--88. Free online: [mlstory.org](https://mlstory.org/)
+- Hastie, T., Tibshirani, R. and Friedman, J. (2009). *The Elements of Statistical Learning: Data Mining, Inference, and Prediction*, 2nd edition. Springer, New York. Section 4.4.1. [doi:10.1007/978-0-387-84858-7](https://doi.org/10.1007/978-0-387-84858-7). Free online: [hastie.su.domains/ElemStatLearn](https://hastie.su.domains/ElemStatLearn/)
+- Horst, A. M., Hill, A. P. and Gorman, K. B. (2020). *palmerpenguins: Palmer Archipelago (Antarctica) penguin data*. R package version 0.1.0. [doi:10.5281/zenodo.3960218](https://doi.org/10.5281/zenodo.3960218)
+- Krizhevsky, A., Sutskever, I. and Hinton, G. E. (2012). ImageNet classification with deep convolutional neural networks. *Advances in Neural Information Processing Systems* 25. [proceedings.neurips.cc/paper/2012/hash/c399862d3b9d6b76c8436e924a68c45b-Abstract.html](https://proceedings.neurips.cc/paper_files/paper/2012/hash/c399862d3b9d6b76c8436e924a68c45b-Abstract.html)
+- Pfeifer, R. (2005). *NewtonIteration Ani.gif* (animation of Newton's method). Wikimedia Commons, licensed CC BY-SA 3.0 and GFDL. [commons.wikimedia.org/wiki/File:NewtonIteration_Ani.gif](https://commons.wikimedia.org/wiki/File:NewtonIteration_Ani.gif). Shown in Wikipedia, "Newton's method", [version of 11 November 2026](https://en.wikipedia.org/w/index.php?title=Newton%27s_method&oldid=1385051196).
+- Robbins, H. and Monro, S. (1951). A stochastic approximation method. *Annals of Mathematical Statistics* 22(3), 400--407. [doi:10.1214/aoms/1177729586](https://doi.org/10.1214/aoms/1177729586)
+- Russakovsky, O., Deng, J., Su, H., Krause, J. et al. (2015). ImageNet Large Scale Visual Recognition Challenge. *International Journal of Computer Vision* 115(3), 211--252. [doi:10.1007/s11263-015-0816-y](https://doi.org/10.1007/s11263-015-0816-y)
+- Shalev-Shwartz, S. and Ben-David, S. (2014). *Understanding Machine Learning: From Theory to Algorithms*. Cambridge University Press. Theorem 5.1 (No-Free-Lunch), section 5.1. [doi:10.1017/CBO9781107298019](https://doi.org/10.1017/CBO9781107298019). Free online: [cs.huji.ac.il/~shais/UnderstandingMachineLearning](https://www.cs.huji.ac.il/~shais/UnderstandingMachineLearning/)
