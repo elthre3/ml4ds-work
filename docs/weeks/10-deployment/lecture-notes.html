@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.10.18">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>Deployment and evaluation – machine learning 4 data science</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="../../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../../site_libs/quarto-html/popper.min.js"></script>
+<script src="../../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-64a204ab8560d761af7679ceaba22944.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../../site_libs/bootstrap/bootstrap-2933ca209de16f787bfe4fe53c4e45ee.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="../../styles.css">
+</head>
+
+<body class="nav-fixed quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a href="https://ml4ds.com" class="navbar-brand navbar-brand-logo">
+    <img src="../../files/sticker.png" alt="ml4ds" class="navbar-logo light-content">
+    <img src="../../files/sticker.png" alt="ml4ds" class="navbar-logo dark-content">
+    </a>
+    <a class="navbar-brand" href="https://ml4ds.com">
+    <span class="navbar-title">machine learning 4 data science</span>
+    </a>
+  </div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-references" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">references</span>
+    </a>
+    <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="nav-menu-references">    
+        <li>
+    <a class="dropdown-item" href="https://www.statlearning.com/">
+ <span class="dropdown-text">ISLR</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://mlstory.org/">
+ <span class="dropdown-text">PPA (Patterns, Predictions, and Actions)</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://causalml-book.org/">
+ <span class="dropdown-text">CausalML</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://r4ds.hadley.nz/">
+ <span class="dropdown-text">R4DS</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://hastie.su.domains/ElemStatLearn/">
+ <span class="dropdown-text">ESL</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://hastie.su.domains/CASI/">
+ <span class="dropdown-text">CASI</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://christophm.github.io/interpretable-ml-book/">
+ <span class="dropdown-text">IML</span></a>
+  </li>  
+    </ul>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link" href="../../index.html"> 
+<span class="menu-text">content</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../../about.html"> 
+<span class="menu-text">about</span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul class="collapse">
+  <li><a href="#the-demonstration-on-the-patient-data" id="toc-the-demonstration-on-the-patient-data" class="nav-link active" data-scroll-target="#the-demonstration-on-the-patient-data">The demonstration on the patient data</a></li>
+  <li><a href="#additions-to-the-reading-note" id="toc-additions-to-the-reading-note" class="nav-link" data-scroll-target="#additions-to-the-reading-note">Additions to the reading note</a></li>
+  <li><a href="#references" id="toc-references" class="nav-link" data-scroll-target="#references">References</a></li>
+  </ul>
+<div class="quarto-alternate-formats"><h2>Other Formats</h2><ul><li><a href="lecture-notes.pdf"><i class="bi bi-file-pdf"></i>PDF</a></li></ul></div></nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">Deployment and evaluation</h1>
+<p class="subtitle lead">Lecture notes</p>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p>The reading note <a href="https://ml4ds.com/weeks/10-deployment/winning-ctf.html">You found the best predictor. Now what?</a> covers the lecture on deployment and evaluation. This supplement adds the lecture’s demonstration on the patient data, and a few points from the <a href="https://ml4ds.com/weeks/10-deployment/slides/10-1-evaluation.html">lecture slides</a>, each under the heading of the reading note’s section. Exercises and problems are in the <a href="https://ml4ds.com/weeks/10-deployment/notebooks/notebook10.html">seminar notebook</a>.</p>
+<section id="the-demonstration-on-the-patient-data" class="level2">
+<h2 class="anchored" data-anchor-id="the-demonstration-on-the-patient-data">The demonstration on the patient data</h2>
+<section id="task-split-and-models" class="level3">
+<h3 class="anchored" data-anchor-id="task-split-and-models">Task, split, and models</h3>
+<p>The data are the synthetic patient-years released with Obermeyer et al.&nbsp;(2019) (<a href="https://ml4ds.com/data/obermeyer.html">data note</a>). The task is to predict, from 149 columns measured the year before, whether next year’s cost will be in the top quarter (above $6,800 on the training rows), as a probability <span class="math inline">\(\hat p(x)\)</span>. Race is not an input. The score is the <strong>Brier score</strong>, <span class="math inline">\(\ell(y, \hat p) = (y - \hat p)^2\)</span>, between 0 and 1. One random split gave 16,000 training, 8,000 tuning, and 12,000 test rows, with 12,784 kept back.</p>
+<p>Six models competed, with settings fixed before the tuning rows were scored. A baseline predicted the training rate, 0.249, for everyone. The others were a tree, the lasso (penalty chosen by cross-validation on the training rows), logistic regression on all the inputs, a forest, and boosted trees.</p>
+</section>
+<section id="the-leaderboard-and-the-comparison" class="level3">
+<h3 class="anchored" data-anchor-id="the-leaderboard-and-the-comparison">The leaderboard and the comparison</h3>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="../../_freeze/weeks/10-deployment/slides/10-1-evaluation/figure-revealjs/leaderboard-1.png" class="img-fluid figure-img" style="width:85.0%"></p>
+<figcaption>Brier scores of the six models on the 8,000 tuning patients (dark points; lower is better). Teal bars: the score plus or minus two standard errors, one model at a time. Pink bars: the score plus or minus <span class="math inline">\(t_K\)</span>, the reading note’s bound from Hoeffding’s inequality for all <span class="math inline">\(K = 6\)</span> models at once, at <span class="math inline">\(\delta = 0.05\)</span>.</figcaption>
+</figure>
+</div>
+<p>The five fitted models are within 0.014 of each other. The teal bars are about 0.010 wide. The pink bars are 0.037 wide, twice <span class="math inline">\(t_K = 0.0185\)</span> (0.019 on the slide). Of the 15 pairs of models, only one has scores that differ by more than <span class="math inline">\(2t_K\)</span>: boosted trees and the baseline, whose pink bars do not overlap.</p>
+<p>The two leaders’ paired losses have correlation 0.95 on the tuning rows.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 12%">
+<col style="width: 56%">
+</colgroup>
+<thead>
+<tr class="header">
+<th></th>
+<th style="text-align: center;">Boosted trees</th>
+<th style="text-align: center;">Lasso</th>
+<th style="text-align: center;">Boosted trees minus lasso, <span class="math inline">\(\pm\)</span> 2 standard errors</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Tuning rows</td>
+<td style="text-align: center;">0.147</td>
+<td style="text-align: center;">0.149</td>
+<td style="text-align: center;"><span class="math inline">\(-0.0021 \pm 0.0015\)</span></td>
+</tr>
+<tr class="even">
+<td>Test rows</td>
+<td style="text-align: center;">0.145</td>
+<td style="text-align: center;">0.147</td>
+<td style="text-align: center;"><span class="math inline">\(-0.0023 \pm 0.0012\)</span></td>
+</tr>
+</tbody>
+</table>
+<p>The tuning rows chose these two models and favor them, so the first row’s interval is not valid. The second row is the comparison: the pair was fixed before the test rows were opened. They are used again below, with nothing chosen on them.</p>
+</section>
+<section id="the-bootstrap-of-the-test-rows" class="level3">
+<h3 class="anchored" data-anchor-id="the-bootstrap-of-the-test-rows">The bootstrap of the test rows</h3>
+<p>Suppose a program enrolls the 3% with the highest scores, 360 of the test patients (a hypothetical rule). The share of them with top-quarter cost is 84.7% for boosted trees and 82.5% for the lasso, 2.2 points apart. Over <span class="math inline">\(B = 1000\)</span> bootstrap samples of the test rows, the 90% interval for the difference is <span class="math inline">\(-0.6\)</span> to <span class="math inline">\(5.3\)</span> points, which contains 0.</p>
+</section>
+<section id="shifted-populations" class="level3">
+<h3 class="anchored" data-anchor-id="shifted-populations">Shifted populations</h3>
+<p>Two populations were built from the 12,784 rows kept back. In the <strong>sicker</strong> one, each patient was kept with a probability rising with last year’s number of chronic conditions. Keeping depends only on an input, so <span class="math inline">\(p(y \mid x)\)</span> is unchanged (covariate shift). Where <strong>high cost is twice as common</strong>, every high-cost patient was kept and a third of the others. Keeping depends only on the outcome, so <span class="math inline">\(p(x \mid y)\)</span> is unchanged (label shift). Problem 2(d) in the seminar notebook has both arguments. The boosted trees’ Brier score, 0.147 on the tuning rows, is 0.164 on the first and 0.235 on the second.</p>
+<p>Here the weight <span class="math inline">\(w(x) = p_{\text{test}}(x)/p_{\text{train}}(x)\)</span> is known by construction, and the reweighted tuning score <span class="math inline">\(\frac1m\sum_j w(x_j)\,\ell_j\)</span> estimates each fixed model’s score on the sicker population.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="../../_freeze/weeks/10-deployment/slides/10-1-evaluation/figure-revealjs/reweight-dots-1.png" class="img-fluid figure-img" style="width:100.0%"></p>
+<figcaption>For each model: its Brier score on the tuning rows (gray point); the reweighted tuning score, which estimates the score on the sicker population (pink point, at the head of the gray arrow); and its score on the sicker population itself (teal circle). The pink bar in the boosted trees’ row is two standard errors either side of the reweighted score.</figcaption>
+</figure>
+</div>
+<p>For every model the reweighted score is much closer than the unweighted one to the score on the sicker population. The weights add variance: for boosted trees the reweighted score’s standard error is 0.0031, against 0.0025 unweighted.</p>
+<p>Where high cost is twice as common, 48.5% of the patients have high cost, against 24.5% on the tuning rows. Keeping a third of the others multiplies the odds of high cost by 3, so by the label-shift identity the intercept fix adds <span class="math inline">\(\log 3\)</span> to the log-odds of every score. It lowers the boosted trees’ Brier score there from 0.235 to 0.196. With unchanged costs the threshold on the correct deployment probability is unchanged, and the old score needs a new threshold. It is exactly <span class="math inline">\(\frac14\)</span> when the optimal threshold is <span class="math inline">\(c^\star = \frac12\)</span>, as in the reading note’s example.</p>
+</section>
+<section id="calibration-and-the-properties-under-shift" class="level3">
+<h3 class="anchored" data-anchor-id="calibration-and-the-properties-under-shift">Calibration and the properties under shift</h3>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="../../_freeze/weeks/10-deployment/slides/10-1-evaluation/figure-revealjs/reliability-1.png" class="img-fluid figure-img" style="width:100.0%"></p>
+<figcaption>Reliability plots of the boosted trees’ predictions, by deciles of the prediction: the mean predicted probability against the observed share with high cost. The dashed diagonal is a calibrated score. Panels, left to right: the tuning rows; the sicker population; the population with high cost twice as common; the same population after the intercept fix.</figcaption>
+</figure>
+</div>
+<p>On the sicker population calibration is roughly kept. It is worse at the top, because the model is not exactly <span class="math inline">\(p(y \mid x)\)</span>. Where high cost is twice as common, the observed share exceeds the prediction in every decile until the intercept is fixed.</p>
+<p>The lecture’s table adds a column to the reading note’s, <strong>other shift</strong>, where <span class="math inline">\(p(y \mid x)\)</span> changes in some way that is not label shift. It adds rows for quantile regression intervals and variable importance.</p>
+<table class="caption-top table">
+<caption>Accuracy, calibration, and ranking under shift.</caption>
+<colgroup>
+<col style="width: 24%">
+<col style="width: 28%">
+<col style="width: 22%">
+<col style="width: 26%">
+</colgroup>
+<thead>
+<tr class="header">
+<th></th>
+<th>Covariate shift</th>
+<th>Label shift</th>
+<th>Other shift</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Risk</td>
+<td>changes; reweight with <span class="math inline">\(w(x)\)</span></td>
+<td>changes</td>
+<td>changes; old rows cannot estimate it</td>
+</tr>
+<tr class="even">
+<td>Calibration</td>
+<td>kept if the model is <span class="math inline">\(p(y \mid x)\)</span></td>
+<td>lost; move the intercept</td>
+<td>lost; no fix from old rows</td>
+</tr>
+<tr class="odd">
+<td>Ranking by score (AUC)</td>
+<td>can change with the mix of patients</td>
+<td>kept</td>
+<td>can change</td>
+</tr>
+<tr class="even">
+<td>Split conformal coverage</td>
+<td>not guaranteed</td>
+<td>not guaranteed</td>
+<td>not guaranteed</td>
+</tr>
+<tr class="odd">
+<td>Quantile regression interval coverage</td>
+<td>kept if the quantile model is correct</td>
+<td>lost</td>
+<td>lost</td>
+</tr>
+<tr class="even">
+<td>Variable importance</td>
+<td>can change: it depends on the mix of inputs</td>
+<td>can change</td>
+<td>can change</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="the-winning-model-by-health" class="level3">
+<h3 class="anchored" data-anchor-id="the-winning-model-by-health">The winning model, by health</h3>
+<p>Under that rule, take the winner’s scores (boosted trees). Of the 360 test patients above the 97th percentile, 81.8% of the Black and 85.4% of the White patients have top-quarter cost. At the same score Black patients are sicker. In the top 3% they have 6.4 active chronic conditions the next year, against 4.6. In the study, $1,801 a year less was spent on Black patients with the same number of chronic illnesses ($725, standard error $239, in the synthetic rows), so cost understates need. At the same score, high cost is already about as common in both groups, so the score is about as well calibrated for cost in each. Recalibration would not repair this. The target is cost, and the construct the decision needs is health.</p>
+</section>
+</section>
+<section id="additions-to-the-reading-note" class="level2">
+<h2 class="anchored" data-anchor-id="additions-to-the-reading-note">Additions to the reading note</h2>
+<section id="the-gap-between-a-score-and-its-risk" class="level3">
+<h3 class="anchored" data-anchor-id="the-gap-between-a-score-and-its-risk">The gap between a score and its risk</h3>
+<p>The proof of Hoeffding’s inequality, described in the reading note, applies <strong>Markov’s inequality</strong>, <span class="math inline">\(P(W \ge a) \le \mathbb E[W]/a\)</span> for <span class="math inline">\(W \ge 0\)</span> and <span class="math inline">\(a &gt; 0\)</span>, to <span class="math inline">\(W = e^{\lambda D}\)</span>, with <span class="math inline">\(D = \bar Z - \mathbb E\bar Z\)</span> and <span class="math inline">\(\lambda &gt; 0\)</span>. By independence, <span class="math inline">\(\mathbb E\big[e^{\lambda D}\big]\)</span> is a product of <span class="math inline">\(m\)</span> factors. <strong>Hoeffding’s lemma</strong>, stated without proof, is the reading note’s comparison with a normal variable: each factor is at most <span class="math inline">\(e^{\lambda^2/(8m^2)}\)</span>. Problem 1(f) in the <a href="https://ml4ds.com/weeks/08-additive/notebooks/notebook8.html">seminar notebook on ensembles</a> has the steps.</p>
+</section>
+<section id="reusing-a-test-set" class="level3">
+<h3 class="anchored" data-anchor-id="reusing-a-test-set">Reusing a test set</h3>
+<p>The lecture calls what this section of the reading note describes <strong>adaptive drift</strong>. If the candidates depend on earlier scores on the same rows (tune, look, tune again), Hoeffding’s inequality no longer applies to them (exercise 3(b) in the seminar notebook).</p>
+</section>
+<section id="distribution-shift" class="level3">
+<h3 class="anchored" data-anchor-id="distribution-shift">Distribution shift</h3>
+<p>A deployed model meeting shifted data is out of distribution (OOD on the slides).</p>
+<p>A pre-trial risk tool, the PSA, was built on 1.5 million cases from about 300 US jurisdictions. In some places where it is used, violent re-arrest is more than 10 times rarer (Wang et al.&nbsp;2024, section 3.3). An illustration with made-up rates: everywhere, the tool flags 60% of those who would be re-arrested for violence and 10% of the others. Of 1,000 defendants, the share of those flagged who would be re-arrested is <span class="math display">\[
+\frac{0.6 \times 100}{0.6 \times 100 + 0.1 \times 900} = \frac{60}{150} = 40\%
+\qquad\text{and}\qquad
+\frac{0.6 \times 10}{0.6 \times 10 + 0.1 \times 990} = \frac{6}{105} \approx 6\%
+\]</span> at base rates of 10% and 1%, with the same tool and thresholds.</p>
+<p>A sepsis alarm, the Epic Sepsis Model, alerts clinicians to patients who may be developing sepsis. At Michigan Medicine before the pandemic it alerted on 18% of hospitalized patients, clinicians would need to check 8 patients to find one with sepsis, and it did not flag 67% of those who had sepsis (Wong et al.&nbsp;2021). In spring 2020 COVID-19 changed who was in hospital, and a fever said much less about bacterial sepsis. Alerts pointing to no sepsis multiplied, and in April 2020 the hospital switched the model off (Finlayson et al.&nbsp;2021).</p>
+<p>In the lecture’s classification, the new test images of Recht et al.&nbsp;(2019) are a new collection, with slightly harder images. The pre-trial tool is label shift. For the sepsis alarm <span class="math inline">\(p(y \mid x)\)</span> moved, which is other shift.</p>
+</section>
+<section id="properties-under-each-shift" class="level3">
+<h3 class="anchored" data-anchor-id="properties-under-each-shift">Properties under each shift</h3>
+<p>When deploying a model is what changes <span class="math inline">\(p(y \mid x)\)</span>, as at the end of this section of the reading note, the name is <strong>performative prediction</strong> (Perdomo et al.&nbsp;2020). Next year’s training rows record costs that the model’s use has changed.</p>
+</section>
+<section id="outcome-reasoning-and-model-reasoning" class="level3">
+<h3 class="anchored" data-anchor-id="outcome-reasoning-and-model-reasoning">Outcome reasoning and model reasoning</h3>
+<p>The slides add the course’s own cases to Rodu and Baiocchi’s (2023), each failing one of the four conditions. Adaptability fails for the cost score: enrolling the predicted high-cost patients in extra care changes their costs. Resilience fails for the sepsis alarm: two thirds of the sepsis cases were not flagged (Wong et al.&nbsp;2021).</p>
+</section>
+</section>
+<section id="references" class="level2">
+<h2 class="anchored" data-anchor-id="references">References</h2>
+<ul>
+<li>Finlayson, S. G., Subbaswamy, A., Singh, K., Bowers, J., Kupke, A., Zittrain, J., Kohane, I. S. and Saria, S. (2021). The clinician and dataset shift in artificial intelligence. <em>New England Journal of Medicine</em> 385(3), 283–286. <a href="https://doi.org/10.1056/NEJMc2104626">doi:10.1056/NEJMc2104626</a></li>
+<li>Obermeyer, Z., Powers, B., Vogeli, C. and Mullainathan, S. (2019). Dissecting racial bias in an algorithm used to manage the health of populations. <em>Science</em> 366(6464), 447–453. <a href="https://doi.org/10.1126/science.aax2342">doi:10.1126/science.aax2342</a>. Synthetic data and code: <a href="https://gitlab.com/labsysmed/dissecting-bias">gitlab.com/labsysmed/dissecting-bias</a></li>
+<li>Perdomo, J. C., Zrnic, T., Mendler-Dünner, C. and Hardt, M. (2020). Performative prediction. <em>Proceedings of the 37th International Conference on Machine Learning</em>, PMLR 119, 7599–7609. <a href="https://proceedings.mlr.press/v119/perdomo20a.html">proceedings.mlr.press/v119/perdomo20a.html</a></li>
+<li>Recht, B., Roelofs, R., Schmidt, L. and Shankar, V. (2019). Do ImageNet classifiers generalize to ImageNet? <em>Proceedings of the 36th International Conference on Machine Learning</em>, PMLR 97, 5389–5400. <a href="https://proceedings.mlr.press/v97/recht19a.html">proceedings.mlr.press/v97/recht19a.html</a></li>
+<li>Rodu, J. and Baiocchi, M. (2023). When black box algorithms are (not) appropriate: a principled prediction-problem ontology. <em>Observational Studies</em> 9(2), 79–101. <a href="https://doi.org/10.1353/obs.2023.0018">doi:10.1353/obs.2023.0018</a></li>
+<li>Wang, A., Kapoor, S., Barocas, S. and Narayanan, A. (2024). Against predictive optimization: on the legitimacy of decision-making algorithms that optimize predictive accuracy. <em>ACM Journal on Responsible Computing</em> 1(1), 1–45. <a href="https://doi.org/10.1145/3636509">doi:10.1145/3636509</a>. Section numbers as in the draft of 16 February 2023.</li>
+<li>Wong, A., Otles, E., Donnelly, J. P., Krumm, A., McCullough, J., DeTroyer-Cooley, O., Pestrue, J., Phillips, M., Konye, J., Penoza, C., Ghous, M. and Singh, K. (2021). External validation of a widely implemented proprietary sepsis prediction model in hospitalized patients. <em>JAMA Internal Medicine</em> 181(8), 1065–1070. <a href="https://doi.org/10.1001/jamainternmed.2021.2626">doi:10.1001/jamainternmed.2021.2626</a></li>
+</ul>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/ml4ds\.com");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>ST310 Machine Learning, LSE. Original course content CC BY 4.0 except where otherwise credited; datasets and images carry their own licences.</p>
+</div>   
+    <div class="nav-footer-center">
+      &nbsp;
+    </div>
+    <div class="nav-footer-right">
+      &nbsp;
+    </div>
+  </div>
+</footer>
+
+
+
+
+</body></html>

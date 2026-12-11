@@ -1,0 +1,405 @@
+---
+title: "Prediction Competitions and Nearest Neighbors"
+subtitle: "Lecture notes"
+format:
+  html: default
+  pdf:
+    pdf-engine: pdflatex
+    geometry: margin=2.5cm
+---
+
+These notes cover the introductory lecture: what machine learning (ML) is, prediction competitions and held-out data, $k$ nearest neighbors, the bias--variance decomposition, and the curse of dimensionality. They follow the [lecture slides](https://ml4ds.com/weeks/01-introduction-foundations/slides/01-1-introduction.html) in order and point to exercises in the [seminar notebook](https://ml4ds.com/weeks/01-introduction-foundations/notebooks/notebook1.html).
+
+## The course
+
+### Format and reading
+
+The lecturer is Joshua Loftus (reproducibility, fairness, interpretability, causality). The course is *mostly* self-contained: ask if you need help. There are weekly readings, lectures, and seminars. In a seminar the problems on paper come first, then the computing, so bring a laptop with R and RStudio. Links, slides, and notebooks are at [ml4ds.com](https://ml4ds.com). The lecturer has a request:
+
+> As a courtesy to me, please don't use "AI" tools in your communications with me or the teaching staff. This also applies to all aspects of this course. We are here to train our own minds, not to replace them. I'll say more about why during the term.
+
+Reading: [*An Introduction to Statistical Learning*](https://statlearning.com/) (ISLR), [*Applied Causal Inference Powered by ML and AI*](https://causalml-book.org/) (CausalML), [*Patterns, Predictions, and Actions*](https://mlstory.org/) (PPA). Supplemental: [*R for Data Science*](https://r4ds.hadley.nz/) (R4DS), [*The Elements of Statistical Learning*](https://hastie.su.domains/ElemStatLearn/) (ESL), [*Computer Age Statistical Inference*](https://hastie.su.domains/CASI/) (CASI).
+
+### The gapminder data
+
+A quick preview, in R. Don't worry about following all the details now; R coding is introduced gradually. The `gapminder` data (Bryan 2025) have one row for each country and year:
+
+| country | continent | year | lifeExp | pop | gdpPercap |
+|---|---|---|---|---|---|
+| Afghanistan | Asia | 1952 | 28.801 | 8425333 | 779.4453 |
+| Afghanistan | Asia | 1957 | 30.332 | 9240934 | 820.8530 |
+| Afghanistan | Asia | 1962 | 31.997 | 10267083 | 853.1007 |
+| Afghanistan | Asia | 1967 | 34.020 | 11537966 | 836.1971 |
+| Afghanistan | Asia | 1972 | 36.088 | 13079460 | 739.9811 |
+| Afghanistan | Asia | 1977 | 38.438 | 14880372 | 786.1134 |
+
+: {tbl-colwidths="[20,16,12,16,18,18]"}
+
+The first plot takes the latest year in the data, 2007, and draws life expectancy against gross domestic product (GDP) per capita, with a smooth curve fitted by loess. The second puts GDP on a log scale and fits a straight line.
+
+```r
+gdp_data <- gapminder |>
+  filter(year == max(year))
+life_exp_plot <-
+  ggplot(gdp_data, aes(x = gdpPercap, y = lifeExp)) +
+  geom_point(aes(color = continent,
+                 shape = continent,
+                 size = pop))
+life_exp_plot +
+  stat_smooth(formula = y ~ x, method = "loess", span = 1)
+life_exp_plot +
+  scale_x_log10() +
+  stat_smooth(formula = y ~ x, method = "lm") +
+  xlab("GDP per capita") +
+  ylab("Life expectancy")
+```
+
+![Life expectancy against GDP per capita in 2007. Color and shape: continent. Point size: population. Pink curve: the loess fit. Gray: the band that `stat_smooth` draws around a fit.](../../_freeze/weeks/01-introduction-foundations/slides/01-1-introduction/figure-revealjs/unnamed-chunk-2-1.png){width=58%}
+
+![The same countries with GDP per capita on a log scale. Pink line: the least-squares straight line, with its gray band.](../../_freeze/weeks/01-introduction-foundations/slides/01-1-introduction/figure-revealjs/unnamed-chunk-3-1.png){width=58%}
+
+### Recurring themes
+
+The course is not just math: it also has the lecturer's opinions. Read the textbooks.
+
+Concepts that keep coming back:
+
+- Held-out evaluation: a model is judged on data it never saw
+- Bias--variance: flexible models need data near the point
+- Prediction $\neq$ explanation $\neq$ intervention
+- Fitting to residuals: one operation in regression, additive models, boosting, causal ML
+- Distribution shift: test data look like training data by construction; the world need not
+
+How the course runs:
+
+- Learning takes work: productive struggle, two words, both necessary
+- Knowing a method includes knowing what it does not establish
+
+## Machine learning
+
+### Applications and scope
+
+Can you think of an application of machine learning? Some examples:
+
+- electronic health records to predict which patients will require more care;
+- genome sequence data for tissue samples to detect different kinds of cancer;
+- text scraped from social media to predict events of social unrest, or track the spread of misinformation;
+- tech platform user data to target relevant content, or detect policy or regulation violations;
+- learning adaptive control of a robot prosthesis.
+
+These application examples help motivate the value of ML. (Actually, much of the value comes from work specific to the application, like the creation, gathering, and processing of the data, and the real world actions taken based on the output of ML.) In this course "ML" refers to the theory and general methods. Skills like gathering and cleaning data are very useful, and we'll practice them a little, but they're not the main focus.
+
+### The field
+
+The field has two lineages. From statistics come least squares (Legendre 1805; Gauss 1809; on who was first, Stigler 1981), regression, and likelihood: models of how data arise. From computer science come the perceptron (Rosenblatt 1958) and learning theory (Valiant 1984): algorithms that improve with data. Breiman (2001) called them the two cultures.
+
+The field meets at conferences: the International Conference on Machine Learning (ICML), first held in 1980; the Conference on Neural Information Processing Systems (NeurIPS, at first NIPS), 1987; and the Conference on Learning Theory (COLT), 1988. Its journals are *Machine Learning*, 1986, and the *Journal of Machine Learning Research* (JMLR), 2001. Conference papers, not journal articles, are the main form of publication, which is unusual among sciences.
+
+### Artificial intelligence
+
+What is "artificial intelligence" (AI)? The lecturer's answer: "(Don't tell anyone I said this, but) It's a collection of computational tools that people use to create mathematically structured data out of non-mathematically structured data". One such tool is a (possibly randomized) function from image files to $\mathbb R^d$ for some $d$. Another is a word embedding for text data, in which each word becomes a vector. We'll usually assume our data is already mathematically structured.
+
+![An illustration of a word embedding, with coordinates chosen by hand: seven words, each drawn as a vector in two dimensions.](../../_freeze/weeks/01-introduction-foundations/slides/01-1-introduction/figure-revealjs/unnamed-chunk-4-1.png){width=40%}
+
+## Supervised learning
+
+### Notation
+
+Along came some data, which someone formats as a collection of $p$ distinct variables:
+$$
+X = (X_1, X_2, \ldots, X_p) \in \mathbb R^p.
+$$
+We assume that each observation is a point in a vector space (which we also implicitly assumed is finite-dimensional, and that's OK by any practical standard). A question to ask of any application: is there a $Y$ variable?
+
+### Regression and classification
+
+Often we focus on one variable, name it $Y$, and give it the special status of being an outcome, or response. This is **supervised learning**, and it is this whole course. Not this course: unsupervised learning (clustering, dimension reduction), ranking, anomaly detection, network data, embeddings, recommender systems, bandits, and so on.
+
+If $Y$ is numeric, the task is **regression**: predicting the concentration level of a protein (disease status or severity), or the selling price of a house. If $Y$ is categorical, the task is **classification**: should this item be flagged for (human) review, yes or no? Which type of cancer is this: lymphoma, sarcoma, neuroblastoma, or another? Special cases include a binary $Y$ with rare cases (anomaly detection), a $Y$ that is a time to an event (survival analysis), and multi-class or hierarchical classes.
+
+We focus on regression. The math is simpler (orthogonal projection, Euclidean geometry). It is an intuition pump for other cases, and it often underlies them. Binary classification can be done by thresholding a numeric **score**. The same score gives a ranking (an ordinal outcome) or a set selection (select the items with the highest scores).
+
+## The best function
+
+### Errors
+
+How to predict $Y$ from $X$? Would be sweet if there were a function $f$ such that the graph of $y = f(x)$ fit the data perfectly. One problem: what if $(x_1, y_1) = (1, 0)$ and $(x_2, y_2) = (1, 1)$? A function has one value at $x = 1$, so no $f$ fits both points. Another problem: even our most tested and verified physical laws won't fit data perfectly, because measurements are uncertain.
+
+The solution is applied mathematics. For any function $f$ we can always write $\varepsilon \equiv y - f(x)$. Look for an $f$ which makes these "errors" "small" for the observed data.
+
+### Probability and the plug-in principle
+
+Uncertainty opens the door for probability. Assume that a probability distribution (adequately) models the data and the errors. Define the best function $f^\star$ as the minimizer, over all $f$, of
+$$
+\mathbb E[\varepsilon^2] = \mathbb E\{[Y - f(X)]^2\}.
+$$
+Assume also that the data are sampled independently. This motivates the **plug-in principle**: compute an estimate $\hat f$ of the best function $f^\star$ by solving the corresponding problem on the dataset $(x_1, y_1), \ldots, (x_n, y_n)$, that is,
+$$
+\text{minimize} \sum_{i=1}^n \big[y_i - \hat f(x_i)\big]^2.
+$$
+
+These are very useful assumptions. Squared error makes the math simpler. Independent and identically distributed (i.i.d.) sampling makes estimation simpler and justifies generalization. Both assumptions are revisited later in the course, and so are other loss functions. The *why* of machine learning: "it works".
+
+## Prediction competitions
+
+### The common task framework
+
+A **prediction competition** has
+
+1. curated data, the same for every competitor;
+2. a task: submit a model that predicts $y$ from $x$ for units nobody has seen;
+3. an agreed score;
+4. an evaluation dataset the competitors cannot see.
+
+The winning model is chosen by best score. The literature calls this the **common task framework**. Some dates in its history:
+
+| | |
+|---|---|
+| 1986 | A new DARPA speech-recognition program has every funded group work on the same task, with shared data and one automatic score (Liberman 2010); from 1987 the tests are run by an outside referee, the agency now called NIST (Pallett 2003) |
+| 2006 | Netflix offers \$1,000,000 for a 10% improvement on its own recommender |
+| 2010 | Kaggle launches (Metz 2012); ImageNet's first yearly challenge, ILSVRC (Russakovsky et al. 2015) |
+
+: {tbl-colwidths="[12,88]"}
+
+Donoho (2017), crediting Mark Liberman for the name *common task framework*, argued that this recipe drives the success of predictive modeling.
+
+### The Netflix prize
+
+Netflix offered \$1,000,000 to the first team to beat its own recommender by 10%. The data were 100 million ratings, and a further 2.8 million were held back: half of them scored the public leaderboard, and the other half, about 1.4 million, decided the prize. The challenge ran for almost 3 years. In 2009 two teams passed 10% and tied at 0.8567 on the hidden test set. The prize went to the one that had submitted twenty minutes earlier (Feuerverger, He, and Khatri 2012, section 1).
+
+And then the winning algorithm was never implemented (Donoho 2017, section 6). Netflix has since written that methods from the competition stayed in use for predicting ratings, but that its business had moved from DVDs and star ratings to streaming (Gomez-Uribe and Hunt 2015, section 1). The sequel was canceled: researchers had re-identified "anonymous" users from their ratings (Narayanan and Shmatikov 2008; Feuerverger, He, and Khatri 2012, section 1). Winning a competition is not always useful.
+
+## Held-out data
+
+### Training data, test data, and loss
+
+The **training data** are $n$ units $(x_i, y_i)$, $i = 1, \ldots, n$, with inputs $x_i$ and outcomes $y_i$, both known. The **test data** are held out: $m$ more units $(x_j^{\text{test}}, y_j^{\text{test}})$, $j = 1, \ldots, m$, of which the competitors see only the inputs $x_j^{\text{test}}$. A **predictor** $\hat f$ is built from the training data alone. A **loss** scores one prediction; here it is the squared error $\ell(y, \hat y) = (y - \hat y)^2$. The **test error** is the average loss over the test data:
+$$
+\widehat{\text{Err}} = \frac{1}{m} \sum_{j=1}^{m} \ell\big(y_j^{\text{test}}, \hat f(x_j^{\text{test}})\big).
+$$
+That number is the leaderboard.
+
+### Inputs available at prediction time
+
+One rule before we start: an input is fair game only if you would have it at the moment you need the prediction. Predict 2007 life expectancy from GDP: fine. Predict a patient's readmission from the discharge letter written after readmission: not fine. Predict a house's sale price from its list price: fine. From the price it eventually sold for: that's the answer, not an input.
+
+## Nearest neighbors
+
+### A first task
+
+You are given GDP per capita for all 142 countries in 2007, and life expectancy for 100 of them. Predict life expectancy for the other 42. Someone else has the answers and will score you.
+
+![Life expectancy against $\log_{10}$ GDP per capita for the 100 training countries (blue points). The pink crosses along the bottom mark the GDP of the 42 countries to predict; their height means nothing.](../../_freeze/weeks/01-introduction-foundations/slides/01-1-introduction/figure-revealjs/unnamed-chunk-5-1.png){width=50%}
+
+You know nothing about a country except its GDP. Where would you look for its life expectancy? Remember that you have life expectancy data about some other countries.
+
+### $k$ nearest neighbors
+
+The idea goes back to a report by Evelyn Fix and Joseph Hodges, of Berkeley, written in 1951 for the US Air Force School of Aviation Medicine in Texas: to classify a new case, look at the cases nearest to it. The report was unpublished until 1989 (Silverman and Jones 1989), and by then the method had a name and was everywhere. Cover and Hart (1967) showed that with enough data, one nearest neighbor gets within a factor of two of the best possible error (for classification, as $n \to \infty$).
+
+For a new input $x_0$, find the $k$ training inputs closest to it, $(x_{(1)}, y_{(1)}), \ldots, (x_{(k)}, y_{(k)})$, and average their outcomes:
+$$
+\hat f_k(x_0) = \frac{1}{k} \sum_{l=1}^{k} y_{(l)}.
+$$
+This is **$k$ nearest neighbors** ($k$-NN). With one input, as here, the closest training inputs are those with the smallest $|x_i - x_0|$.
+
+No formula, no parameters. One choice: $k$. With $k = 1$ the prediction copies the nearest training point. With $k = n$ it is the mean of all the training outcomes, whatever $x_0$ is (problem 4 in the seminar notebook). The competition is about where in between to stop.
+
+![The $k$-NN prediction (dark line) as a function of $\log_{10}$ GDP per capita, for $k = 1$, $5$, and $20$ (one panel each), over the 100 training countries (gray points).](../../_freeze/weeks/01-introduction-foundations/slides/01-1-introduction/figure-revealjs/unnamed-chunk-6-1.png){width=100%}
+
+Which $k$ would you submit, looking at the three panels, and for what reason?
+
+### Training error and test error
+
+The score here is the mean squared error (MSE), computed for a range of values of $k$ on the training countries and on the held-out countries.
+
+![MSE of $k$-NN against $k$ (log scale), for $k = 1$ to $10$, $15$, $20$, $30$, and $50$. Blue: on the 100 training countries. Pink: on the 42 held-out countries.](../../_freeze/weeks/01-introduction-foundations/slides/01-1-introduction/figure-revealjs/unnamed-chunk-8-1.png){width=70%}
+
+At $k = 1$ the training error is exactly zero. Is that good news? Every training country is its own nearest neighbor, so with distinct inputs the prediction at a training point is that point's own outcome, whatever the outcomes are. The held-out error at $k = 1$ is about 115, the highest on its curve. It falls to about 65 for $k$ near 8 to 10 and rises again, to about 84 at $k = 50$. The training error rises from zero to about 60.
+
+### The leaderboard
+
+The leaderboard has four competitors: a baseline that predicts one number for everyone (the mean life expectancy of the training countries), and $k$-NN with $k = 1$, $5$, and $10$.
+
+![Test MSE on the 42 held-out countries for the four competitors (points), each with a bar of one standard error on either side.](../../_freeze/weeks/01-introduction-foundations/slides/01-1-introduction/figure-revealjs/unnamed-chunk-9-1.png){width=72%}
+
+Each bar is the competitor's own standard error. A test MSE is an average of 42 losses, and its standard error is the standard deviation of those losses divided by $\sqrt{42}$, which treats the 42 losses as independent (coding part 3 in the seminar notebook).
+
+Which model wins? Read off the figure, 10 nearest neighbors has the lowest test MSE, about 65, and 5 nearest neighbors is about 3 behind. Their standard errors are about 19 and 17. That gap is smaller than either standard error, so it is not established. One nearest neighbor scores about 115 and the baseline about 168. Each bar describes one competitor's score. Whether two competitors differ is a question about the difference of their losses on the same countries, which is taken up later in the course. The Netflix prize was decided between two scores that agreed to four decimal places.
+
+### A kernel-weighted average
+
+Nearest neighbors has a smooth cousin. Instead of "the $k$ nearest, equally", weight every training point by how close it is:
+$$
+\hat f_h(x_0) = \frac{\sum_i K\!\left(\frac{x_i - x_0}{h}\right) y_i}{\sum_i K\!\left(\frac{x_i - x_0}{h}\right)},
+\qquad K(u) = e^{-u^2/2}.
+$$
+The function $K$ gives the weights, and the bandwidth $h > 0$ sets how fast they fall off with distance.
+
+Both are local averages. What number is a local average trying to land on? In the decomposition below it is $f^\star(x_0)$, and later in the course $f^\star(x)$ is shown to be the conditional mean $\mathbb E[Y \mid X = x]$.
+
+![The kernel-weighted average (purple curve) for $h = 0.05$, $0.15$, and $0.4$ (one panel each), over the 100 training countries (gray points).](../../_freeze/weeks/01-introduction-foundations/slides/01-1-introduction/figure-revealjs/unnamed-chunk-10-1.png){width=100%}
+
+## Bias--variance decomposition
+
+### Setup
+
+What makes a nearest-neighbor prediction wrong? On the score curve the held-out error fell and then rose as $k$ grew. The decomposition names the terms that changed.
+
+The training inputs $x_1, \ldots, x_n$ are fixed, and
+$$
+y_i = f^\star(x_i) + \varepsilon_i, \qquad i = 1, \ldots, n,
+$$
+where the noise terms $\varepsilon_i$ are independent, each with mean $0$ and variance $\sigma^2$. (From here on $\varepsilon$ is this noise, not the error $y - f(x)$ of an arbitrary $f$.) A new outcome at the input $x_0$ is $Y_0 = f^\star(x_0) + \varepsilon_0$, where $\varepsilon_0$ has the same mean and variance and is independent of the training noise. The prediction is $\hat f_k(x_0) = \frac1k\sum_{l=1}^k y_{(l)}$, and $y_{(l)} = f^\star(x_{(l)}) + \varepsilon_{(l)}$, with $\varepsilon_{(l)}$ the noise of the $l$th nearest training point.
+
+We want $\mathbb E\big[(Y_0 - \hat f_k(x_0))^2\big]$, the expected squared error of the $k$-NN prediction at $x_0$. The expectation is over the training noise and $\varepsilon_0$. The proof uses two facts from ST102: for independent random variables, the expectation of a product is the product of the expectations, and the variance of a sum is the sum of the variances.
+
+### Statement
+
+**Bias--variance decomposition.** Let the inputs be fixed, $y_i = f^\star(x_i) + \varepsilon_i$ for $i = 1, \ldots, n$, and $Y_0 = f^\star(x_0) + \varepsilon_0$, with the noise terms $\varepsilon_0, \varepsilon_1, \ldots, \varepsilon_n$ independent, each with mean $0$ and variance $\sigma^2$. Then
+$$
+\mathbb E\big[(Y_0 - \hat f_k(x_0))^2\big]
+= \underbrace{\sigma^2}_{\text{noise}}
++ \underbrace{\Big[f^\star(x_0) - \frac{1}{k}\sum_{l=1}^k f^\star(x_{(l)})\Big]^2}_{\text{bias}^2}
++ \underbrace{\frac{\sigma^2}{k}}_{\text{variance}}.
+$$
+
+The error is noise + bias$^2$ + variance. The variance falls in $k$, always. The bias typically grows with $k$, but it need not be monotonic (a constant $f^\star$ keeps it at zero for every $k$).
+
+### Proof
+
+*Line 1.* Substitute $Y_0 = f^\star(x_0) + \varepsilon_0$:
+$$
+Y_0 - \hat f_k(x_0) = \varepsilon_0 + \big[f^\star(x_0) - \hat f_k(x_0)\big].
+$$
+Square, and take expectations:
+$$
+\mathbb E\big[(Y_0 - \hat f_k(x_0))^2\big] = \mathbb E[\varepsilon_0^2] + 2\,\mathbb E\big[\varepsilon_0 \,(f^\star(x_0) - \hat f_k(x_0))\big] + \mathbb E\big[(f^\star(x_0) - \hat f_k(x_0))^2\big].
+$$
+
+*Line 2.* The prediction $\hat f_k(x_0)$ depends only on the training noise, so $\varepsilon_0$ is independent of everything in it, and $\varepsilon_0$ has mean $0$. By the first fact,
+$$
+\mathbb E\big[\varepsilon_0 \,(f^\star(x_0) - \hat f_k(x_0))\big] = \mathbb E[\varepsilon_0]\; \mathbb E\big[f^\star(x_0) - \hat f_k(x_0)\big] = 0.
+$$
+Also $\mathbb E[\varepsilon_0^2] = \mathrm{Var}(\varepsilon_0) + (\mathbb E\varepsilon_0)^2 = \sigma^2$. We are left with
+$$
+\sigma^2 + \mathbb E\big[(f^\star(x_0) - \hat f_k(x_0))^2\big].
+$$
+
+*Line 3.* Add and subtract $\mathbb E \hat f_k(x_0)$ inside the square:
+$$
+f^\star(x_0) - \hat f_k(x_0) = \big[f^\star(x_0) - \mathbb E\hat f_k(x_0)\big] + \big[\mathbb E\hat f_k(x_0) - \hat f_k(x_0)\big].
+$$
+The first bracket is a fixed number, and the second has mean $0$ and mean square $\mathrm{Var}(\hat f_k(x_0))$. So the cross term is
+$$
+2\,\big[f^\star(x_0) - \mathbb E\hat f_k(x_0)\big]\;\mathbb E\big[\mathbb E\hat f_k(x_0) - \hat f_k(x_0)\big] = 0,
+$$
+and
+$$
+\mathbb E\big[(f^\star(x_0) - \hat f_k(x_0))^2\big] = \big[f^\star(x_0) - \mathbb E\hat f_k(x_0)\big]^2 + \mathrm{Var}\big(\hat f_k(x_0)\big).
+$$
+
+*Lines 4 and 5.* The inputs are fixed, so the neighborhood is fixed: the $k$ nearest training points are the same $k$ points whatever the noise turns out to be. Then
+$$
+\hat f_k(x_0) = \frac1k\sum_{l=1}^k f^\star(x_{(l)}) + \frac1k\sum_{l=1}^k \varepsilon_{(l)}
+$$
+is a fixed number plus an average of $k$ independent noise terms. Its mean is the fixed number, and by the second fact its variance is the sum of the $k$ variances divided by $k^2$:
+$$
+\mathbb E\hat f_k(x_0) = \frac{1}{k}\sum_{l=1}^k f^\star(x_{(l)}),
+\qquad
+\mathrm{Var}\big(\hat f_k(x_0)\big) = \frac{1}{k^2}\sum_{l=1}^k \sigma^2 = \frac{\sigma^2}{k}.
+$$
+Substitute into line 3, and line 3 into line 2:
+$$
+\mathbb E\big[(Y_0 - \hat f_k(x_0))^2\big] = \sigma^2 + \Big[f^\star(x_0) - \frac{1}{k}\sum_{l=1}^k f^\star(x_{(l)})\Big]^2 + \frac{\sigma^2}{k}. \qquad \blacksquare
+$$
+
+Independence is used twice: between $\varepsilon_0$ and the training noise (the cross term of line 1 vanishes), and among the neighbors' noise terms (the variance of their average is $\sigma^2/k$). Problems 3(b) and 2(b) in the seminar notebook show what happens when each one fails, and exercise 2 is this proof again, with the slides closed. The same decomposition is ESL section 7.3, equation 7.10.
+
+### Source of the bias
+
+![The neighbors (pink) used at $x_0 = 3.2$ (dashed line) for $k = 3$ (left) and $k = 30$ (right), among the 100 training countries (gray). Dark curve: a loess fit to all 142 countries, a stand-in for $f^\star$.](../../_freeze/weeks/01-introduction-foundations/slides/01-1-introduction/figure-revealjs/unnamed-chunk-11-1.png){width=80%}
+
+The bias term compares $f^\star$ at $x_0$ with the average of $f^\star$ over the neighbors. With 30 neighbors the average of $f^\star$ over the pink points is not $f^\star$ at the line. Here there is one input, and the neighbors are close. What about ten?
+
+## Curse of dimensionality
+
+### Edge length of a cube
+
+Let the inputs be uniform on $[0,1]^d$. Here $d$ is the number of inputs, written $p$ above. Take an axis-aligned cube of edge length $e$ that is inside the unit cube. What fraction of the population lies inside it? The cube has volume $e^d$, and the inputs are uniform, so it holds the fraction $e^d$. To hold a fraction $r$, the edge must have length
+$$
+e = r^{1/d}.
+$$
+For $d = 10$ and $r = 0.01$ that is $0.01^{1/10} \approx 0.63$.
+
+![The edge length $r^{1/d}$ needed to hold a fraction $r$ of the population, against $r$, for $d = 1$, $2$, $3$, $10$, $50$, and $100$ (one line each, darkest for $d = 1$).](../../_freeze/weeks/01-introduction-foundations/slides/01-1-introduction/figure-revealjs/unnamed-chunk-12-1.png){width=47%}
+
+| $d$ | edge to hold 1% | edge to hold 10% |
+|---|---|---|
+| 1 | 0.01 | 0.10 |
+| 2 | 0.10 | 0.32 |
+| 10 | 0.63 | 0.79 |
+| 100 | 0.95 | 0.98 |
+
+: {tbl-colwidths="[20,40,40]"}
+
+In ten dimensions, a cube holding 1% of the population spans 63% of each axis. That is not local.
+
+A nearest-neighbor set is a ball around the query, not a cube, and near the boundary the calculation changes, but the conclusion holds: the nearest 1% of the data is far away. So the decomposition's bias term is where dimension enters: the neighbors are far away, and $f^\star$ has room to drift. This is the **curse of dimensionality** (ESL section 2.5).
+
+### Distance concentration
+
+In high dimension every point is about equally far away. The figure is a simulation. For each of four dimensions $d$, 500 independent points are drawn from $N(0, I_d)$, the normal distribution in $d$ dimensions whose coordinates are independent standard normals. The histograms show the distances from one of the 500 points to each of the other 499, divided by $\sqrt{2d}$.
+
+![Histograms of the distance from one point to each of 499 others, divided by $\sqrt{2d}$, for 500 simulated independent $N(0, I_d)$ points with $d = 2$, $10$, $100$, and $1000$ (one panel each, with its own draw of 500 points).](../../_freeze/weeks/01-introduction-foundations/slides/01-1-introduction/figure-revealjs/unnamed-chunk-13-1.png){width=92%}
+
+In this draw the $d = 2$ panel is spread from about 0.4 to about 3.4 and is centered near 2. The $d = 10$ panel is centered near 1 and runs from about 0.4 to about 1.6. The $d = 100$ panel lies between about 0.8 and 1.2, and at $d = 1000$ nearly all 499 distances are in one bar at 1. The histograms narrow as $d$ grows.
+
+Why they narrow: for $X$ and $X'$ independent $N(0, I_d)$, $\|X - X'\|^2/2d$ is an average of $d$ independent coordinate terms, each with mean $1$, so its spread falls like $1/\sqrt d$. This is the same averaging that gave the bias--variance decomposition its variance term.
+
+**Distance concentration** (stated, not proved). Let $X$ and $X'$ be independent $N(0, I_d)$ vectors. Then $\|X - X'\|^2/2d$ has mean $1$ and variance $2/d$, so by Chebyshev's inequality, for every tolerance $\varepsilon > 0$ (in this statement $\varepsilon$ is not a noise term),
+$$
+\Pr\!\left( \Big| \frac{\|X - X'\|^2}{2d} - 1 \Big| > \varepsilon \right) \le \frac{2}{d\varepsilon^2}.
+$$
+Now take a query point and $n - 1$ other points, all independent $N(0, I_d)$. By a union bound over the $n - 1$ distances from the query, with probability at least $1 - 2(n-1)/(d\varepsilon^2)$ every one of those squared distances lies between $2d(1 - \varepsilon)$ and $2d(1 + \varepsilon)$.
+
+So for $n$ fixed as $d$ grows, the nearest neighbor is about as far as the farthest. The proof is exercise 3 in the seminar notebook. Its solution adds that the bound is loose, because Chebyshev's inequality uses nothing but the variance. With $n = 500$ and $\varepsilon = 0.1$ the bound $2(n-1)/(d\varepsilon^2)$ on the probability of failure is below $1$ only for $d$ above about $100{,}000$. The histograms are already narrow at $d = 100$.
+
+## Closing questions
+
+Your 1-NN submission had training error zero. What is that number measuring, and what would the competition have scored instead? Every training point is its own nearest neighbor, so the zero tells you nothing about the competition score. At a training point $\hat f_1(x_0)$ contains that point's own noise, so the cross term in line 1 of the proof does not vanish. The training error is therefore not the quantity in the bias--variance decomposition (problem 3(b)). The competition scores the test error.
+
+Suppose we fit a model to the 142 countries in 2007 and test it on the same 142 countries in 1997, and it does well. Has it predicted anything new? Country-level GDP and life expectancy move slowly, so the 1997 rows are nearly the training rows again, and a low error mostly shows that the same countries barely moved. The held-out split answers "can we predict a country we have not seen?" The 1997 test answers a different, also legitimate, question: is the relationship stable over time? The seminar notebook runs a version of this test in coding part 4, with a straight line fitted on the 100 training countries.
+
+## Seminar and reading
+
+Every week the notebook opens with a "Before the seminar" section. Do it before you arrive; the seminar's problems start from it. Exercise 1 asks for the four parts of the competition for the gapminder data (the unit, the inputs and outcome, the score, and how the held-out set is chosen) and then, for each input in the dataset, whether you would have it at the moment you need the prediction. Exercise 2 is the proof of the bias--variance decomposition again, with the slides closed. Exercise 3 is a proof of distance concentration.
+
+Reading: ISLR chapter 1, pp. 1--14 (don't skip the section on notation and simple matrix algebra), and chapter 2, sections 2.1 and 2.2, pp. 15--42. Section 2.2.2 is the bias--variance decomposition in words. If R is new to you, also do the lab in section 2.3, pp. 42--52. PPA chapter 1, pp. 1--10. Deeper: ESL section 2.5 (the curse of dimensionality) and section 7.3 (the bias--variance decomposition).
+
+## References
+
+- Breiman, L. (2001). Statistical modeling: the two cultures (with comments and a rejoinder by the author). *Statistical Science* 16(3), 199--231. [doi:10.1214/ss/1009213726](https://doi.org/10.1214/ss/1009213726)
+- Bryan, J. (2025). *gapminder: Data from Gapminder*. R package version 1.0.1. [doi:10.32614/CRAN.package.gapminder](https://doi.org/10.32614/CRAN.package.gapminder). An excerpt of the data of [gapminder.org/data](https://www.gapminder.org/data/).
+- Chernozhukov, V., Hansen, C., Kallus, N., Spindler, M. and Syrgkanis, V. (2024). *Applied Causal Inference Powered by ML and AI*. Online: [causalml-book.org](https://causalml-book.org/); [arXiv:2403.02467](https://doi.org/10.48550/arXiv.2403.02467)
+- Cover, T. M. and Hart, P. E. (1967). Nearest neighbor pattern classification. *IEEE Transactions on Information Theory* 13(1), 21--27. [doi:10.1109/TIT.1967.1053964](https://doi.org/10.1109/TIT.1967.1053964)
+- Donoho, D. (2017). 50 years of data science. *Journal of Computational and Graphical Statistics* 26(4), 745--766. [doi:10.1080/10618600.2017.1384734](https://doi.org/10.1080/10618600.2017.1384734)
+- Efron, B. and Hastie, T. (2016). *Computer Age Statistical Inference: Algorithms, Evidence, and Data Science*. Cambridge University Press. [doi:10.1017/CBO9781316576533](https://doi.org/10.1017/CBO9781316576533). Free online: [hastie.su.domains/CASI](https://hastie.su.domains/CASI/)
+- Feuerverger, A., He, Y. and Khatri, S. (2012). Statistical significance of the Netflix challenge. *Statistical Science* 27(2), 202--231. [doi:10.1214/11-STS368](https://doi.org/10.1214/11-STS368). Section 1 has the history; read as [arXiv:1207.5649](https://arxiv.org/abs/1207.5649).
+- Fix, E. and Hodges, J. L. (1951). *Discriminatory Analysis. Nonparametric Discrimination: Consistency Properties*. Report Number 4, Project Number 21-49-004, USAF School of Aviation Medicine, Randolph Field, Texas. Reprinted in *International Statistical Review* 57(3), 238--247 (1989). [doi:10.2307/1403797](https://doi.org/10.2307/1403797)
+- Gauss, C. F. (1809). *Theoria motus corporum coelestium in sectionibus conicis solem ambientium*. Perthes and Besser, Hamburg. [archive.org/details/bub_gb_ORUOAAAAQAAJ](https://archive.org/details/bub_gb_ORUOAAAAQAAJ)
+- Gomez-Uribe, C. A. and Hunt, N. (2015). The Netflix recommender system: algorithms, business value, and innovation. *ACM Transactions on Management Information Systems* 6(4), article 13, 1--19. [doi:10.1145/2843948](https://doi.org/10.1145/2843948)
+- Hardt, M. and Recht, B. (2022). *Patterns, Predictions, and Actions: Foundations of Machine Learning*. Princeton University Press. Free online: [mlstory.org](https://mlstory.org/)
+- Hastie, T., Tibshirani, R. and Friedman, J. (2009). *The Elements of Statistical Learning: Data Mining, Inference, and Prediction*, 2nd edition. Springer, New York. [doi:10.1007/978-0-387-84858-7](https://doi.org/10.1007/978-0-387-84858-7). Free online: [hastie.su.domains/ElemStatLearn](https://hastie.su.domains/ElemStatLearn/)
+- James, G., Witten, D., Hastie, T. and Tibshirani, R. (2021). *An Introduction to Statistical Learning: with Applications in R*, 2nd edition. Springer, New York. [doi:10.1007/978-1-0716-1418-1](https://doi.org/10.1007/978-1-0716-1418-1). Free online: [statlearning.com](https://www.statlearning.com/)
+- Legendre, A. M. (1805). *Nouvelles méthodes pour la détermination des orbites des comètes*. F. Didot, Paris. Appendix, "Sur la méthode des moindres quarrés". [archive.org/details/nouvellesmthode00legegoog](https://archive.org/details/nouvellesmthode00legegoog)
+- Liberman, M. (2010). Fred Jelinek. *Computational Linguistics* 36(4), 595--599. [doi:10.1162/coli_a_00032](https://doi.org/10.1162/coli_a_00032)
+- Metz, R. (2012). Startup turns data crunching into a high-stakes sport. *MIT Technology Review*, 3 February 2012. [technologyreview.com/2012/02/03/188046/startup-turns-data-crunching-into-a-high-stakes-sport](https://www.technologyreview.com/2012/02/03/188046/startup-turns-data-crunching-into-a-high-stakes-sport/)
+- Narayanan, A. and Shmatikov, V. (2008). Robust de-anonymization of large sparse datasets. *2008 IEEE Symposium on Security and Privacy*, 111--125. [doi:10.1109/SP.2008.33](https://doi.org/10.1109/SP.2008.33)
+- Pallett, D. S. (2003). A look at NIST's benchmark ASR tests: past, present, and future. *2003 IEEE Workshop on Automatic Speech Recognition and Understanding*, 483--488. [doi:10.1109/ASRU.2003.1318488](https://doi.org/10.1109/ASRU.2003.1318488)
+- Rosenblatt, F. (1958). The perceptron: a probabilistic model for information storage and organization in the brain. *Psychological Review* 65(6), 386--408. [doi:10.1037/h0042519](https://doi.org/10.1037/h0042519)
+- Russakovsky, O., Deng, J., Su, H., Krause, J. et al. (2015). ImageNet Large Scale Visual Recognition Challenge. *International Journal of Computer Vision* 115(3), 211--252. [doi:10.1007/s11263-015-0816-y](https://doi.org/10.1007/s11263-015-0816-y)
+- Silverman, B. W. and Jones, M. C. (1989). E. Fix and J. L. Hodges (1951): an important contribution to nonparametric discriminant analysis and density estimation: commentary on Fix and Hodges (1951). *International Statistical Review* 57(3), 233--238. [doi:10.2307/1403796](https://doi.org/10.2307/1403796)
+- Stigler, S. M. (1981). Gauss and the invention of least squares. *Annals of Statistics* 9(3), 465--474. [doi:10.1214/aos/1176345451](https://doi.org/10.1214/aos/1176345451)
+- Valiant, L. G. (1984). A theory of the learnable. *Communications of the ACM* 27(11), 1134--1142. [doi:10.1145/1968.1972](https://doi.org/10.1145/1968.1972)
+- Wickham, H., Çetinkaya-Rundel, M. and Grolemund, G. (2023). *R for Data Science: Import, Tidy, Transform, Visualize, and Model Data*, 2nd edition. O'Reilly Media. Free online: [r4ds.hadley.nz](https://r4ds.hadley.nz/)

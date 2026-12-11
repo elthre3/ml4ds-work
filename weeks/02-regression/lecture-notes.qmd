@@ -1,0 +1,297 @@
+---
+title: "Linear regression"
+subtitle: "Lecture notes"
+format:
+  html: default
+  pdf:
+    pdf-engine: pdflatex
+    geometry: margin=2.5cm
+---
+
+These notes cover the lecture on linear regression: least squares and the reasons for squared errors, the conditional mean as the target of regression (the optimal model theorem), multiple regression in matrix notation, the hat matrix, and the partialling-out theorem with its proof. They follow the [lecture slides](https://ml4ds.com/weeks/02-regression/slides/02-1-regression.html) in order. The exercises and problems they point to are in the [seminar notebook](https://ml4ds.com/weeks/02-regression/notebooks/notebook2.html).
+
+## Least squares and optimal models
+
+### The rediscovery of Ceres
+
+In 1801 people navigated by astronomy, a relatively mature science: millennia of observations and evolving theories, about two centuries of observations with telescopes, and a similar time since Kepler's laws gave the formulas for elliptical orbits. Uranus had been discovered 20 years earlier, and Neptune would not be for another 45 (NASA Science n.d., the Uranus and Neptune pages). That year Piazzi was the first to observe Ceres, a previously unknown object in the solar system, and then lost it: he followed it from 1 January to 11 February. His observations were published, and an international community of scientists and mathematicians scrambled to find Ceres. Almost a year after the discovery it was found again using the predictions of C. F. Gauss, who was 24 years old (Gauss 1857, Preface, pp. xiv--xv). The prediction was impressive: Ceres is small (smaller than our moon; NASA Science n.d., the Ceres and Moon pages) and dim in a sky full of brighter stars, its observed path covered only about 3 degrees of motion across the sky, and after almost a year its position was far from the initial observations.
+
+An orbit has six unknown elements, and each observed position supplies two numbers, so three observations are in general enough to determine it (Gauss 1857, p. 161). Piazzi's observations were more than three, so there were more observations than unknown quantities. Gauss (1857, article 186) wrote that when there are as many observations as unknowns, the unknowns can be chosen to satisfy the observations exactly, and that with more observations than unknowns an exact agreement is impossible, because the observations are not perfectly accurate. One must then seek "the best possible agreement", making the differences as small as practicable. That is, minimize the errors. But why squared errors?
+
+Write $r_i$ for the error of observation $i$. Something has to be minimized, but what? Gauss (1857, article 186) lists the alternatives. Laplace had used a principle proposed earlier by R. J. Boscovich, minimizing the sum of absolute errors, $\sum_i |r_i|$, with the added condition that the errors sum to zero. Any even power could be used, $\sum_i r_i^8$ for instance, and in the limit of an infinitely large even power one minimizes the maximum error, $\max_i |r_i|$. Gauss's reason for choosing squares was that least squares is "the most simple" of these principles, and that the others lead to the most complicated calculations. He also wrote that he had used the principle since 1795. For more about the origin of least squares see Plackett (1972).
+
+The rediscovery of Ceres has lessons for machine learning. Many mathematicians used methods to fit the initial observations, and what distinguished Gauss was predicting a new data point (severity, or novelty). Some predictions assumed a circular orbit instead of an elliptical one, which simplified the calculations but missed Ceres (the right amount of complexity). And without the heliocentric model of the solar system, which had itself evolved from earlier theories and observations, the search would have been a lost cause (theory and observation).
+
+By contrast, convenience of calculation enables a lot of bad science. A. Quetelet's "social physics" (Quetelet 1835) correlated basically any social data together and tried to predict "crime", poverty, and alcohol consumption. F. Galton (1822--1911; Galton 1883) named and promoted the field of eugenics. Modern science has its replication crisis, and expert teams given the same data reach different answers (Silberzahn et al. 2018). Much of modern machine learning similarly fits curves to model relationships in any available data because we can, with no scientific or theoretical reason to do so. Regression began with an exemplary application, and scientifically questionable applications have exploded since. Computers speed up the process, which perhaps decreases quality, and in the era of "surveillance capitalism" (Zuboff 2015; see Couldry 2016) scientifically and ethically questionable data is multiplying faster than ever.
+
+### Squared errors and orthogonality
+
+Another answer to "why squared errors?" is that they have nice geometry. Take one predictor $x$, an intercept $\alpha$, and a slope $\beta$. Least squares chooses $(\hat\alpha, \hat\beta)$ to minimize the sum of squared errors $\sum_i (y_i - \alpha - \beta x_i)^2$, and the **residuals** are $r_i = y_i - \hat\alpha - \hat\beta x_i$. At a minimum both partial derivatives are zero:
+$$
+0 = \frac{\partial}{\partial\alpha}\sum_i (y_i - \alpha - \beta x_i)^2 = -2\sum_i r_i, \qquad 0 = \frac{\partial}{\partial\beta}\sum_i (y_i - \alpha - \beta x_i)^2 = -2\sum_i x_i r_i,
+$$
+with the derivatives evaluated at $(\hat\alpha, \hat\beta)$. The first equation says that the residuals sum to zero, which is the condition above. The second is **orthogonality**: the vector of residuals is orthogonal to the vector of the $x_i$.
+
+Since $\bar r = 0$ and $\sum_i x_i r_i = 0$, the sample covariance of $x$ and $r$ is zero, $\sum_i (x_i - \bar x)(r_i - \bar r) = \sum_i x_i r_i - \bar x\sum_i r_i = 0$, and so
+$$
+\mathrm{cor}(x, r) = 0.
+$$
+Correlation measures linear dependence. If we minimized a different loss function and the resulting residuals were correlated with $x$, there would be some remaining linear signal, in the squared-error sense: a linear pattern in the residuals, that is, bias. Optional problem 3 in the seminar notebook does this calculation and solves the two equations for $\hat\alpha$ and $\hat\beta$.
+
+### Probability models
+
+Least squares minimizes squared error on the observed data:
+$$
+\text{minimize } \frac1n\sum_{i=1}^n (y_i - \alpha - \beta x_i)^2.
+$$
+Now assume a probability model, that is, some joint distribution $p_{X,Y}(x, y)$ for the predictor and the outcome. (With subscripts, $p$ is a distribution. On its own, below, $p$ is the number of predictors.) The corresponding problem for the distribution is
+$$
+\text{minimize } \mathbb E\big[(Y - \alpha - \beta X)^2\big].
+$$
+The first problem is the plug-in version of the second. By the **plug-in principle**, a problem defined for the distribution is solved on the dataset, with the average over the data in place of the expectation.
+
+Some machine learning methods do not explicitly use probability distributions. Those that do are sometimes, loosely, called "generative", because they model the "data generation process" (DGP) and can be used to generate synthetic data, by sampling with a random number generator. This course is mainly about methods that do use probability, and we will always try to do so explicitly, without hiding our assumptions.
+
+### Conditional distributions
+
+Within probabilistic machine learning, supervised learning is broadly about modeling the conditional distribution of the outcome given the features (the predictors),
+$$
+p_{Y|X}(y|x) = p_{X,Y}(x, y)/p_X(x).
+$$
+Some methods try to learn this entire distribution. Others focus on a summary of it, such as the conditional expectation $\mathbb E[Y \mid X]$, or the conditional quantile $Q_{Y|X}(\tau)$ for the $\tau$th quantile (written $q_\tau(x)$ later in the course).
+
+![Simulated data with one predictor (gray points). Dark curve: the conditional expectation $\mathbb E[Y \mid X = x]$. Pink curves: the conditional densities $p_{Y|X}(y|x)$ at $x = 1$ and at $x = 3$, each drawn sideways from its dashed vertical line.](../../_freeze/weeks/02-regression/slides/02-1-regression/figure-revealjs/conditional-densities-1.png){width=85%}
+
+In the simulated data of the figure the conditional mean is a curve, not a line, and the spread of the conditional distribution changes with $x$: the density at $x = 3$ is wider than the one at $x = 1$.
+
+### Loss and risk
+
+The **conditional expectation function** (CEF),
+$$
+f^\star(x) = \mathbb E[Y \mid X = x],
+$$
+minimizes the expected squared loss (the optimal model theorem, below):
+$$
+f^\star = \arg\min_f\, \mathbb E\big\{[Y - f(X)]^2\big\}.
+$$
+Earlier in the course $f^\star$ was defined as this minimizer. The theorem says that the minimizer is the conditional mean. Similarly, in **quantile regression**, a conditional median $Q_{Y|X}(0.5)$ is a minimizer of $\mathbb E|Y - f(X)|$ over $f$, and for other quantiles the absolute value loss function is "tilted".
+
+Other cases fit into the same framework. For a given **loss function** $\ell(y, \hat y)$, the **risk** of a function $f$ is its expected loss, and the optimal "regression" function minimizes the risk:
+$$
+R(f) = \mathbb E\big[\ell(Y, f(X))\big], \qquad f^\star = \arg\min_f R(f).
+$$
+Statistical machine learning replaces the expectation $\mathbb E$ by the average $\frac1n\sum$ over the data and minimizes that: **empirical risk minimization** (ERM). Algorithms can make use of the law of large numbers, the central limit theorem, subsampling, and so on.
+
+The **population risk** of a predictor $f$ is an expectation over new data, and it is the thing we want small:
+$$
+R(f) = \mathbb E\,\ell(Y, f(X)).
+$$
+The **training error**, or empirical risk, is the same average over the data we fit on:
+$$
+\hat R_n(f) = \frac1n\sum_{i=1}^n \ell(y_i, f(x_i)).
+$$
+The **test error**, the number on the leaderboard, is the average over held-out data $(x_j^{\text{test}}, y_j^{\text{test}})$, $j = 1, \ldots, m$, for a fitted predictor $\hat f$:
+$$
+\widehat{\text{Err}} = \frac1m\sum_{j=1}^m \ell\big(y_j^{\text{test}}, \hat f(x_j^{\text{test}})\big).
+$$
+In these terms the plug-in principle is to minimize $\hat R_n$. The reading for this part is chapter 2 of *Patterns, Predictions, and Actions* (PPA; Hardt and Recht 2022), the sections "Modeling knowledge" and "Prediction via optimization", pp. 13--21.
+
+### Optimal model theorem
+
+The loss determines the target. Take squared loss, $\ell(y, \hat y) = (y - \hat y)^2$, so that $R(f) = \mathbb E[(Y - f(X))^2]$, and allow any function of $X$ as a predictor, not only lines.
+
+**Optimal model theorem.** Suppose $\mathbb E Y^2 < \infty$, and let $f^\star(x) = \mathbb E[Y \mid X = x]$. For every $f$ with $\mathbb E f(X)^2 < \infty$,
+$$
+R(f) = R(f^\star) + \mathbb E\big[(f^\star(X) - f(X))^2\big].
+$$
+
+The second term on the right is never negative, so no such $f$ has a smaller risk than $f^\star$. With squared loss the target is the conditional mean: the best function $f^\star$ is $\mathbb E[Y \mid X]$. The excess risk $R(f) - R(f^\star)$ of any $f$, fitted by any method, is the one number $\mathbb E[(f^\star(X) - f(X))^2]$.
+
+The proof is exercise 1 in the seminar notebook, to be done before the seminar. For absolute loss the target is the conditional median, which is stated here and not proved. Zero--one loss comes later in the course. The optional reading for the theorem is section 2.4 of *The Elements of Statistical Learning* (ESL; Hastie, Tibshirani, and Friedman 2009).
+
+### Linearity as an assumption
+
+For now the loss is squared error; other cases are similar. Loss functions for a categorical outcome, that is, classification, come later in the course.
+
+Linear regression is based on an additional modeling assumption: that the CEF is linear, or can be adequately approximated as linear,
+$$
+f^\star(x) = \mathbb E[Y \mid X = x] = \beta_0 + \beta_1 x_1 + \cdots + \beta_p x_p.
+$$
+Question: why is there no error term $\varepsilon$ in this equation, when the equations for the outcome, in the notation below, have one?
+
+Sometimes this assumption works marvelously, other times it breaks spectacularly, and often it is somewhere in the gray area. "All models are wrong, but some are useful" is George Box's aphorism. Box (1976, section 2.4) argued that, because every model is wrong, the scientist has to watch for what is "importantly wrong". In his image, one should not worry about mice when there are tigers about.
+
+One strength of machine learning is relaxing the linearity assumption and using flexible, non-linear models. Another is specialized methods for high-dimensional linear regression, where there are many predictor variables, possibly even $p > n$. A third is beating other approaches at pure prediction accuracy, trading off simplicity and interpretability for better predictions. Recently people have started caring more about interpretability again, which is an emphasis in this course.
+
+## Multiple regression and orthogonality
+
+### The regression plane
+
+Is multiple regression simply a method for using more variables to predict the outcome? Interpreting the model and its coefficients, and association versus causality, come later in the course.
+
+When $p > 1$, instead of a regression line we fit a regression plane, or hyperplane. Among all possible such planes, least squares finds the one minimizing the sum of squared errors, which the figure shows as vertical lines. The coefficients are found by calculus, as they were for one predictor. Section 3.2.1 of *An Introduction to Statistical Learning* (ISLR; James, Witten, Hastie, and Tibshirani 2021) is about estimating them; it is in the reading, sections 3.1 to 3.3 and 3.5, pp. 61--110.
+
+![Least squares with two predictors, $X_1$ and $X_2$, and outcome $Y$: the observations (red points), the fitted plane (the surface), and a vertical line from each observation to the plane, whose length is the size of that observation's error. Source: ISLR, Figure 3.4.](slides/img/islr3.4.png){width=60%}
+
+### Notation
+
+The same model can be written in various ways. For observation $i$,
+$$
+y_i = \beta_0 + \beta_1 x_{i1} + \beta_2 x_{i2} + \cdots + \beta_p x_{ip} + \varepsilon_i,
+$$
+or, using the inner product of the column vectors $\mathbf x_i = (1, x_{i1}, \ldots, x_{ip})^T$ and $\boldsymbol\beta = (\beta_0, \beta_1, \ldots, \beta_p)^T$,
+$$
+y_i = \mathbf x_i^T\boldsymbol\beta + \varepsilon_i.
+$$
+The random variable version is $Y = X^T\boldsymbol\beta + \varepsilon$, with a leading 1 in $X$. For all $n$ observations,
+$$
+\begin{pmatrix} y_1 \\ y_2 \\ \vdots \\ y_n \end{pmatrix}
+=
+\begin{pmatrix}
+1 & x_{11} & x_{12} & \cdots & x_{1p}\\
+1 & x_{21} & x_{22} & \cdots & x_{2p}\\
+\vdots & \vdots & \vdots & \ddots & \vdots \\
+1 & x_{n1} & x_{n2} & \cdots & x_{np}
+\end{pmatrix}
+\begin{pmatrix} \beta_0 \\ \beta_1 \\ \vdots \\ \beta_p \end{pmatrix}
++
+\begin{pmatrix} \varepsilon_1 \\ \varepsilon_2 \\ \vdots \\ \varepsilon_n \end{pmatrix},
+$$
+or $\mathbf y = \mathbf X\boldsymbol\beta + \boldsymbol\varepsilon$. Here $\mathbf X$ has $n$ rows and $p + 1$ columns, and its column of ones is for the intercept term. That column is sometimes omitted, by assuming that $\mathbf y$ and every column of $\mathbf X$ are already centered.
+
+The course uses common conventions.
+
+- Bold is for vectors, and bold and upper case for matrices. Otherwise upper case denotes a random variable.
+- The error terms $\varepsilon = y - \mathbf x^T\boldsymbol\beta$ are never truly observed. The residuals $r = y - \mathbf x^T\hat{\boldsymbol\beta}$ are used as a proxy for the errors.
+- Greek letters such as $\beta$, $\theta$, $\sigma$, and $\Sigma$ are usually unknown parameters. Greek letters with hats, such as $\hat\beta$, are estimates computed from data.
+- Roman letters that usually denote functions, with hats, such as $\hat f$, are also estimates. Other Roman letters with hats, such as $\hat y$, are predictions.
+
+### The least-squares solution
+
+With matrix and vector notation the least-squares coefficients can be written very simply:
+$$
+\hat{\boldsymbol\beta} = (\mathbf X^T\mathbf X)^{-1}\mathbf X^T\mathbf y = \mathbf X^\dagger\mathbf y,
+$$
+where $\mathbf X^\dagger = (\mathbf X^T\mathbf X)^{-1}\mathbf X^T$ is the **pseudoinverse** of $\mathbf X$. Remember this formula: it encodes many important facts.
+
+The formula assumes that $\mathbf X^T\mathbf X$ is invertible, that is, that $\mathbf X$ has **full column rank**: no column is a linear combination of the others (the columns are the variables). That is often true if $n > p$, unless there is some problem, such as one variable being a copy of another. It is impossible if $p \ge n$: with the intercept counted, there are then more columns than rows. High-dimensional regression requires special methods, covered later in the course. Without full column rank the coefficients are not unique, and `lm` prints `NA` when one column is a copy of another (optional problem 4(c) in the seminar notebook). Coding part 1 computes the formula in R and compares it with `lm`.
+
+### The hat matrix
+
+The predictions from the linear model are
+$$
+\hat{\mathbf y} = \mathbf X\hat{\boldsymbol\beta} = \mathbf X(\mathbf X^T\mathbf X)^{-1}\mathbf X^T\mathbf y = \mathbf H\mathbf y, \qquad \mathbf H = \mathbf X(\mathbf X^T\mathbf X)^{-1}\mathbf X^T = \mathbf X\mathbf X^\dagger.
+$$
+$\mathbf H$ is the **hat matrix**. Write $\mathrm{col}(\mathbf X)$ for the **column space** of $\mathbf X$, the set of all linear combinations of its columns. $\mathbf H$ has these properties.
+
+- $\mathbf H$ is a projection: $\mathbf H^2 = \mathbf H$.
+- For any $n$-vector $\mathbf v$, the $n$-vector $\mathbf H\mathbf v$ is the orthogonal projection of $\mathbf v$ onto $\mathrm{col}(\mathbf X)$.
+- Of all linear combinations of the columns of $\mathbf X$, $\mathbf H\mathbf v$ is the one closest to $\mathbf v$ in Euclidean distance. In particular the fitted vector $\hat{\mathbf y} = \mathbf H\mathbf y$ is the point of $\mathrm{col}(\mathbf X)$ closest to $\mathbf y$.
+
+The first property holds because the middle factors cancel:
+$$
+\mathbf H^2 = \mathbf X(\mathbf X^T\mathbf X)^{-1}\mathbf X^T\mathbf X(\mathbf X^T\mathbf X)^{-1}\mathbf X^T = \mathbf H.
+$$
+The closest-point property is stated here without proof.
+
+The proof of the partialling-out theorem needs more facts about $\mathbf H$. It is symmetric, $\mathbf H^T = \mathbf H$, because $(\mathbf X^T\mathbf X)^{-1}$ is symmetric. And $\mathbf M = \mathbf I - \mathbf H$ projects onto the orthogonal complement of $\mathrm{col}(\mathbf X)$. It is symmetric because $\mathbf H$ is, and
+$$
+\mathbf M^2 = \mathbf I - 2\mathbf H + \mathbf H^2 = \mathbf M, \qquad \mathbf M\mathbf X = \mathbf X - \mathbf X(\mathbf X^T\mathbf X)^{-1}\mathbf X^T\mathbf X = \mathbf 0.
+$$
+So the residual vector $\mathbf r = \mathbf y - \hat{\mathbf y} = \mathbf M\mathbf y$ is orthogonal to every column of $\mathbf X$: $\mathbf X^T\mathbf r = \mathbf X^T\mathbf M\mathbf y = (\mathbf M\mathbf X)^T\mathbf y = \mathbf 0$. These are the parts of optional problem 4 in the seminar notebook.
+
+### The normal equations
+
+The calculus is an exercise. The sum of squared errors, written with vectors, is
+$$
+(\mathbf y - \mathbf X\boldsymbol\beta)^T(\mathbf y - \mathbf X\boldsymbol\beta).
+$$
+There are several ways: consider each coordinate of $\boldsymbol\beta$ separately and take univariate partial derivatives, use vector calculus and compute the gradient, or use matrix calculus identities. All reach the same conclusion. At a stationary point,
+$$
+\mathbf X^T\mathbf X\hat{\boldsymbol\beta} = \mathbf X^T\mathbf y.
+$$
+These are the **normal equations**. Rearranged, they say $\mathbf X^T(\mathbf y - \mathbf X\hat{\boldsymbol\beta}) = \mathbf X^T\mathbf r = \mathbf 0$: read column by column, the residual is orthogonal to every column of $\mathbf X$. For one predictor and an intercept, $\mathbf X = [\mathbf 1 \;\; \mathbf x]$, they are the two equations $\sum_i r_i = 0$ and $\sum_i x_i r_i = 0$ found above (optional problem 3(a)). When $\mathbf X^T\mathbf X$ is invertible, multiplying both sides by its inverse gives the formula for $\hat{\boldsymbol\beta}$. The optional reading for this part is ESL section 3.2, pp. 44--57.
+
+### Partialling-out theorem (Frisch--Waugh--Lovell)
+
+Economists used to "detrend" time series by hand before regressing one on another. Ragnar Frisch and Frederick Waugh, in volume 1 of *Econometrica* (1933), asked whether that is the same as putting time in as a regressor. Exactly the same, they proved. Lovell (1963) extended the result from a time trend to seasonal adjustment, and the same argument works for any set of columns. It relates a multiple regression coefficient to an intuitive univariate regression.
+
+Split the columns of $\mathbf X$ as $\mathbf X = [\mathbf X_1 \;\; \mathbf x_2]$, where $\mathbf x_2$ is one column and $\mathbf X_1$ holds all the others, the intercept column among them. Assume that $\mathbf X$ has full column rank. Then so does $\mathbf X_1$, so $\mathbf X_1^T\mathbf X_1$ is invertible and we can define
+$$
+\mathbf M_1 = \mathbf I - \mathbf X_1(\mathbf X_1^T\mathbf X_1)^{-1}\mathbf X_1^T,
+$$
+the identity minus the hat matrix of $\mathbf X_1$. It projects onto the orthogonal complement of $\mathrm{col}(\mathbf X_1)$, and by the facts above, applied to $\mathbf X_1$, it is symmetric, $\mathbf M_1^2 = \mathbf M_1$, and $\mathbf M_1\mathbf X_1 = \mathbf 0$. The vector $\tilde{\mathbf x}_2 = \mathbf M_1\mathbf x_2$ is $\mathbf x_2$ minus its fitted values from $\mathbf X_1$: the residual of $\mathbf x_2$ after regressing it on $\mathbf X_1$.
+
+**Partialling-out theorem (Frisch--Waugh--Lovell).** Let $\mathbf X = [\mathbf X_1 \;\; \mathbf x_2]$ have full column rank, with the intercept column inside $\mathbf X_1$, and let $\mathbf M_1$ and $\tilde{\mathbf x}_2 = \mathbf M_1\mathbf x_2$ be as above. The coefficient on $\mathbf x_2$ in the least-squares regression of $\mathbf y$ on $\mathbf X$ is
+$$
+\hat\beta_2 = \frac{\tilde{\mathbf x}_2^T\mathbf y}{\tilde{\mathbf x}_2^T\tilde{\mathbf x}_2},
+$$
+and the same number comes from regressing $\tilde{\mathbf y} = \mathbf M_1\mathbf y$ on $\tilde{\mathbf x}_2$: residual on residual.
+
+The coefficient on $x_2$ is the slope of $y$ on what is left of $x_2$ after $\mathbf X_1$ has explained what it can. Additive models, boosting, and causal machine learning also fit to residuals, without the theorem's guarantee.
+
+![The theorem in three dimensions, with $\mathrm{col}(\mathbf X_1)$ a single direction (dark arrow) and its orthogonal complement a plane (gray). The teal arrow $\mathbf x_2$ and the pink arrow $\mathbf y$ are projected onto the plane along the dashed lines, giving $\tilde{\mathbf x}_2 = \mathbf M_1\mathbf x_2$ and $\tilde{\mathbf y} = \mathbf M_1\mathbf y$ (lighter arrows in the plane); each shaded triangle joins an arrow to its projection. The thick blue segment along $\tilde{\mathbf x}_2$ is $\hat\beta_2\tilde{\mathbf x}_2$, and the orange arrow from its end to $\tilde{\mathbf y}$ is $\mathbf r$, at a right angle to $\tilde{\mathbf x}_2$.](../../_freeze/weeks/02-regression/slides/02-1-regression/figure-revealjs/fwl-picture-1.png){width=100%}
+
+In the picture, everything is projected onto the orthogonal complement of $\mathrm{col}(\mathbf X_1)$, the gray plane. There, $\tilde{\mathbf y}$ is regressed on $\tilde{\mathbf x}_2$ through the origin: the slope is $\hat\beta_2$, and $\mathbf r$ is the full regression's residual. When $\mathbf X_1$ is the intercept column alone, the projection is centering (optional problem 3(c)).
+
+*Proof.* Start from the full regression. Write $\hat{\boldsymbol\beta}_1$ for the vector of coefficients on $\mathbf X_1$, $\hat\beta_2$ for the coefficient on $\mathbf x_2$, and $\mathbf r$ for the residual. With the normal equations read column by column, the residual is orthogonal to every column:
+$$
+\mathbf y = \mathbf X_1\hat{\boldsymbol\beta}_1 + \mathbf x_2\hat\beta_2 + \mathbf r, \qquad \mathbf X_1^T\mathbf r = \mathbf 0, \quad \mathbf x_2^T\mathbf r = 0.
+$$
+The term in $\mathbf X_1$ is removed by $\mathbf M_1$. Multiply through by $\mathbf M_1$:
+$$
+\mathbf M_1\mathbf y = \mathbf M_1\mathbf X_1\hat{\boldsymbol\beta}_1 + \mathbf M_1\mathbf x_2\hat\beta_2 + \mathbf M_1\mathbf r.
+$$
+On the right, $\mathbf M_1\mathbf X_1 = \mathbf 0$, and $\mathbf M_1\mathbf x_2 = \tilde{\mathbf x}_2$ by definition. Also $\mathbf M_1\mathbf r = \mathbf r$, because $\mathbf r$ is orthogonal to $\mathrm{col}(\mathbf X_1)$: $\mathbf M_1\mathbf r = \mathbf r - \mathbf X_1(\mathbf X_1^T\mathbf X_1)^{-1}\mathbf X_1^T\mathbf r$, and $\mathbf X_1^T\mathbf r = \mathbf 0$. So
+$$
+\mathbf M_1\mathbf y = \tilde{\mathbf x}_2\,\hat\beta_2 + \mathbf r.
+$$
+This is a vector equation with one unknown number, $\hat\beta_2$. To turn it into a scalar equation in which the coefficient of $\hat\beta_2$ is positive, multiply by $\tilde{\mathbf x}_2^T$, which equals $\mathbf x_2^T\mathbf M_1$ because $\mathbf M_1$ is symmetric:
+$$
+\tilde{\mathbf x}_2^T\mathbf M_1\mathbf y = \tilde{\mathbf x}_2^T\tilde{\mathbf x}_2\,\hat\beta_2 + \tilde{\mathbf x}_2^T\mathbf r.
+$$
+The last term is zero, by the last normal equation:
+$$
+\tilde{\mathbf x}_2^T\mathbf r = \mathbf x_2^T\mathbf M_1\mathbf r = \mathbf x_2^T\mathbf r = 0.
+$$
+The left side has two factors of $\mathbf M_1$, and $\mathbf M_1^2 = \mathbf M_1$ removes one:
+$$
+\tilde{\mathbf x}_2^T\mathbf M_1\mathbf y = \mathbf x_2^T\mathbf M_1\mathbf M_1\mathbf y = \mathbf x_2^T\mathbf M_1\mathbf y = \tilde{\mathbf x}_2^T\mathbf y.
+$$
+Hence $\tilde{\mathbf x}_2^T\mathbf y = \tilde{\mathbf x}_2^T\tilde{\mathbf x}_2\,\hat\beta_2$. Full column rank makes $\tilde{\mathbf x}_2^T\tilde{\mathbf x}_2 > 0$: if $\tilde{\mathbf x}_2$ were $\mathbf 0$, then $\mathbf x_2 = \mathbf X_1(\mathbf X_1^T\mathbf X_1)^{-1}\mathbf X_1^T\mathbf x_2$ would be a linear combination of the columns of $\mathbf X_1$. Also $\tilde{\mathbf x}_2^T\tilde{\mathbf y} = \tilde{\mathbf x}_2^T\mathbf M_1\mathbf y = \tilde{\mathbf x}_2^T\mathbf y$, as just shown. So we may divide, and the two ratios are equal:
+$$
+\hat\beta_2 = \frac{\tilde{\mathbf x}_2^T\mathbf y}{\tilde{\mathbf x}_2^T\tilde{\mathbf x}_2} = \frac{\tilde{\mathbf x}_2^T\tilde{\mathbf y}}{\tilde{\mathbf x}_2^T\tilde{\mathbf x}_2}, \qquad \tilde{\mathbf y} = \mathbf M_1\mathbf y. \qquad \blacksquare
+$$
+The second ratio is the slope through the origin of $\tilde{\mathbf y}$ on $\tilde{\mathbf x}_2$. That regression needs no intercept: the intercept column is inside $\mathbf X_1$, so both residuals already sum to zero.
+
+The proof uses the normal equations, the three properties of $\mathbf M_1$, and full column rank, which is used to define $\mathbf M_1$ and to divide. The theorem is in ESL section 3.2.3. Exercise 3 in the seminar notebook is this proof again, with the slides closed, and coding part 3 checks the theorem on data.
+
+### Before the seminar
+
+Exercises 1 to 3 are at the top of the seminar notebook. They are the proof of the optimal model theorem, omitted-variable bias, and the partialling-out proof again. Omitted-variable bias is what the normal equations say when a relevant column is left out, and it is stated and derived in exercise 2.
+
+Every notebook opens with a "Before the seminar" section, and the seminar's problems start from it.
+
+### Concluding points
+
+Regression is one of the most commonly used methods, and even with more complex machine learning methods people often compare to regression as a "baseline". It is perhaps the most complex method that is still considered relatively interpretable, but interpretation is trickier than most people understand, and there is more on this later in the course. Regression is very often used in ways that don't make sense, by people who don't know what they're doing, to reach conclusions that don't work in the real world. Done well, it is amazing and almost magically effective. It is worth many more years of study, and can easily provide a lifetime of valuable usage to a wise practitioner.
+
+## References
+
+- Box, G. E. P. (1976). Science and statistics. *Journal of the American Statistical Association* 71(356), 791--799. [doi:10.1080/01621459.1976.10480949](https://doi.org/10.1080/01621459.1976.10480949). The passage is in section 2.4.
+- Couldry, N. (2016). The price of connection: 'surveillance capitalism'. *The Conversation*, 22 September 2016. [theconversation.com/the-price-of-connection-surveillance-capitalism-64124](https://theconversation.com/the-price-of-connection-surveillance-capitalism-64124)
+- Frisch, R. and Waugh, F. V. (1933). Partial time regressions as compared with individual trends. *Econometrica* 1(4), 387--401. [doi:10.2307/1907330](https://doi.org/10.2307/1907330)
+- Galton, F. (1883). *Inquiries into Human Faculty and its Development*. Macmillan, London. The word "eugenics" is proposed in the footnote on pp. 24--25. [archive.org/details/cu31924028925332](https://archive.org/details/cu31924028925332)
+- Gauss, C. F. (1857). *Theory of the Motion of the Heavenly Bodies Moving about the Sun in Conic Sections: A Translation of Gauss's "Theoria Motus," with an Appendix*. Translated by C. H. Davis. Little, Brown and Company, Boston. Latin original 1809. Article 186, pp. 269--270. [archive.org/details/theoryofmotionof00gausuoft](https://archive.org/details/theoryofmotionof00gausuoft)
+- Hardt, M. and Recht, B. (2022). *Patterns, Predictions, and Actions: Foundations of Machine Learning*. Princeton University Press. Chapter 2, the sections "Modeling knowledge" and "Prediction via optimization", pp. 13--21. Free online: [mlstory.org](https://mlstory.org/)
+- Hastie, T., Tibshirani, R. and Friedman, J. (2009). *The Elements of Statistical Learning: Data Mining, Inference, and Prediction*, 2nd edition. Springer, New York. Section 2.4 (the optimal model theorem) and section 3.2, pp. 44--57 (3.2.3 is the partialling-out theorem). [doi:10.1007/978-0-387-84858-7](https://doi.org/10.1007/978-0-387-84858-7). Free online: [hastie.su.domains/ElemStatLearn](https://hastie.su.domains/ElemStatLearn/)
+- James, G., Witten, D., Hastie, T. and Tibshirani, R. (2021). *An Introduction to Statistical Learning: with Applications in R*, 2nd edition. Springer, New York. Sections 3.1 to 3.3 and 3.5, pp. 61--110; Figure 3.4. [doi:10.1007/978-1-0716-1418-1](https://doi.org/10.1007/978-1-0716-1418-1). Free online: [statlearning.com](https://www.statlearning.com/)
+- Lovell, M. C. (1963). Seasonal adjustment of economic time series and multiple regression analysis. *Journal of the American Statistical Association* 58(304), 993--1010. [doi:10.1080/01621459.1963.10480682](https://doi.org/10.1080/01621459.1963.10480682)
+- NASA Science (n.d.). Ceres: facts. [science.nasa.gov/dwarf-planets/ceres/facts](https://science.nasa.gov/dwarf-planets/ceres/facts/). Read 11 December 2026.
+- NASA Science (n.d.). Moon: facts. [science.nasa.gov/moon/facts](https://science.nasa.gov/moon/facts/). Read 11 December 2026.
+- NASA Science (n.d.). Neptune: facts. [science.nasa.gov/neptune/facts](https://science.nasa.gov/neptune/facts/). Read 11 December 2026.
+- NASA Science (n.d.). Uranus: facts. [science.nasa.gov/uranus/facts](https://science.nasa.gov/uranus/facts/). Read 11 December 2026.
+- Plackett, R. L. (1972). Studies in the history of probability and statistics. XXIX: The discovery of the method of least squares. *Biometrika* 59(2), 239--251. [doi:10.1093/biomet/59.2.239](https://doi.org/10.1093/biomet/59.2.239)
+- Quetelet, A. (1835). *Sur l'homme et le développement de ses facultés, ou Essai de physique sociale*. Two volumes. Bachelier, Paris. Volume 1: [archive.org/details/surlhommeetled00quet](https://archive.org/details/surlhommeetled00quet)
+- Silberzahn, R. et al. (2018). Many analysts, one data set: making transparent how variations in analytic choices affect results. *Advances in Methods and Practices in Psychological Science* 1(3), 337--356. [doi:10.1177/2515245917747646](https://doi.org/10.1177/2515245917747646)
+- Zuboff, S. (2015). Big other: surveillance capitalism and the prospects of an information civilization. *Journal of Information Technology* 30(1), 75--89. [doi:10.1057/jit.2015.5](https://doi.org/10.1057/jit.2015.5)

@@ -1,0 +1,1148 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.10.18">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>Prediction Competitions and Nearest Neighbors – machine learning 4 data science</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../../site_libs/quarto-html/popper.min.js"></script>
+<script src="../../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-64a204ab8560d761af7679ceaba22944.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../../site_libs/bootstrap/bootstrap-2933ca209de16f787bfe4fe53c4e45ee.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="../../styles.css">
+</head>
+
+<body class="nav-fixed quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a href="https://ml4ds.com" class="navbar-brand navbar-brand-logo">
+    <img src="../../files/sticker.png" alt="ml4ds" class="navbar-logo light-content">
+    <img src="../../files/sticker.png" alt="ml4ds" class="navbar-logo dark-content">
+    </a>
+    <a class="navbar-brand" href="https://ml4ds.com">
+    <span class="navbar-title">machine learning 4 data science</span>
+    </a>
+  </div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-references" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">references</span>
+    </a>
+    <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="nav-menu-references">    
+        <li>
+    <a class="dropdown-item" href="https://www.statlearning.com/">
+ <span class="dropdown-text">ISLR</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://mlstory.org/">
+ <span class="dropdown-text">PPA (Patterns, Predictions, and Actions)</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://causalml-book.org/">
+ <span class="dropdown-text">CausalML</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://r4ds.hadley.nz/">
+ <span class="dropdown-text">R4DS</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://hastie.su.domains/ElemStatLearn/">
+ <span class="dropdown-text">ESL</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://hastie.su.domains/CASI/">
+ <span class="dropdown-text">CASI</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://christophm.github.io/interpretable-ml-book/">
+ <span class="dropdown-text">IML</span></a>
+  </li>  
+    </ul>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link" href="../../index.html"> 
+<span class="menu-text">content</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../../about.html"> 
+<span class="menu-text">about</span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul class="collapse">
+  <li><a href="#the-course" id="toc-the-course" class="nav-link active" data-scroll-target="#the-course">The course</a></li>
+  <li><a href="#machine-learning" id="toc-machine-learning" class="nav-link" data-scroll-target="#machine-learning">Machine learning</a></li>
+  <li><a href="#supervised-learning" id="toc-supervised-learning" class="nav-link" data-scroll-target="#supervised-learning">Supervised learning</a></li>
+  <li><a href="#the-best-function" id="toc-the-best-function" class="nav-link" data-scroll-target="#the-best-function">The best function</a></li>
+  <li><a href="#prediction-competitions" id="toc-prediction-competitions" class="nav-link" data-scroll-target="#prediction-competitions">Prediction competitions</a></li>
+  <li><a href="#held-out-data" id="toc-held-out-data" class="nav-link" data-scroll-target="#held-out-data">Held-out data</a></li>
+  <li><a href="#nearest-neighbors" id="toc-nearest-neighbors" class="nav-link" data-scroll-target="#nearest-neighbors">Nearest neighbors</a></li>
+  <li><a href="#biasvariance-decomposition" id="toc-biasvariance-decomposition" class="nav-link" data-scroll-target="#biasvariance-decomposition">Bias–variance decomposition</a></li>
+  <li><a href="#curse-of-dimensionality" id="toc-curse-of-dimensionality" class="nav-link" data-scroll-target="#curse-of-dimensionality">Curse of dimensionality</a></li>
+  <li><a href="#closing-questions" id="toc-closing-questions" class="nav-link" data-scroll-target="#closing-questions">Closing questions</a></li>
+  <li><a href="#seminar-and-reading" id="toc-seminar-and-reading" class="nav-link" data-scroll-target="#seminar-and-reading">Seminar and reading</a></li>
+  <li><a href="#references" id="toc-references" class="nav-link" data-scroll-target="#references">References</a></li>
+  </ul>
+<div class="quarto-alternate-formats"><h2>Other Formats</h2><ul><li><a href="lecture-notes.pdf"><i class="bi bi-file-pdf"></i>PDF</a></li></ul></div></nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">Prediction Competitions and Nearest Neighbors</h1>
+<p class="subtitle lead">Lecture notes</p>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p>These notes cover the introductory lecture: what machine learning (ML) is, prediction competitions and held-out data, <span class="math inline">\(k\)</span> nearest neighbors, the bias–variance decomposition, and the curse of dimensionality. They follow the <a href="https://ml4ds.com/weeks/01-introduction-foundations/slides/01-1-introduction.html">lecture slides</a> in order and point to exercises in the <a href="https://ml4ds.com/weeks/01-introduction-foundations/notebooks/notebook1.html">seminar notebook</a>.</p>
+<section id="the-course" class="level2">
+<h2 class="anchored" data-anchor-id="the-course">The course</h2>
+<section id="format-and-reading" class="level3">
+<h3 class="anchored" data-anchor-id="format-and-reading">Format and reading</h3>
+<p>The lecturer is Joshua Loftus (reproducibility, fairness, interpretability, causality). The course is <em>mostly</em> self-contained: ask if you need help. There are weekly readings, lectures, and seminars. In a seminar the problems on paper come first, then the computing, so bring a laptop with R and RStudio. Links, slides, and notebooks are at <a href="https://ml4ds.com">ml4ds.com</a>. The lecturer has a request:</p>
+<blockquote class="blockquote">
+<p>As a courtesy to me, please don’t use “AI” tools in your communications with me or the teaching staff. This also applies to all aspects of this course. We are here to train our own minds, not to replace them. I’ll say more about why during the term.</p>
+</blockquote>
+<p>Reading: <a href="https://statlearning.com/"><em>An Introduction to Statistical Learning</em></a> (ISLR), <a href="https://causalml-book.org/"><em>Applied Causal Inference Powered by ML and AI</em></a> (CausalML), <a href="https://mlstory.org/"><em>Patterns, Predictions, and Actions</em></a> (PPA). Supplemental: <a href="https://r4ds.hadley.nz/"><em>R for Data Science</em></a> (R4DS), <a href="https://hastie.su.domains/ElemStatLearn/"><em>The Elements of Statistical Learning</em></a> (ESL), <a href="https://hastie.su.domains/CASI/"><em>Computer Age Statistical Inference</em></a> (CASI).</p>
+</section>
+<section id="the-gapminder-data" class="level3">
+<h3 class="anchored" data-anchor-id="the-gapminder-data">The gapminder data</h3>
+<p>A quick preview, in R. Don’t worry about following all the details now; R coding is introduced gradually. The <code>gapminder</code> data (Bryan 2025) have one row for each country and year:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 20%">
+<col style="width: 16%">
+<col style="width: 12%">
+<col style="width: 16%">
+<col style="width: 18%">
+<col style="width: 18%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>country</th>
+<th>continent</th>
+<th>year</th>
+<th>lifeExp</th>
+<th>pop</th>
+<th>gdpPercap</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Afghanistan</td>
+<td>Asia</td>
+<td>1952</td>
+<td>28.801</td>
+<td>8425333</td>
+<td>779.4453</td>
+</tr>
+<tr class="even">
+<td>Afghanistan</td>
+<td>Asia</td>
+<td>1957</td>
+<td>30.332</td>
+<td>9240934</td>
+<td>820.8530</td>
+</tr>
+<tr class="odd">
+<td>Afghanistan</td>
+<td>Asia</td>
+<td>1962</td>
+<td>31.997</td>
+<td>10267083</td>
+<td>853.1007</td>
+</tr>
+<tr class="even">
+<td>Afghanistan</td>
+<td>Asia</td>
+<td>1967</td>
+<td>34.020</td>
+<td>11537966</td>
+<td>836.1971</td>
+</tr>
+<tr class="odd">
+<td>Afghanistan</td>
+<td>Asia</td>
+<td>1972</td>
+<td>36.088</td>
+<td>13079460</td>
+<td>739.9811</td>
+</tr>
+<tr class="even">
+<td>Afghanistan</td>
+<td>Asia</td>
+<td>1977</td>
+<td>38.438</td>
+<td>14880372</td>
+<td>786.1134</td>
+</tr>
+</tbody>
+</table>
+<p>The first plot takes the latest year in the data, 2007, and draws life expectancy against gross domestic product (GDP) per capita, with a smooth curve fitted by loess. The second puts GDP on a log scale and fits a straight line.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>gdp_data <span class="ot">&lt;-</span> gapminder <span class="sc">|&gt;</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(year <span class="sc">==</span> <span class="fu">max</span>(year))</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>life_exp_plot <span class="ot">&lt;-</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(gdp_data, <span class="fu">aes</span>(<span class="at">x =</span> gdpPercap, <span class="at">y =</span> lifeExp)) <span class="sc">+</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">color =</span> continent,</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>                 <span class="at">shape =</span> continent,</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>                 <span class="at">size =</span> pop))</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>life_exp_plot <span class="sc">+</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">stat_smooth</span>(<span class="at">formula =</span> y <span class="sc">~</span> x, <span class="at">method =</span> <span class="st">"loess"</span>, <span class="at">span =</span> <span class="dv">1</span>)</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>life_exp_plot <span class="sc">+</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_log10</span>() <span class="sc">+</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">stat_smooth</span>(<span class="at">formula =</span> y <span class="sc">~</span> x, <span class="at">method =</span> <span class="st">"lm"</span>) <span class="sc">+</span></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">xlab</span>(<span class="st">"GDP per capita"</span>) <span class="sc">+</span></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ylab</span>(<span class="st">"Life expectancy"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="../../_freeze/weeks/01-introduction-foundations/slides/01-1-introduction/figure-revealjs/unnamed-chunk-2-1.png" class="img-fluid figure-img" style="width:58.0%"></p>
+<figcaption>Life expectancy against GDP per capita in 2007. Color and shape: continent. Point size: population. Pink curve: the loess fit. Gray: the band that <code>stat_smooth</code> draws around a fit.</figcaption>
+</figure>
+</div>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="../../_freeze/weeks/01-introduction-foundations/slides/01-1-introduction/figure-revealjs/unnamed-chunk-3-1.png" class="img-fluid figure-img" style="width:58.0%"></p>
+<figcaption>The same countries with GDP per capita on a log scale. Pink line: the least-squares straight line, with its gray band.</figcaption>
+</figure>
+</div>
+</section>
+<section id="recurring-themes" class="level3">
+<h3 class="anchored" data-anchor-id="recurring-themes">Recurring themes</h3>
+<p>The course is not just math: it also has the lecturer’s opinions. Read the textbooks.</p>
+<p>Concepts that keep coming back:</p>
+<ul>
+<li>Held-out evaluation: a model is judged on data it never saw</li>
+<li>Bias–variance: flexible models need data near the point</li>
+<li>Prediction <span class="math inline">\(\neq\)</span> explanation <span class="math inline">\(\neq\)</span> intervention</li>
+<li>Fitting to residuals: one operation in regression, additive models, boosting, causal ML</li>
+<li>Distribution shift: test data look like training data by construction; the world need not</li>
+</ul>
+<p>How the course runs:</p>
+<ul>
+<li>Learning takes work: productive struggle, two words, both necessary</li>
+<li>Knowing a method includes knowing what it does not establish</li>
+</ul>
+</section>
+</section>
+<section id="machine-learning" class="level2">
+<h2 class="anchored" data-anchor-id="machine-learning">Machine learning</h2>
+<section id="applications-and-scope" class="level3">
+<h3 class="anchored" data-anchor-id="applications-and-scope">Applications and scope</h3>
+<p>Can you think of an application of machine learning? Some examples:</p>
+<ul>
+<li>electronic health records to predict which patients will require more care;</li>
+<li>genome sequence data for tissue samples to detect different kinds of cancer;</li>
+<li>text scraped from social media to predict events of social unrest, or track the spread of misinformation;</li>
+<li>tech platform user data to target relevant content, or detect policy or regulation violations;</li>
+<li>learning adaptive control of a robot prosthesis.</li>
+</ul>
+<p>These application examples help motivate the value of ML. (Actually, much of the value comes from work specific to the application, like the creation, gathering, and processing of the data, and the real world actions taken based on the output of ML.) In this course “ML” refers to the theory and general methods. Skills like gathering and cleaning data are very useful, and we’ll practice them a little, but they’re not the main focus.</p>
+</section>
+<section id="the-field" class="level3">
+<h3 class="anchored" data-anchor-id="the-field">The field</h3>
+<p>The field has two lineages. From statistics come least squares (Legendre 1805; Gauss 1809; on who was first, Stigler 1981), regression, and likelihood: models of how data arise. From computer science come the perceptron (Rosenblatt 1958) and learning theory (Valiant 1984): algorithms that improve with data. Breiman (2001) called them the two cultures.</p>
+<p>The field meets at conferences: the International Conference on Machine Learning (ICML), first held in 1980; the Conference on Neural Information Processing Systems (NeurIPS, at first NIPS), 1987; and the Conference on Learning Theory (COLT), 1988. Its journals are <em>Machine Learning</em>, 1986, and the <em>Journal of Machine Learning Research</em> (JMLR), 2001. Conference papers, not journal articles, are the main form of publication, which is unusual among sciences.</p>
+</section>
+<section id="artificial-intelligence" class="level3">
+<h3 class="anchored" data-anchor-id="artificial-intelligence">Artificial intelligence</h3>
+<p>What is “artificial intelligence” (AI)? The lecturer’s answer: “(Don’t tell anyone I said this, but) It’s a collection of computational tools that people use to create mathematically structured data out of non-mathematically structured data”. One such tool is a (possibly randomized) function from image files to <span class="math inline">\(\mathbb R^d\)</span> for some <span class="math inline">\(d\)</span>. Another is a word embedding for text data, in which each word becomes a vector. We’ll usually assume our data is already mathematically structured.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="../../_freeze/weeks/01-introduction-foundations/slides/01-1-introduction/figure-revealjs/unnamed-chunk-4-1.png" class="img-fluid figure-img" style="width:40.0%"></p>
+<figcaption>An illustration of a word embedding, with coordinates chosen by hand: seven words, each drawn as a vector in two dimensions.</figcaption>
+</figure>
+</div>
+</section>
+</section>
+<section id="supervised-learning" class="level2">
+<h2 class="anchored" data-anchor-id="supervised-learning">Supervised learning</h2>
+<section id="notation" class="level3">
+<h3 class="anchored" data-anchor-id="notation">Notation</h3>
+<p>Along came some data, which someone formats as a collection of <span class="math inline">\(p\)</span> distinct variables: <span class="math display">\[
+X = (X_1, X_2, \ldots, X_p) \in \mathbb R^p.
+\]</span> We assume that each observation is a point in a vector space (which we also implicitly assumed is finite-dimensional, and that’s OK by any practical standard). A question to ask of any application: is there a <span class="math inline">\(Y\)</span> variable?</p>
+</section>
+<section id="regression-and-classification" class="level3">
+<h3 class="anchored" data-anchor-id="regression-and-classification">Regression and classification</h3>
+<p>Often we focus on one variable, name it <span class="math inline">\(Y\)</span>, and give it the special status of being an outcome, or response. This is <strong>supervised learning</strong>, and it is this whole course. Not this course: unsupervised learning (clustering, dimension reduction), ranking, anomaly detection, network data, embeddings, recommender systems, bandits, and so on.</p>
+<p>If <span class="math inline">\(Y\)</span> is numeric, the task is <strong>regression</strong>: predicting the concentration level of a protein (disease status or severity), or the selling price of a house. If <span class="math inline">\(Y\)</span> is categorical, the task is <strong>classification</strong>: should this item be flagged for (human) review, yes or no? Which type of cancer is this: lymphoma, sarcoma, neuroblastoma, or another? Special cases include a binary <span class="math inline">\(Y\)</span> with rare cases (anomaly detection), a <span class="math inline">\(Y\)</span> that is a time to an event (survival analysis), and multi-class or hierarchical classes.</p>
+<p>We focus on regression. The math is simpler (orthogonal projection, Euclidean geometry). It is an intuition pump for other cases, and it often underlies them. Binary classification can be done by thresholding a numeric <strong>score</strong>. The same score gives a ranking (an ordinal outcome) or a set selection (select the items with the highest scores).</p>
+</section>
+</section>
+<section id="the-best-function" class="level2">
+<h2 class="anchored" data-anchor-id="the-best-function">The best function</h2>
+<section id="errors" class="level3">
+<h3 class="anchored" data-anchor-id="errors">Errors</h3>
+<p>How to predict <span class="math inline">\(Y\)</span> from <span class="math inline">\(X\)</span>? Would be sweet if there were a function <span class="math inline">\(f\)</span> such that the graph of <span class="math inline">\(y = f(x)\)</span> fit the data perfectly. One problem: what if <span class="math inline">\((x_1, y_1) = (1, 0)\)</span> and <span class="math inline">\((x_2, y_2) = (1, 1)\)</span>? A function has one value at <span class="math inline">\(x = 1\)</span>, so no <span class="math inline">\(f\)</span> fits both points. Another problem: even our most tested and verified physical laws won’t fit data perfectly, because measurements are uncertain.</p>
+<p>The solution is applied mathematics. For any function <span class="math inline">\(f\)</span> we can always write <span class="math inline">\(\varepsilon \equiv y - f(x)\)</span>. Look for an <span class="math inline">\(f\)</span> which makes these “errors” “small” for the observed data.</p>
+</section>
+<section id="probability-and-the-plug-in-principle" class="level3">
+<h3 class="anchored" data-anchor-id="probability-and-the-plug-in-principle">Probability and the plug-in principle</h3>
+<p>Uncertainty opens the door for probability. Assume that a probability distribution (adequately) models the data and the errors. Define the best function <span class="math inline">\(f^\star\)</span> as the minimizer, over all <span class="math inline">\(f\)</span>, of <span class="math display">\[
+\mathbb E[\varepsilon^2] = \mathbb E\{[Y - f(X)]^2\}.
+\]</span> Assume also that the data are sampled independently. This motivates the <strong>plug-in principle</strong>: compute an estimate <span class="math inline">\(\hat f\)</span> of the best function <span class="math inline">\(f^\star\)</span> by solving the corresponding problem on the dataset <span class="math inline">\((x_1, y_1), \ldots, (x_n, y_n)\)</span>, that is, <span class="math display">\[
+\text{minimize} \sum_{i=1}^n \big[y_i - \hat f(x_i)\big]^2.
+\]</span></p>
+<p>These are very useful assumptions. Squared error makes the math simpler. Independent and identically distributed (i.i.d.) sampling makes estimation simpler and justifies generalization. Both assumptions are revisited later in the course, and so are other loss functions. The <em>why</em> of machine learning: “it works”.</p>
+</section>
+</section>
+<section id="prediction-competitions" class="level2">
+<h2 class="anchored" data-anchor-id="prediction-competitions">Prediction competitions</h2>
+<section id="the-common-task-framework" class="level3">
+<h3 class="anchored" data-anchor-id="the-common-task-framework">The common task framework</h3>
+<p>A <strong>prediction competition</strong> has</p>
+<ol type="1">
+<li>curated data, the same for every competitor;</li>
+<li>a task: submit a model that predicts <span class="math inline">\(y\)</span> from <span class="math inline">\(x\)</span> for units nobody has seen;</li>
+<li>an agreed score;</li>
+<li>an evaluation dataset the competitors cannot see.</li>
+</ol>
+<p>The winning model is chosen by best score. The literature calls this the <strong>common task framework</strong>. Some dates in its history:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 12%">
+<col style="width: 88%">
+</colgroup>
+<tbody>
+<tr class="odd">
+<td>1986</td>
+<td>A new DARPA speech-recognition program has every funded group work on the same task, with shared data and one automatic score (Liberman 2010); from 1987 the tests are run by an outside referee, the agency now called NIST (Pallett 2003)</td>
+</tr>
+<tr class="even">
+<td>2006</td>
+<td>Netflix offers $1,000,000 for a 10% improvement on its own recommender</td>
+</tr>
+<tr class="odd">
+<td>2010</td>
+<td>Kaggle launches (Metz 2012); ImageNet’s first yearly challenge, ILSVRC (Russakovsky et al.&nbsp;2015)</td>
+</tr>
+</tbody>
+</table>
+<p>Donoho (2017), crediting Mark Liberman for the name <em>common task framework</em>, argued that this recipe drives the success of predictive modeling.</p>
+</section>
+<section id="the-netflix-prize" class="level3">
+<h3 class="anchored" data-anchor-id="the-netflix-prize">The Netflix prize</h3>
+<p>Netflix offered $1,000,000 to the first team to beat its own recommender by 10%. The data were 100 million ratings, and a further 2.8 million were held back: half of them scored the public leaderboard, and the other half, about 1.4 million, decided the prize. The challenge ran for almost 3 years. In 2009 two teams passed 10% and tied at 0.8567 on the hidden test set. The prize went to the one that had submitted twenty minutes earlier (Feuerverger, He, and Khatri 2012, section 1).</p>
+<p>And then the winning algorithm was never implemented (Donoho 2017, section 6). Netflix has since written that methods from the competition stayed in use for predicting ratings, but that its business had moved from DVDs and star ratings to streaming (Gomez-Uribe and Hunt 2015, section 1). The sequel was canceled: researchers had re-identified “anonymous” users from their ratings (Narayanan and Shmatikov 2008; Feuerverger, He, and Khatri 2012, section 1). Winning a competition is not always useful.</p>
+</section>
+</section>
+<section id="held-out-data" class="level2">
+<h2 class="anchored" data-anchor-id="held-out-data">Held-out data</h2>
+<section id="training-data-test-data-and-loss" class="level3">
+<h3 class="anchored" data-anchor-id="training-data-test-data-and-loss">Training data, test data, and loss</h3>
+<p>The <strong>training data</strong> are <span class="math inline">\(n\)</span> units <span class="math inline">\((x_i, y_i)\)</span>, <span class="math inline">\(i = 1, \ldots, n\)</span>, with inputs <span class="math inline">\(x_i\)</span> and outcomes <span class="math inline">\(y_i\)</span>, both known. The <strong>test data</strong> are held out: <span class="math inline">\(m\)</span> more units <span class="math inline">\((x_j^{\text{test}}, y_j^{\text{test}})\)</span>, <span class="math inline">\(j = 1, \ldots, m\)</span>, of which the competitors see only the inputs <span class="math inline">\(x_j^{\text{test}}\)</span>. A <strong>predictor</strong> <span class="math inline">\(\hat f\)</span> is built from the training data alone. A <strong>loss</strong> scores one prediction; here it is the squared error <span class="math inline">\(\ell(y, \hat y) = (y - \hat y)^2\)</span>. The <strong>test error</strong> is the average loss over the test data: <span class="math display">\[
+\widehat{\text{Err}} = \frac{1}{m} \sum_{j=1}^{m} \ell\big(y_j^{\text{test}}, \hat f(x_j^{\text{test}})\big).
+\]</span> That number is the leaderboard.</p>
+</section>
+<section id="inputs-available-at-prediction-time" class="level3">
+<h3 class="anchored" data-anchor-id="inputs-available-at-prediction-time">Inputs available at prediction time</h3>
+<p>One rule before we start: an input is fair game only if you would have it at the moment you need the prediction. Predict 2007 life expectancy from GDP: fine. Predict a patient’s readmission from the discharge letter written after readmission: not fine. Predict a house’s sale price from its list price: fine. From the price it eventually sold for: that’s the answer, not an input.</p>
+</section>
+</section>
+<section id="nearest-neighbors" class="level2">
+<h2 class="anchored" data-anchor-id="nearest-neighbors">Nearest neighbors</h2>
+<section id="a-first-task" class="level3">
+<h3 class="anchored" data-anchor-id="a-first-task">A first task</h3>
+<p>You are given GDP per capita for all 142 countries in 2007, and life expectancy for 100 of them. Predict life expectancy for the other 42. Someone else has the answers and will score you.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="../../_freeze/weeks/01-introduction-foundations/slides/01-1-introduction/figure-revealjs/unnamed-chunk-5-1.png" class="img-fluid figure-img" style="width:50.0%"></p>
+<figcaption>Life expectancy against <span class="math inline">\(\log_{10}\)</span> GDP per capita for the 100 training countries (blue points). The pink crosses along the bottom mark the GDP of the 42 countries to predict; their height means nothing.</figcaption>
+</figure>
+</div>
+<p>You know nothing about a country except its GDP. Where would you look for its life expectancy? Remember that you have life expectancy data about some other countries.</p>
+</section>
+<section id="k-nearest-neighbors" class="level3">
+<h3 class="anchored" data-anchor-id="k-nearest-neighbors"><span class="math inline">\(k\)</span> nearest neighbors</h3>
+<p>The idea goes back to a report by Evelyn Fix and Joseph Hodges, of Berkeley, written in 1951 for the US Air Force School of Aviation Medicine in Texas: to classify a new case, look at the cases nearest to it. The report was unpublished until 1989 (Silverman and Jones 1989), and by then the method had a name and was everywhere. Cover and Hart (1967) showed that with enough data, one nearest neighbor gets within a factor of two of the best possible error (for classification, as <span class="math inline">\(n \to \infty\)</span>).</p>
+<p>For a new input <span class="math inline">\(x_0\)</span>, find the <span class="math inline">\(k\)</span> training inputs closest to it, <span class="math inline">\((x_{(1)}, y_{(1)}), \ldots, (x_{(k)}, y_{(k)})\)</span>, and average their outcomes: <span class="math display">\[
+\hat f_k(x_0) = \frac{1}{k} \sum_{l=1}^{k} y_{(l)}.
+\]</span> This is <strong><span class="math inline">\(k\)</span> nearest neighbors</strong> (<span class="math inline">\(k\)</span>-NN). With one input, as here, the closest training inputs are those with the smallest <span class="math inline">\(|x_i - x_0|\)</span>.</p>
+<p>No formula, no parameters. One choice: <span class="math inline">\(k\)</span>. With <span class="math inline">\(k = 1\)</span> the prediction copies the nearest training point. With <span class="math inline">\(k = n\)</span> it is the mean of all the training outcomes, whatever <span class="math inline">\(x_0\)</span> is (problem 4 in the seminar notebook). The competition is about where in between to stop.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="../../_freeze/weeks/01-introduction-foundations/slides/01-1-introduction/figure-revealjs/unnamed-chunk-6-1.png" class="img-fluid figure-img" style="width:100.0%"></p>
+<figcaption>The <span class="math inline">\(k\)</span>-NN prediction (dark line) as a function of <span class="math inline">\(\log_{10}\)</span> GDP per capita, for <span class="math inline">\(k = 1\)</span>, <span class="math inline">\(5\)</span>, and <span class="math inline">\(20\)</span> (one panel each), over the 100 training countries (gray points).</figcaption>
+</figure>
+</div>
+<p>Which <span class="math inline">\(k\)</span> would you submit, looking at the three panels, and for what reason?</p>
+</section>
+<section id="training-error-and-test-error" class="level3">
+<h3 class="anchored" data-anchor-id="training-error-and-test-error">Training error and test error</h3>
+<p>The score here is the mean squared error (MSE), computed for a range of values of <span class="math inline">\(k\)</span> on the training countries and on the held-out countries.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="../../_freeze/weeks/01-introduction-foundations/slides/01-1-introduction/figure-revealjs/unnamed-chunk-8-1.png" class="img-fluid figure-img" style="width:70.0%"></p>
+<figcaption>MSE of <span class="math inline">\(k\)</span>-NN against <span class="math inline">\(k\)</span> (log scale), for <span class="math inline">\(k = 1\)</span> to <span class="math inline">\(10\)</span>, <span class="math inline">\(15\)</span>, <span class="math inline">\(20\)</span>, <span class="math inline">\(30\)</span>, and <span class="math inline">\(50\)</span>. Blue: on the 100 training countries. Pink: on the 42 held-out countries.</figcaption>
+</figure>
+</div>
+<p>At <span class="math inline">\(k = 1\)</span> the training error is exactly zero. Is that good news? Every training country is its own nearest neighbor, so with distinct inputs the prediction at a training point is that point’s own outcome, whatever the outcomes are. The held-out error at <span class="math inline">\(k = 1\)</span> is about 115, the highest on its curve. It falls to about 65 for <span class="math inline">\(k\)</span> near 8 to 10 and rises again, to about 84 at <span class="math inline">\(k = 50\)</span>. The training error rises from zero to about 60.</p>
+</section>
+<section id="the-leaderboard" class="level3">
+<h3 class="anchored" data-anchor-id="the-leaderboard">The leaderboard</h3>
+<p>The leaderboard has four competitors: a baseline that predicts one number for everyone (the mean life expectancy of the training countries), and <span class="math inline">\(k\)</span>-NN with <span class="math inline">\(k = 1\)</span>, <span class="math inline">\(5\)</span>, and <span class="math inline">\(10\)</span>.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="../../_freeze/weeks/01-introduction-foundations/slides/01-1-introduction/figure-revealjs/unnamed-chunk-9-1.png" class="img-fluid figure-img" style="width:72.0%"></p>
+<figcaption>Test MSE on the 42 held-out countries for the four competitors (points), each with a bar of one standard error on either side.</figcaption>
+</figure>
+</div>
+<p>Each bar is the competitor’s own standard error. A test MSE is an average of 42 losses, and its standard error is the standard deviation of those losses divided by <span class="math inline">\(\sqrt{42}\)</span>, which treats the 42 losses as independent (coding part 3 in the seminar notebook).</p>
+<p>Which model wins? Read off the figure, 10 nearest neighbors has the lowest test MSE, about 65, and 5 nearest neighbors is about 3 behind. Their standard errors are about 19 and 17. That gap is smaller than either standard error, so it is not established. One nearest neighbor scores about 115 and the baseline about 168. Each bar describes one competitor’s score. Whether two competitors differ is a question about the difference of their losses on the same countries, which is taken up later in the course. The Netflix prize was decided between two scores that agreed to four decimal places.</p>
+</section>
+<section id="a-kernel-weighted-average" class="level3">
+<h3 class="anchored" data-anchor-id="a-kernel-weighted-average">A kernel-weighted average</h3>
+<p>Nearest neighbors has a smooth cousin. Instead of “the <span class="math inline">\(k\)</span> nearest, equally”, weight every training point by how close it is: <span class="math display">\[
+\hat f_h(x_0) = \frac{\sum_i K\!\left(\frac{x_i - x_0}{h}\right) y_i}{\sum_i K\!\left(\frac{x_i - x_0}{h}\right)},
+\qquad K(u) = e^{-u^2/2}.
+\]</span> The function <span class="math inline">\(K\)</span> gives the weights, and the bandwidth <span class="math inline">\(h &gt; 0\)</span> sets how fast they fall off with distance.</p>
+<p>Both are local averages. What number is a local average trying to land on? In the decomposition below it is <span class="math inline">\(f^\star(x_0)\)</span>, and later in the course <span class="math inline">\(f^\star(x)\)</span> is shown to be the conditional mean <span class="math inline">\(\mathbb E[Y \mid X = x]\)</span>.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="../../_freeze/weeks/01-introduction-foundations/slides/01-1-introduction/figure-revealjs/unnamed-chunk-10-1.png" class="img-fluid figure-img" style="width:100.0%"></p>
+<figcaption>The kernel-weighted average (purple curve) for <span class="math inline">\(h = 0.05\)</span>, <span class="math inline">\(0.15\)</span>, and <span class="math inline">\(0.4\)</span> (one panel each), over the 100 training countries (gray points).</figcaption>
+</figure>
+</div>
+</section>
+</section>
+<section id="biasvariance-decomposition" class="level2">
+<h2 class="anchored" data-anchor-id="biasvariance-decomposition">Bias–variance decomposition</h2>
+<section id="setup" class="level3">
+<h3 class="anchored" data-anchor-id="setup">Setup</h3>
+<p>What makes a nearest-neighbor prediction wrong? On the score curve the held-out error fell and then rose as <span class="math inline">\(k\)</span> grew. The decomposition names the terms that changed.</p>
+<p>The training inputs <span class="math inline">\(x_1, \ldots, x_n\)</span> are fixed, and <span class="math display">\[
+y_i = f^\star(x_i) + \varepsilon_i, \qquad i = 1, \ldots, n,
+\]</span> where the noise terms <span class="math inline">\(\varepsilon_i\)</span> are independent, each with mean <span class="math inline">\(0\)</span> and variance <span class="math inline">\(\sigma^2\)</span>. (From here on <span class="math inline">\(\varepsilon\)</span> is this noise, not the error <span class="math inline">\(y - f(x)\)</span> of an arbitrary <span class="math inline">\(f\)</span>.) A new outcome at the input <span class="math inline">\(x_0\)</span> is <span class="math inline">\(Y_0 = f^\star(x_0) + \varepsilon_0\)</span>, where <span class="math inline">\(\varepsilon_0\)</span> has the same mean and variance and is independent of the training noise. The prediction is <span class="math inline">\(\hat f_k(x_0) = \frac1k\sum_{l=1}^k y_{(l)}\)</span>, and <span class="math inline">\(y_{(l)} = f^\star(x_{(l)}) + \varepsilon_{(l)}\)</span>, with <span class="math inline">\(\varepsilon_{(l)}\)</span> the noise of the <span class="math inline">\(l\)</span>th nearest training point.</p>
+<p>We want <span class="math inline">\(\mathbb E\big[(Y_0 - \hat f_k(x_0))^2\big]\)</span>, the expected squared error of the <span class="math inline">\(k\)</span>-NN prediction at <span class="math inline">\(x_0\)</span>. The expectation is over the training noise and <span class="math inline">\(\varepsilon_0\)</span>. The proof uses two facts from ST102: for independent random variables, the expectation of a product is the product of the expectations, and the variance of a sum is the sum of the variances.</p>
+</section>
+<section id="statement" class="level3">
+<h3 class="anchored" data-anchor-id="statement">Statement</h3>
+<p><strong>Bias–variance decomposition.</strong> Let the inputs be fixed, <span class="math inline">\(y_i = f^\star(x_i) + \varepsilon_i\)</span> for <span class="math inline">\(i = 1, \ldots, n\)</span>, and <span class="math inline">\(Y_0 = f^\star(x_0) + \varepsilon_0\)</span>, with the noise terms <span class="math inline">\(\varepsilon_0, \varepsilon_1, \ldots, \varepsilon_n\)</span> independent, each with mean <span class="math inline">\(0\)</span> and variance <span class="math inline">\(\sigma^2\)</span>. Then <span class="math display">\[
+\mathbb E\big[(Y_0 - \hat f_k(x_0))^2\big]
+= \underbrace{\sigma^2}_{\text{noise}}
++ \underbrace{\Big[f^\star(x_0) - \frac{1}{k}\sum_{l=1}^k f^\star(x_{(l)})\Big]^2}_{\text{bias}^2}
++ \underbrace{\frac{\sigma^2}{k}}_{\text{variance}}.
+\]</span></p>
+<p>The error is noise + bias<span class="math inline">\(^2\)</span> + variance. The variance falls in <span class="math inline">\(k\)</span>, always. The bias typically grows with <span class="math inline">\(k\)</span>, but it need not be monotonic (a constant <span class="math inline">\(f^\star\)</span> keeps it at zero for every <span class="math inline">\(k\)</span>).</p>
+</section>
+<section id="proof" class="level3">
+<h3 class="anchored" data-anchor-id="proof">Proof</h3>
+<p><em>Line 1.</em> Substitute <span class="math inline">\(Y_0 = f^\star(x_0) + \varepsilon_0\)</span>: <span class="math display">\[
+Y_0 - \hat f_k(x_0) = \varepsilon_0 + \big[f^\star(x_0) - \hat f_k(x_0)\big].
+\]</span> Square, and take expectations: <span class="math display">\[
+\mathbb E\big[(Y_0 - \hat f_k(x_0))^2\big] = \mathbb E[\varepsilon_0^2] + 2\,\mathbb E\big[\varepsilon_0 \,(f^\star(x_0) - \hat f_k(x_0))\big] + \mathbb E\big[(f^\star(x_0) - \hat f_k(x_0))^2\big].
+\]</span></p>
+<p><em>Line 2.</em> The prediction <span class="math inline">\(\hat f_k(x_0)\)</span> depends only on the training noise, so <span class="math inline">\(\varepsilon_0\)</span> is independent of everything in it, and <span class="math inline">\(\varepsilon_0\)</span> has mean <span class="math inline">\(0\)</span>. By the first fact, <span class="math display">\[
+\mathbb E\big[\varepsilon_0 \,(f^\star(x_0) - \hat f_k(x_0))\big] = \mathbb E[\varepsilon_0]\; \mathbb E\big[f^\star(x_0) - \hat f_k(x_0)\big] = 0.
+\]</span> Also <span class="math inline">\(\mathbb E[\varepsilon_0^2] = \mathrm{Var}(\varepsilon_0) + (\mathbb E\varepsilon_0)^2 = \sigma^2\)</span>. We are left with <span class="math display">\[
+\sigma^2 + \mathbb E\big[(f^\star(x_0) - \hat f_k(x_0))^2\big].
+\]</span></p>
+<p><em>Line 3.</em> Add and subtract <span class="math inline">\(\mathbb E \hat f_k(x_0)\)</span> inside the square: <span class="math display">\[
+f^\star(x_0) - \hat f_k(x_0) = \big[f^\star(x_0) - \mathbb E\hat f_k(x_0)\big] + \big[\mathbb E\hat f_k(x_0) - \hat f_k(x_0)\big].
+\]</span> The first bracket is a fixed number, and the second has mean <span class="math inline">\(0\)</span> and mean square <span class="math inline">\(\mathrm{Var}(\hat f_k(x_0))\)</span>. So the cross term is <span class="math display">\[
+2\,\big[f^\star(x_0) - \mathbb E\hat f_k(x_0)\big]\;\mathbb E\big[\mathbb E\hat f_k(x_0) - \hat f_k(x_0)\big] = 0,
+\]</span> and <span class="math display">\[
+\mathbb E\big[(f^\star(x_0) - \hat f_k(x_0))^2\big] = \big[f^\star(x_0) - \mathbb E\hat f_k(x_0)\big]^2 + \mathrm{Var}\big(\hat f_k(x_0)\big).
+\]</span></p>
+<p><em>Lines 4 and 5.</em> The inputs are fixed, so the neighborhood is fixed: the <span class="math inline">\(k\)</span> nearest training points are the same <span class="math inline">\(k\)</span> points whatever the noise turns out to be. Then <span class="math display">\[
+\hat f_k(x_0) = \frac1k\sum_{l=1}^k f^\star(x_{(l)}) + \frac1k\sum_{l=1}^k \varepsilon_{(l)}
+\]</span> is a fixed number plus an average of <span class="math inline">\(k\)</span> independent noise terms. Its mean is the fixed number, and by the second fact its variance is the sum of the <span class="math inline">\(k\)</span> variances divided by <span class="math inline">\(k^2\)</span>: <span class="math display">\[
+\mathbb E\hat f_k(x_0) = \frac{1}{k}\sum_{l=1}^k f^\star(x_{(l)}),
+\qquad
+\mathrm{Var}\big(\hat f_k(x_0)\big) = \frac{1}{k^2}\sum_{l=1}^k \sigma^2 = \frac{\sigma^2}{k}.
+\]</span> Substitute into line 3, and line 3 into line 2: <span class="math display">\[
+\mathbb E\big[(Y_0 - \hat f_k(x_0))^2\big] = \sigma^2 + \Big[f^\star(x_0) - \frac{1}{k}\sum_{l=1}^k f^\star(x_{(l)})\Big]^2 + \frac{\sigma^2}{k}. \qquad \blacksquare
+\]</span></p>
+<p>Independence is used twice: between <span class="math inline">\(\varepsilon_0\)</span> and the training noise (the cross term of line 1 vanishes), and among the neighbors’ noise terms (the variance of their average is <span class="math inline">\(\sigma^2/k\)</span>). Problems 3(b) and 2(b) in the seminar notebook show what happens when each one fails, and exercise 2 is this proof again, with the slides closed. The same decomposition is ESL section 7.3, equation 7.10.</p>
+</section>
+<section id="source-of-the-bias" class="level3">
+<h3 class="anchored" data-anchor-id="source-of-the-bias">Source of the bias</h3>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="../../_freeze/weeks/01-introduction-foundations/slides/01-1-introduction/figure-revealjs/unnamed-chunk-11-1.png" class="img-fluid figure-img" style="width:80.0%"></p>
+<figcaption>The neighbors (pink) used at <span class="math inline">\(x_0 = 3.2\)</span> (dashed line) for <span class="math inline">\(k = 3\)</span> (left) and <span class="math inline">\(k = 30\)</span> (right), among the 100 training countries (gray). Dark curve: a loess fit to all 142 countries, a stand-in for <span class="math inline">\(f^\star\)</span>.</figcaption>
+</figure>
+</div>
+<p>The bias term compares <span class="math inline">\(f^\star\)</span> at <span class="math inline">\(x_0\)</span> with the average of <span class="math inline">\(f^\star\)</span> over the neighbors. With 30 neighbors the average of <span class="math inline">\(f^\star\)</span> over the pink points is not <span class="math inline">\(f^\star\)</span> at the line. Here there is one input, and the neighbors are close. What about ten?</p>
+</section>
+</section>
+<section id="curse-of-dimensionality" class="level2">
+<h2 class="anchored" data-anchor-id="curse-of-dimensionality">Curse of dimensionality</h2>
+<section id="edge-length-of-a-cube" class="level3">
+<h3 class="anchored" data-anchor-id="edge-length-of-a-cube">Edge length of a cube</h3>
+<p>Let the inputs be uniform on <span class="math inline">\([0,1]^d\)</span>. Here <span class="math inline">\(d\)</span> is the number of inputs, written <span class="math inline">\(p\)</span> above. Take an axis-aligned cube of edge length <span class="math inline">\(e\)</span> that is inside the unit cube. What fraction of the population lies inside it? The cube has volume <span class="math inline">\(e^d\)</span>, and the inputs are uniform, so it holds the fraction <span class="math inline">\(e^d\)</span>. To hold a fraction <span class="math inline">\(r\)</span>, the edge must have length <span class="math display">\[
+e = r^{1/d}.
+\]</span> For <span class="math inline">\(d = 10\)</span> and <span class="math inline">\(r = 0.01\)</span> that is <span class="math inline">\(0.01^{1/10} \approx 0.63\)</span>.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="../../_freeze/weeks/01-introduction-foundations/slides/01-1-introduction/figure-revealjs/unnamed-chunk-12-1.png" class="img-fluid figure-img" style="width:47.0%"></p>
+<figcaption>The edge length <span class="math inline">\(r^{1/d}\)</span> needed to hold a fraction <span class="math inline">\(r\)</span> of the population, against <span class="math inline">\(r\)</span>, for <span class="math inline">\(d = 1\)</span>, <span class="math inline">\(2\)</span>, <span class="math inline">\(3\)</span>, <span class="math inline">\(10\)</span>, <span class="math inline">\(50\)</span>, and <span class="math inline">\(100\)</span> (one line each, darkest for <span class="math inline">\(d = 1\)</span>).</figcaption>
+</figure>
+</div>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 20%">
+<col style="width: 40%">
+<col style="width: 40%">
+</colgroup>
+<thead>
+<tr class="header">
+<th><span class="math inline">\(d\)</span></th>
+<th>edge to hold 1%</th>
+<th>edge to hold 10%</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td>0.01</td>
+<td>0.10</td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td>0.10</td>
+<td>0.32</td>
+</tr>
+<tr class="odd">
+<td>10</td>
+<td>0.63</td>
+<td>0.79</td>
+</tr>
+<tr class="even">
+<td>100</td>
+<td>0.95</td>
+<td>0.98</td>
+</tr>
+</tbody>
+</table>
+<p>In ten dimensions, a cube holding 1% of the population spans 63% of each axis. That is not local.</p>
+<p>A nearest-neighbor set is a ball around the query, not a cube, and near the boundary the calculation changes, but the conclusion holds: the nearest 1% of the data is far away. So the decomposition’s bias term is where dimension enters: the neighbors are far away, and <span class="math inline">\(f^\star\)</span> has room to drift. This is the <strong>curse of dimensionality</strong> (ESL section 2.5).</p>
+</section>
+<section id="distance-concentration" class="level3">
+<h3 class="anchored" data-anchor-id="distance-concentration">Distance concentration</h3>
+<p>In high dimension every point is about equally far away. The figure is a simulation. For each of four dimensions <span class="math inline">\(d\)</span>, 500 independent points are drawn from <span class="math inline">\(N(0, I_d)\)</span>, the normal distribution in <span class="math inline">\(d\)</span> dimensions whose coordinates are independent standard normals. The histograms show the distances from one of the 500 points to each of the other 499, divided by <span class="math inline">\(\sqrt{2d}\)</span>.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="../../_freeze/weeks/01-introduction-foundations/slides/01-1-introduction/figure-revealjs/unnamed-chunk-13-1.png" class="img-fluid figure-img" style="width:92.0%"></p>
+<figcaption>Histograms of the distance from one point to each of 499 others, divided by <span class="math inline">\(\sqrt{2d}\)</span>, for 500 simulated independent <span class="math inline">\(N(0, I_d)\)</span> points with <span class="math inline">\(d = 2\)</span>, <span class="math inline">\(10\)</span>, <span class="math inline">\(100\)</span>, and <span class="math inline">\(1000\)</span> (one panel each, with its own draw of 500 points).</figcaption>
+</figure>
+</div>
+<p>In this draw the <span class="math inline">\(d = 2\)</span> panel is spread from about 0.4 to about 3.4 and is centered near 2. The <span class="math inline">\(d = 10\)</span> panel is centered near 1 and runs from about 0.4 to about 1.6. The <span class="math inline">\(d = 100\)</span> panel lies between about 0.8 and 1.2, and at <span class="math inline">\(d = 1000\)</span> nearly all 499 distances are in one bar at 1. The histograms narrow as <span class="math inline">\(d\)</span> grows.</p>
+<p>Why they narrow: for <span class="math inline">\(X\)</span> and <span class="math inline">\(X'\)</span> independent <span class="math inline">\(N(0, I_d)\)</span>, <span class="math inline">\(\|X - X'\|^2/2d\)</span> is an average of <span class="math inline">\(d\)</span> independent coordinate terms, each with mean <span class="math inline">\(1\)</span>, so its spread falls like <span class="math inline">\(1/\sqrt d\)</span>. This is the same averaging that gave the bias–variance decomposition its variance term.</p>
+<p><strong>Distance concentration</strong> (stated, not proved). Let <span class="math inline">\(X\)</span> and <span class="math inline">\(X'\)</span> be independent <span class="math inline">\(N(0, I_d)\)</span> vectors. Then <span class="math inline">\(\|X - X'\|^2/2d\)</span> has mean <span class="math inline">\(1\)</span> and variance <span class="math inline">\(2/d\)</span>, so by Chebyshev’s inequality, for every tolerance <span class="math inline">\(\varepsilon &gt; 0\)</span> (in this statement <span class="math inline">\(\varepsilon\)</span> is not a noise term), <span class="math display">\[
+\Pr\!\left( \Big| \frac{\|X - X'\|^2}{2d} - 1 \Big| &gt; \varepsilon \right) \le \frac{2}{d\varepsilon^2}.
+\]</span> Now take a query point and <span class="math inline">\(n - 1\)</span> other points, all independent <span class="math inline">\(N(0, I_d)\)</span>. By a union bound over the <span class="math inline">\(n - 1\)</span> distances from the query, with probability at least <span class="math inline">\(1 - 2(n-1)/(d\varepsilon^2)\)</span> every one of those squared distances lies between <span class="math inline">\(2d(1 - \varepsilon)\)</span> and <span class="math inline">\(2d(1 + \varepsilon)\)</span>.</p>
+<p>So for <span class="math inline">\(n\)</span> fixed as <span class="math inline">\(d\)</span> grows, the nearest neighbor is about as far as the farthest. The proof is exercise 3 in the seminar notebook. Its solution adds that the bound is loose, because Chebyshev’s inequality uses nothing but the variance. With <span class="math inline">\(n = 500\)</span> and <span class="math inline">\(\varepsilon = 0.1\)</span> the bound <span class="math inline">\(2(n-1)/(d\varepsilon^2)\)</span> on the probability of failure is below <span class="math inline">\(1\)</span> only for <span class="math inline">\(d\)</span> above about <span class="math inline">\(100{,}000\)</span>. The histograms are already narrow at <span class="math inline">\(d = 100\)</span>.</p>
+</section>
+</section>
+<section id="closing-questions" class="level2">
+<h2 class="anchored" data-anchor-id="closing-questions">Closing questions</h2>
+<p>Your 1-NN submission had training error zero. What is that number measuring, and what would the competition have scored instead? Every training point is its own nearest neighbor, so the zero tells you nothing about the competition score. At a training point <span class="math inline">\(\hat f_1(x_0)\)</span> contains that point’s own noise, so the cross term in line 1 of the proof does not vanish. The training error is therefore not the quantity in the bias–variance decomposition (problem 3(b)). The competition scores the test error.</p>
+<p>Suppose we fit a model to the 142 countries in 2007 and test it on the same 142 countries in 1997, and it does well. Has it predicted anything new? Country-level GDP and life expectancy move slowly, so the 1997 rows are nearly the training rows again, and a low error mostly shows that the same countries barely moved. The held-out split answers “can we predict a country we have not seen?” The 1997 test answers a different, also legitimate, question: is the relationship stable over time? The seminar notebook runs a version of this test in coding part 4, with a straight line fitted on the 100 training countries.</p>
+</section>
+<section id="seminar-and-reading" class="level2">
+<h2 class="anchored" data-anchor-id="seminar-and-reading">Seminar and reading</h2>
+<p>Every week the notebook opens with a “Before the seminar” section. Do it before you arrive; the seminar’s problems start from it. Exercise 1 asks for the four parts of the competition for the gapminder data (the unit, the inputs and outcome, the score, and how the held-out set is chosen) and then, for each input in the dataset, whether you would have it at the moment you need the prediction. Exercise 2 is the proof of the bias–variance decomposition again, with the slides closed. Exercise 3 is a proof of distance concentration.</p>
+<p>Reading: ISLR chapter 1, pp.&nbsp;1–14 (don’t skip the section on notation and simple matrix algebra), and chapter 2, sections 2.1 and 2.2, pp.&nbsp;15–42. Section 2.2.2 is the bias–variance decomposition in words. If R is new to you, also do the lab in section 2.3, pp.&nbsp;42–52. PPA chapter 1, pp.&nbsp;1–10. Deeper: ESL section 2.5 (the curse of dimensionality) and section 7.3 (the bias–variance decomposition).</p>
+</section>
+<section id="references" class="level2">
+<h2 class="anchored" data-anchor-id="references">References</h2>
+<ul>
+<li>Breiman, L. (2001). Statistical modeling: the two cultures (with comments and a rejoinder by the author). <em>Statistical Science</em> 16(3), 199–231. <a href="https://doi.org/10.1214/ss/1009213726">doi:10.1214/ss/1009213726</a></li>
+<li>Bryan, J. (2025). <em>gapminder: Data from Gapminder</em>. R package version 1.0.1. <a href="https://doi.org/10.32614/CRAN.package.gapminder">doi:10.32614/CRAN.package.gapminder</a>. An excerpt of the data of <a href="https://www.gapminder.org/data/">gapminder.org/data</a>.</li>
+<li>Chernozhukov, V., Hansen, C., Kallus, N., Spindler, M. and Syrgkanis, V. (2024). <em>Applied Causal Inference Powered by ML and AI</em>. Online: <a href="https://causalml-book.org/">causalml-book.org</a>; <a href="https://doi.org/10.48550/arXiv.2403.02467">arXiv:2403.02467</a></li>
+<li>Cover, T. M. and Hart, P. E. (1967). Nearest neighbor pattern classification. <em>IEEE Transactions on Information Theory</em> 13(1), 21–27. <a href="https://doi.org/10.1109/TIT.1967.1053964">doi:10.1109/TIT.1967.1053964</a></li>
+<li>Donoho, D. (2017). 50 years of data science. <em>Journal of Computational and Graphical Statistics</em> 26(4), 745–766. <a href="https://doi.org/10.1080/10618600.2017.1384734">doi:10.1080/10618600.2017.1384734</a></li>
+<li>Efron, B. and Hastie, T. (2016). <em>Computer Age Statistical Inference: Algorithms, Evidence, and Data Science</em>. Cambridge University Press. <a href="https://doi.org/10.1017/CBO9781316576533">doi:10.1017/CBO9781316576533</a>. Free online: <a href="https://hastie.su.domains/CASI/">hastie.su.domains/CASI</a></li>
+<li>Feuerverger, A., He, Y. and Khatri, S. (2012). Statistical significance of the Netflix challenge. <em>Statistical Science</em> 27(2), 202–231. <a href="https://doi.org/10.1214/11-STS368">doi:10.1214/11-STS368</a>. Section 1 has the history; read as <a href="https://arxiv.org/abs/1207.5649">arXiv:1207.5649</a>.</li>
+<li>Fix, E. and Hodges, J. L. (1951). <em>Discriminatory Analysis. Nonparametric Discrimination: Consistency Properties</em>. Report Number 4, Project Number 21-49-004, USAF School of Aviation Medicine, Randolph Field, Texas. Reprinted in <em>International Statistical Review</em> 57(3), 238–247 (1989). <a href="https://doi.org/10.2307/1403797">doi:10.2307/1403797</a></li>
+<li>Gauss, C. F. (1809). <em>Theoria motus corporum coelestium in sectionibus conicis solem ambientium</em>. Perthes and Besser, Hamburg. <a href="https://archive.org/details/bub_gb_ORUOAAAAQAAJ">archive.org/details/bub_gb_ORUOAAAAQAAJ</a></li>
+<li>Gomez-Uribe, C. A. and Hunt, N. (2015). The Netflix recommender system: algorithms, business value, and innovation. <em>ACM Transactions on Management Information Systems</em> 6(4), article 13, 1–19. <a href="https://doi.org/10.1145/2843948">doi:10.1145/2843948</a></li>
+<li>Hardt, M. and Recht, B. (2022). <em>Patterns, Predictions, and Actions: Foundations of Machine Learning</em>. Princeton University Press. Free online: <a href="https://mlstory.org/">mlstory.org</a></li>
+<li>Hastie, T., Tibshirani, R. and Friedman, J. (2009). <em>The Elements of Statistical Learning: Data Mining, Inference, and Prediction</em>, 2nd edition. Springer, New York. <a href="https://doi.org/10.1007/978-0-387-84858-7">doi:10.1007/978-0-387-84858-7</a>. Free online: <a href="https://hastie.su.domains/ElemStatLearn/">hastie.su.domains/ElemStatLearn</a></li>
+<li>James, G., Witten, D., Hastie, T. and Tibshirani, R. (2021). <em>An Introduction to Statistical Learning: with Applications in R</em>, 2nd edition. Springer, New York. <a href="https://doi.org/10.1007/978-1-0716-1418-1">doi:10.1007/978-1-0716-1418-1</a>. Free online: <a href="https://www.statlearning.com/">statlearning.com</a></li>
+<li>Legendre, A. M. (1805). <em>Nouvelles méthodes pour la détermination des orbites des comètes</em>. F. Didot, Paris. Appendix, “Sur la méthode des moindres quarrés”. <a href="https://archive.org/details/nouvellesmthode00legegoog">archive.org/details/nouvellesmthode00legegoog</a></li>
+<li>Liberman, M. (2010). Fred Jelinek. <em>Computational Linguistics</em> 36(4), 595–599. <a href="https://doi.org/10.1162/coli_a_00032">doi:10.1162/coli_a_00032</a></li>
+<li>Metz, R. (2012). Startup turns data crunching into a high-stakes sport. <em>MIT Technology Review</em>, 3 February 2012. <a href="https://www.technologyreview.com/2012/02/03/188046/startup-turns-data-crunching-into-a-high-stakes-sport/">technologyreview.com/2012/02/03/188046/startup-turns-data-crunching-into-a-high-stakes-sport</a></li>
+<li>Narayanan, A. and Shmatikov, V. (2008). Robust de-anonymization of large sparse datasets. <em>2008 IEEE Symposium on Security and Privacy</em>, 111–125. <a href="https://doi.org/10.1109/SP.2008.33">doi:10.1109/SP.2008.33</a></li>
+<li>Pallett, D. S. (2003). A look at NIST’s benchmark ASR tests: past, present, and future. <em>2003 IEEE Workshop on Automatic Speech Recognition and Understanding</em>, 483–488. <a href="https://doi.org/10.1109/ASRU.2003.1318488">doi:10.1109/ASRU.2003.1318488</a></li>
+<li>Rosenblatt, F. (1958). The perceptron: a probabilistic model for information storage and organization in the brain. <em>Psychological Review</em> 65(6), 386–408. <a href="https://doi.org/10.1037/h0042519">doi:10.1037/h0042519</a></li>
+<li>Russakovsky, O., Deng, J., Su, H., Krause, J. et al.&nbsp;(2015). ImageNet Large Scale Visual Recognition Challenge. <em>International Journal of Computer Vision</em> 115(3), 211–252. <a href="https://doi.org/10.1007/s11263-015-0816-y">doi:10.1007/s11263-015-0816-y</a></li>
+<li>Silverman, B. W. and Jones, M. C. (1989). E. Fix and J. L. Hodges (1951): an important contribution to nonparametric discriminant analysis and density estimation: commentary on Fix and Hodges (1951). <em>International Statistical Review</em> 57(3), 233–238. <a href="https://doi.org/10.2307/1403796">doi:10.2307/1403796</a></li>
+<li>Stigler, S. M. (1981). Gauss and the invention of least squares. <em>Annals of Statistics</em> 9(3), 465–474. <a href="https://doi.org/10.1214/aos/1176345451">doi:10.1214/aos/1176345451</a></li>
+<li>Valiant, L. G. (1984). A theory of the learnable. <em>Communications of the ACM</em> 27(11), 1134–1142. <a href="https://doi.org/10.1145/1968.1972">doi:10.1145/1968.1972</a></li>
+<li>Wickham, H., Çetinkaya-Rundel, M. and Grolemund, G. (2023). <em>R for Data Science: Import, Tidy, Transform, Visualize, and Model Data</em>, 2nd edition. O’Reilly Media. Free online: <a href="https://r4ds.hadley.nz/">r4ds.hadley.nz</a></li>
+</ul>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/ml4ds\.com");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>ST310 Machine Learning, LSE. Original course content CC BY 4.0 except where otherwise credited; datasets and images carry their own licences.</p>
+</div>   
+    <div class="nav-footer-center">
+      &nbsp;
+    </div>
+    <div class="nav-footer-right">
+      &nbsp;
+    </div>
+  </div>
+</footer>
+
+
+
+
+</body></html>

@@ -1,0 +1,397 @@
+---
+title: "Additivity vs interactions, and ensembles"
+subtitle: "Lecture notes"
+format:
+  html: default
+  pdf:
+    pdf-engine: pdflatex
+    geometry: margin=2.5cm
+---
+
+These notes cover the lecture on additivity, interactions, and ensembles. The topics are backfitting for additive models, partial dependence plots, regression trees, bagging, random forests, and boosting. They follow the [lecture slides](https://ml4ds.com/weeks/08-additive/slides/08-1-ensembles.html) in order. The exercises and questions they point to are in the [seminar notebook](https://ml4ds.com/weeks/08-additive/notebooks/notebook8.html).
+
+## Modeling assumptions and their methods
+
+Each method so far goes with a modeling assumption:
+
+| Assumption | Methods |
+|---|---|
+| Linearity | linear and logistic regression |
+| Smoothness (Lipschitz) | $k$-nearest neighbors; also trees and networks |
+| Additivity: one curve per input | additive models (a spline per input) |
+| Limited wiggliness | penalized splines |
+| Sparsity: few inputs matter | the lasso |
+| Small coefficients | ridge regression |
+
+: {tbl-colwidths="[40,60]"}
+
+## Additive models
+
+### The movies data
+
+The data are films from the Internet Movie Database (IMDb) up to 2005, in the R package `ggplot2movies` (Wickham 2015; [data note](https://ml4ds.com/data/movies.html)). The course uses the films from 1919 on that run 11 to 200 minutes and have at least 20 votes:
+
+```r
+library(ggplot2movies)
+mv <- movies |>
+  filter(length <= 200, length > 10,
+         year > 1918, votes >= 20)
+```
+
+That leaves 33,287 films. The target is `rating`, the average user rating, from 1 to 10. The inputs are `year`, `length` in minutes, and seven genre flags, each 0 or 1 (`Short` is one). The columns `votes` and `r1` to `r10` come from the same ratings and are not used. A random 10,000 films are split into 5,000 training, 2,000 tuning, and 3,000 test films.
+
+![Rating against length for the 5,000 training films, with a smooth curve (blue).](../../_freeze/weeks/08-additive/slides/08-1-ensembles/figure-revealjs/movies-length-1.png){width=55%}
+
+### An additive model for ratings
+
+An **additive model** has one curve per input:
+$$
+\hat f(x_1, \ldots, x_p) = \hat\beta_0 + \hat f_1(x_1) + \cdots + \hat f_p(x_p).
+$$
+For the films, the R package `gam` fits a curve for length, a curve for year, and a plain 0/1 term for `Short`. It fits by backfitting, the algorithm of the next section.
+
+```r
+library(gam)
+fit_gam <-
+  gam(rating ~ s(length, df = 8) + s(year, df = 8) + Short, data = mv_train)
+```
+
+Here `s` is a smoothing spline whose degrees of freedom `df` are fixed by us; `lo` would use local regression instead. In the table printed by `summary(fit_gam)$anova`, each curve has 7 degrees of freedom beyond a straight line, and the test that it is straight has F statistic 19.5 for length and 38.8 for year.
+
+There is no single slope per input. Each linear coefficient is replaced by a plot of the fitted curve.
+
+![The two fitted curves of the additive model for the films, length (left) and year (right), each centered to mean zero. Solid line: the fitted curve. Dotted lines: two standard errors either side (the uncertainty in the curve, not the spread of ratings). The marks along the bottom of each panel show where the training films are.](../../_freeze/weeks/08-additive/slides/08-1-ensembles/figure-revealjs/gam-pdp-again-1.png){width=100%}
+
+The `Short` term, with coefficient 0.82, is not plotted; the shorts' higher ratings go to it. The length curve rises by about 1.5 rating points between about 90 and 140 minutes. The year curve falls from about $+1$ in 1920 to about $-0.5$ near 1990, and then rises to about $+0.4$ by 2005.
+
+Recall the cost of a non-free lunch: a sum of a fixed number of Lipschitz one-input curves (additivity, plus design conditions) has the one-input rate, $n^{-2/3}$ in the number of training rows $n$.
+
+### Backfitting
+
+Could we fit this model one curve at a time? Yes: fit each curve to what the others leave, and repeat. Write $\mathbf x_1, \ldots, \mathbf x_p$ for the columns of the inputs, and $\hat f_k(\mathbf x_k)$ for the vector of fitted values of curve $k$. The **backfitting algorithm**:
+
+1. Initialize: $\hat\beta_0 = \bar y$, and $\hat f_j^{(0)} = 0$ for every $j$.
+2. For iteration $t = 1, 2, \ldots$, and within it for $j = 1, \ldots, p$:
+    - compute the **partial residual** $\mathbf r_j^{(t)} = \mathbf y - \hat\beta_0 - \sum_{k < j} \hat f_k^{(t)}(\mathbf x_k) - \sum_{k > j} \hat f_k^{(t-1)}(\mathbf x_k)$;
+    - set $\hat f_j^{(t)}$ to a one-input smoother (a spline, for example) of $\mathbf r_j^{(t)}$ on $\mathbf x_j$, centered to mean zero.
+3. Stop when iteration $t$ barely changes the fitted values.
+
+Here $t$ counts iterations. Each update uses the latest fit of the others: the curves before $j$ are already at iteration $t$, those after $j$ still at $t - 1$. Centering keeps the constants from drifting between the components, since only their sum is determined. The reading is *An Introduction to Statistical Learning* (ISLR; James, Witten, Hastie, and Tibshirani 2021), section 7.7.1, pp. 307--310, and, optionally, *The Elements of Statistical Learning* (ESL; Hastie, Tibshirani, and Friedman 2009), section 9.1.1, pp. 297--299.
+
+### Backfitting and partialling out
+
+Take two centered inputs and a line for each component, $\hat f_j(x) = \hat\beta_j x$. Because the inputs are centered, the constant $\hat\beta_0 = \bar y$ drops out of the slopes. Start at $\hat\beta_2^{(0)} = 0$. Iteration $t$ fits each slope to its partial residual by one-input least squares, using the latest value of the other slope:
+$$
+\hat\beta_1^{(t)} = \frac{\mathbf x_1^T\big(\mathbf y - \hat\beta_2^{(t-1)} \mathbf x_2\big)}{\mathbf x_1^T \mathbf x_1}, \qquad
+\hat\beta_2^{(t)} = \frac{\mathbf x_2^T\big(\mathbf y - \hat\beta_1^{(t)} \mathbf x_1\big)}{\mathbf x_2^T \mathbf x_2}.
+$$
+The slopes stop changing only at a pair $(\hat\beta_1, \hat\beta_2)$ that satisfies both equations with the same values on both sides, that is, where
+$$
+\mathbf x_j^T\big(\mathbf y - \hat\beta_1 \mathbf x_1 - \hat\beta_2 \mathbf x_2\big) = 0 \quad \text{for } j = 1, 2.
+$$
+These are the normal equations, so the fixed point is the least-squares fit.
+
+Recall the partialling-out theorem. Let $\tilde{\mathbf x}_2$ be the residual of $\mathbf x_2$ regressed on $\mathbf x_1$: what is left of $\mathbf x_2$ after $\mathbf x_1$ has explained what it can. The least-squares coefficient on $\mathbf x_2$ is the slope on that residual, $\tilde{\mathbf x}_2^T \mathbf y / \tilde{\mathbf x}_2^T \tilde{\mathbf x}_2$. The fixed point is the same coefficient, since both are least squares. Backfitting does this with smooth curves instead of lines.
+
+### Backfitting on the films
+
+The same loop on the training films, with smoothing splines for length and year and a slope for `Short`, reproduces the `gam` fit above: the fitted values agree to within 0.002.
+
+![Backfitting on the training films. Left: the length curve after iterations 1, 3, 10, 30, and 100 (dark purple to light green). Right: the `Short` coefficient after each of the 100 iterations, with the iterations on a log axis.](../../_freeze/weeks/08-additive/slides/08-1-ensembles/figure-revealjs/backfit-films-plot-1.png){width=100%}
+
+Length and `Short` are closely related (correlation $-0.65$). Each iteration moves a little more of the shorts' higher ratings from the length curve to the `Short` coefficient, which settles after about 70 iterations.
+
+### Coordinate descent and double machine learning
+
+With one coefficient per input, each backfitting update is a step of **coordinate descent** on the residual sum of squares (RSS). With a spline, a block of coefficients is updated together. It is fast for unrelated inputs and slow for strongly related ones. Residualizing both $\mathbf y$ and $\mathbf x_j$ on the other inputs and regressing residual on residual is **double machine learning**, which comes later in the course.
+
+## Additivity and interactions
+
+### Partial dependence plots for an additive model
+
+A generalized additive model (GAM) with the identity link is the additive model above. The one-input plots of a GAM are called **partial dependence plots** (PDPs), each up to a constant: for an additive fit, the partial dependence on $x_j$ is $\hat f_j$ plus a constant. The two fitted curves of the film model, in the figure under "An additive model for ratings", are its PDPs. They show how the GAM depends on each feature: a simple one-dimensional dependence, because of the additivity assumption. Partial dependence for other models, and feature importance, come later in the course.
+
+### Importantly wrong models
+
+Additivity may be wrong, as in the aphorism ["All models are wrong, but some are useful"](https://en.wikipedia.org/wiki/All_models_are_wrong). Box (1976, section 2.4) argues for selective worry: since every model is wrong, the scientist should look for what is "importantly wrong", and should not be concerned about small errors while large ones are at hand (his image is of mice and tigers). The practical question is then how wrong a model has to be before it stops being useful.
+
+Can an additive model be importantly wrong? Think carefully about calculus and causality. Keep the identity link; with another link, as in logistic regression, the cases are more complicated.
+
+### Interactions
+
+Write CEF for the conditional expectation function $\mathbb E[Y \mid \mathbf X]$, which is the regression function $f^\star$. The calculus question is whether the CEF really decomposes into additive terms. Is this approximation good:
+$$
+\frac{\partial}{\partial x_j} \mathbb E[Y \mid \mathbf X] \approx f_j'(x_j)\,?
+$$
+Or does the relationship between the average of $Y$ and $x_j$ vary with the value of another predictor $x_k$? If it does, the two inputs **interact**, and an additive model is misspecified.
+
+On the films: if the slope in length changes with year, the derivative of $\mathbb E[\text{rating} \mid \text{length}, \text{year}]$ in length depends on year too.
+
+![Rating against length for the training films not tagged `Short`, in one panel per decade of release from the 1950s to the 2000s. Each panel has its own smooth curve (blue).](../../_freeze/weeks/08-additive/slides/08-1-ensembles/figure-revealjs/movies-interaction-1.png){width=100%}
+
+The figure groups the films by decade, because one year has too few films, and leaves out the shorts. The curve changes from decade to decade, and the correlation of length with rating goes from 0.42 in the 1950s to 0.20 in the 2000s (a raw correlation).
+
+### A non-additive truth
+
+A simulation with a known, non-additive truth:
+
+```r
+f1 <- function(x) x^2
+f2 <- function(x) cos(pi * x / 2)
+df_int <- tibble(x1 = runif(2000, -1, 1), x2 = runif(2000, -4, 4)) |>
+  mutate(y = f1(x1) * f2(x2) + rnorm(2000))
+fit_gam_wrong <- gam(y ~ s(x1) + s(x2), data = df_int)
+```
+
+Here `gam` is the function of that name in the R package `mgcv`, not the package `gam` used for the films. The CEF is $x_1^2 \cos(\pi x_2 / 2)$: a parabola in $x_1$ that opens upward where the cosine is positive and downward where it is negative.
+
+![The true CEF as a function of $x_1$ at $x_2 = 0$ (dark purple), $x_2 = 1$ (teal), and $x_2 = 2$ (pink).](../../_freeze/weeks/08-additive/slides/08-1-ensembles/figure-revealjs/int-truth-1.png){width=50%}
+
+![The fitted additive model's two curves, for $x_1$ (left) and $x_2$ (right), each with a shaded band, on a vertical axis from $-1$ to $1$ (the axis labels are `mgcv`'s names for the two curves).](../../_freeze/weeks/08-additive/slides/08-1-ensembles/figure-revealjs/int-gam-1.png){width=75%}
+
+The fitted component for $x_1$ is nearly flat: the parabolas cancel when averaged over $x_2$. The additivity assumption is now importantly wrong. The fitted component for $x_2$ is not flat: with independent inputs the best additive curve for $x_2$ is $\frac13\cos(\pi x_2/2)$ (the optional item "a truth with an interaction" in the seminar notebook).
+
+### A causal example
+
+The causality question is what a model is "controlling for". *Louisiana v. Callais*, US Supreme Court, 29 April 2026, decided 6 to 3: evidence of racially polarized voting must come from "an analysis that controls for party affiliation" (syllabus of the opinion, at 88). The majority's reasoning was that the divide may be partisan rather than racial, so race counts only where it survives holding party fixed. Critics argue that this misuses statistics: party is partly a consequence of race, so holding it fixed removes part of what is to be measured (Morris 2026). After the decision, Tennessee and Louisiana enacted new congressional maps in May 2026, and Florida's governor signed a new map that its legislature had passed on the day of the decision (National Conference of State Legislatures 2026; Maxwell 2026).
+
+What would a GAM of vote share on race and party show? The lecture answers with 3,000 simulated counties. A county's party (its percentage of Democratic identifiers) rises steeply with its percentage Black and then levels off. Its Democratic vote share is an S-shaped function of party, plus a smaller direct curve in percentage Black, plus noise. So the CEF of vote share given race and party is additive, and a GAM with one curve for each fits it.
+
+![The causal diagram of the simulation: race affects vote share along a direct path and through party.](../../_freeze/weeks/08-additive/slides/08-1-ensembles/figure-revealjs/mediation-dag-1.png){width=38%}
+
+![Partial dependence plots of the GAM of vote share on race and party (solid pink): for percentage Black (top) and percentage Democratic (bottom). Dashed blue, top panel: the curve for percentage Black from a GAM without party in the model.](../../_freeze/weeks/08-additive/slides/08-1-ensembles/figure-revealjs/mediation-pdp-total-1.png){width=45%}
+
+Each partial dependence plot holds the other input fixed, so the plot for race shows the **direct path** only: it rises by 8 points of vote share between 0 and 75 percent Black. Race acts mostly through party, a **mediator**: a consequence of race that in turn affects vote share. The dashed curve, from a GAM without party in the model, includes that path and rises by 72 points.
+
+The GAM fits correctly, the plot interprets the GAM correctly, but the plot answers the wrong (uninteresting) causal question. Recall the adjustment theorem's condition: adjust for common causes of the treatment $T$ and the outcome $Y$, and for no consequence of $T$. The mediator is a consequence of the treatment, so adjusting for it answers a different question. Which diagram fits real counties, and whether the law asks about the total or the direct dependence, are not statistical questions.
+
+## Trees
+
+### A tree grown by hand
+
+A tree asks one question about one input at a time, each the best question now. The five Star Wars films in the data, with IMDb users' average ratings up to 2005, are few enough to grow and prune a tree by hand.
+
+| Episode | Film | Year | Length (minutes) | Rating |
+|---|---|---|---|---|
+| IV | Star Wars | 1977 | 125 | 8.8 |
+| V | The Empire Strikes Back | 1980 | 129 | 8.8 |
+| VI | Return of the Jedi | 1983 | 135 | 8.1 |
+| I | The Phantom Menace | 1999 | 133 | 6.4 |
+| II | Attack of the Clones | 2002 | 120 | 7.0 |
+
+: {tbl-colwidths="[12,38,12,24,14]"}
+
+A split asks whether one input is below a cutoff. Each side predicts the mean rating of its films, and the split's RSS is the sum of the squared errors on both sides. With five films there are four cutoffs on each input, halfway between neighboring values. With no split, every film is predicted by the mean, 7.82, and the RSS is 4.69.
+
+| Split | Yes | No | Mean, yes | Mean, no | RSS |
+|---|---|---|---|---|---|
+| year < 1978.5 | IV | V, VI, I, II | 8.80 | 7.58 | 3.49 |
+| year < 1981.5 | IV, V | VI, I, II | 8.80 | 7.17 | 1.49 |
+| year < 1991 | IV, V, VI | I, II | 8.57 | 6.70 | 0.51 |
+| year < 2000.5 | IV, V, VI, I | II | 8.03 | 7.00 | 3.85 |
+| length < 122.5 | II | IV, V, VI, I | 7.00 | 8.03 | 3.85 |
+| length < 127 | IV, II | V, VI, I | 7.90 | 7.77 | 4.67 |
+| length < 131 | IV, V, II | VI, I | 8.20 | 7.25 | 3.61 |
+| length < 134 | IV, V, I, II | VI | 7.75 | 8.10 | 4.59 |
+
+: {tbl-colwidths="[22,20,20,14,14,10]"}
+
+The best split is year < 1991, the original trilogy against the prequels, with RSS 0.51. Each side of a split is a **leaf**. The search then **recurses** into each leaf: the same search, on that leaf's films only.
+
+| Leaf (its RSS) | Split | Yes | No | Mean, yes | Mean, no | RSS |
+|---|---|---|---|---|---|---|
+| IV, V, VI (0.33) | year < 1978.5 | IV | V, VI | 8.80 | 8.45 | 0.25 |
+| | year < 1981.5 | IV, V | VI | 8.80 | 8.10 | 0.00 |
+| | length < 127 | IV | V, VI | 8.80 | 8.45 | 0.25 |
+| | length < 132 | IV, V | VI | 8.80 | 8.10 | 0.00 |
+| I, II (0.18) | year < 2000.5 | I | II | 6.40 | 7.00 | 0.00 |
+| | length < 126.5 | II | I | 7.00 | 6.40 | 0.00 |
+
+: {tbl-colwidths="[21,21,10,10,14,14,10]"}
+
+In each leaf, splits on year and on length tie at RSS 0, and ties go to the first input, year. Every new leaf holds films of one rating, so growing stops.
+
+![The grown tree. Left: its three splits (pink boxes; the left branch is "yes") and four leaves, each showing its films and its prediction. Right: the same tree on the year axis, with the first cutoff (solid green line), the two later cutoffs (dashed green lines), each leaf's prediction (pink segments), and the five films (points, labeled by episode).](../../_freeze/weeks/08-additive/slides/08-1-ensembles/figure-revealjs/star-wars-tree-plot-1.png){width=100%}
+
+The tree has 4 leaves and a training RSS of 0. Grown until it cannot split, a tree memorizes its training data.
+
+### Growing a tree
+
+Growing a tree is **recursive**: split the data by the most discriminating single-variable question, then do the same inside each leaf, and so on. It is **greedy**: each split is the best now. A weak split that would enable a strong one below it can be missed; the product $x_1 x_2$ under "Tree depth and interactions" is such a case. So stopping early is risky: grow a large tree, then prune. Growing stops when a leaf is too small to split (`minsplit` in the R package `rpart`) or no split improves the fit enough (`cp`). The reading is ISLR section 8.1, pp. 327--340.
+
+Grown until no leaf can split, a tree is like 1-nearest neighbors. On the training films, year and length alone give 2,670 leaves, fewer than 5,000 because films with the same year and length cannot be separated. $k$-nearest neighbors averages the $k$ training points closest to a new input $x_0$. A tree averages those in $x_0$'s leaf, a neighborhood chosen by subsets of features.
+
+### Pruning
+
+**Pruning** chooses, for each $\alpha \ge 0$, the sub-tree that minimizes
+$$
+\text{RSS} + \alpha \times (\text{number of leaves}).
+$$
+Here $\alpha$ is the cost-complexity penalty per leaf. For the Star Wars tree, as $\alpha$ increases from 0:
+
+| $\alpha$ | Sub-tree | Leaves | RSS |
+|---|---|---|---|
+| $0 \le \alpha < 0.18$ | the grown tree | 4 | 0 |
+| $0.18 < \alpha < 0.33$ | I and II in one leaf, predicting 6.70 | 3 | 0.18 |
+| $0.33 < \alpha < 4.18$ | also IV, V, and VI in one leaf, predicting 8.57 | 2 | 0.51 |
+| $\alpha > 4.18$ | no split: all five films, predicting 7.82 | 1 | 4.69 |
+
+: {tbl-colwidths="[22,56,11,11]"}
+
+Each threshold is what one split saves in RSS for its one extra leaf. The sub-trees are nested: a branch cut at some $\alpha$ stays cut at every larger $\alpha$ (Breiman, Friedman, Olshen, and Stone 1984). So pruning gives a sequence of trees, and the tuning knob $\alpha$ is chosen by cross-validation or on held-out data.
+
+On the films, a tree on all nine inputs was grown to 272 leaves and pruned back along its sequence. Training error falls with every leaf, from a mean squared error (MSE) of about 2.1 with one leaf to about 1.2 with 272. Tuning error is lowest at 56 leaves, at about 1.53.
+
+### Trees and missing inputs
+
+Among the 33,287 films the course uses, `budget` is missing for 87% (the data note's 91% is for all 58,788 films in the package). A film with no budget cannot answer "budget < c?"
+
+- **Missingness as information.** A split also chooses which side the films with no budget go to, as it chooses its cutoff, to lower the RSS (the *default direction* of the R package `xgboost`; Chen and Guestrin 2016). Or the tree is given a budget-missing indicator that it can split on.
+- **Missingness as a nuisance.** `rpart` uses *surrogate splits* (Breiman, Friedman, Olshen, and Stone 1984): backup questions on other inputs that send the training films the same way. A film that is missing the split's input follows the best backup it can answer.
+
+Missingness is informative here: budgets were recorded mostly for widely rated films (a median of 1,238 votes, against 71). That is potentially useful for prediction. On these films it does not help: adding the indicator to an additive model of rating changes the tuning MSE from 1.6713 to 1.6722.
+
+### The variance of a tree
+
+A downside of trees is their variance. The figure shows four trees of depth 2, each grown on half of the training films. For *Star Wars: Episode I - The Phantom Menace* (rated 6.4), the four trees predict 6.07, 6.64, 7.00, and 5.39.
+
+![Four trees of depth 2, each grown on a half of the training films (the four halves were chosen so that the trees disagree): the first and second in the top row, the third and fourth in the bottom row. In each tree the left branch is "yes" to the condition printed above it, and the numbers at the bottom are the leaves' predictions.](../../_freeze/weeks/08-additive/slides/08-1-ensembles/figure-revealjs/unstable-trees-1.png){width=100%}
+
+The four halves were chosen so that the trees disagree visibly, and a spread this wide is unusual: over 2,000 random halves, the prediction has a standard deviation of 0.32. Still, the root question changes between halves, and so do the questions under it. Same method, random halves of the same films, four different models. What should we do? Average them.
+
+## Bagging, random forests, and boosting
+
+The methods below sacrifice simplicity and interpretability for prediction accuracy. **Bagging**, short for bootstrap aggregating, resamples the training data and averages the resulting models. A **random forest** also drops predictors at random at each split. **Boosting** successively adds simple models to improve the aggregate. Bagging and boosting can be used with other models too, not just trees.
+
+### Bagging
+
+The problem: a single tree can have high variance, like many non-smooth or non-regularized models.
+
+1. **Bootstrap**: for each $b = 1, \ldots, B$, resample the training data with replacement, and fit $\hat f^b$ on bootstrap sample $b$.
+2. **Aggregate**: combine the $B$ models, by majority vote for classification or by the mean for regression,
+$$
+\hat f_\text{bag} = \frac{1}{B} \sum_{b=1}^B \hat f^b.
+$$
+
+From rows 1 to 5, a bootstrap sample might be 2, 2, 4, 5, 1: row 3 is left out and row 2 counts twice. The averaging is a "smoothing", useful for high-variance models. The reading for bagging, random forests, and boosting is ISLR sections 8.2.1--8.2.3, pp. 340--348.
+
+### Averaging $B$ trees
+
+Average the $B$ trees' predictions at one input $x$, with the variance taken over the draw of the training data and of the resampling. Write $\tau^2$ for the variance of one tree's prediction, common to the $B$ trees. If the $B$ trees are copies of the same tree, the average has variance $\tau^2$: no reduction. If they are independent, it has variance $\tau^2/B$. In between, every pair of trees has correlation $\rho$, and we need the variance of a sum.
+
+**Variance of a sum.** For random variables $V_1, \ldots, V_n$ and constants $a_1, \ldots, a_n$ (here $n$ counts the variables, not the training rows), the variance of the sum is every variance plus every covariance:
+$$
+\mathrm{Var}\Big(\sum_{i=1}^n a_i V_i\Big) = \sum_{i=1}^n a_i^2\, \mathrm{Var}(V_i) + \sum_{i=1}^n \sum_{j \neq i} a_i a_j\, \mathrm{Cov}(V_i, V_j).
+$$
+The double sum has $n(n-1)$ terms, one for every ordered pair with $j \ne i$. Each of the $\binom{n}{2}$ distinct pairs appears twice, since $\mathrm{Cov}(V_i, V_j) = \mathrm{Cov}(V_j, V_i)$.
+
+Now take $n = B$ and every $a_i = 1$, with each $V_b$ of variance $\tau^2$ and every pair of correlation $\rho$. The covariance of a pair is the correlation times the two standard deviations, $\rho\tau^2$. The sum has $B$ variance terms $\tau^2$ and $B(B-1)$ covariance terms $\rho\tau^2$:
+$$
+\mathrm{Var}\Big(\sum_{b=1}^B V_b\Big) = B\tau^2 + B(B - 1)\rho\tau^2.
+$$
+
+**Correlated-average variance.** Let $V_1, \ldots, V_B$ be random variables, each with variance $\tau^2 > 0$, every pair with correlation $\rho$. Then
+$$
+\mathrm{Var}\Big(\frac1B \sum_{b=1}^B V_b\Big) = \rho\,\tau^2 + (1 - \rho)\,\frac{\tau^2}{B}.
+$$
+
+*Proof.* The variance of the average is the variance of the sum divided by $B^2$. Divide the variance of the sum, $B\tau^2 + B(B-1)\rho\tau^2$, by $B^2$ and regroup:
+$$
+\frac{B\tau^2 + B(B-1)\rho\tau^2}{B^2} = \frac{\tau^2}{B} + \frac{B - 1}{B}\,\rho\tau^2 = \frac{\tau^2}{B} + \rho\tau^2 - \frac{\rho\tau^2}{B} = \rho\tau^2 + (1 - \rho)\frac{\tau^2}{B}. \qquad \blacksquare
+$$
+
+As a check, $\rho = 1$ gives $\tau^2$ and $\rho = 0$ gives $\tau^2/B$. Bagging shrinks the second term. The first, $\rho\tau^2$, stays, since bootstrap trees grown from one sample are alike. Given the sample, the bootstrap trees are independent. So $\rho\tau^2$ is the part of one tree's variance that comes from the sample, and more trees cannot remove it. Exercise 1 in the seminar notebook is this proof again, with the slides closed.
+
+### Random forests
+
+Suppose $B$ is large, say 300. The term that is left is $\rho\tau^2$, and the way to make it smaller is to make the trees less alike. Aggregation does not increase information if the aggregates are highly correlated: for example, averaging 1,000 trees that each use the same small set of predictor variables. The random forest's procedure:
+
+1. **Drop** predictors randomly, at every split: each split chooses among a random subset of the $p$ predictors, $\sqrt p$ of them for example. The default of the R package `randomForest` for regression is $p/3$, here 3 of the 9.
+2. **Aggregate** the models, which are now (typically) less correlated, achieving greater variance reduction.
+
+A smaller subset can raise $\tau^2$ a little, since each tree is a little worse (exercise 1(c)).
+
+### Out-of-bag predictions
+
+Roughly $1/e \approx 0.37$ of the training rows are left out of each bootstrap sample; they are **out of bag** for that tree. Predicting each training row from only the trees that left it out gives an estimate of test error, which can be used instead of $K$-fold cross-validation. Software may do this automatically.
+
+| A forest on the films, 300 trees | MSE |
+|---|---|
+| training films, every tree | 1.19 |
+| training films, out-of-bag trees only | 1.50 |
+| tuning films | 1.49 |
+| tuning films, predicting the training mean | 2.00 |
+
+: {tbl-colwidths="[75,25]"}
+
+The training MSE uses every tree, including the trees that had the film in their sample, so it underestimates the risk. The out-of-bag score is close to the tuning score. Once it has been used to choose a knob, such as the number of predictors per split, it is a validation score, not a test.
+
+### Boosting
+
+A forest grows its trees separately and averages them. Now grow them one after another and add them up: after $b$ trees the fit is $\hat f^{(b)}$, the sum so far. (With parentheses, $\hat f^{(b)}$ is this sum; without them, $\hat f^b$ was the tree fitted on bootstrap sample $b$.) If we may add one small tree to $\hat f^{(b)}$, what should it predict? The residual from the existing fit, $y - \hat f^{(b)}(x)$. Backfitting made the same move when it fitted each curve to what the others left.
+
+The idea of boosting is to train models sequentially, decreasing the residuals by a small amount each time. The models can be **weak learners**, for example **stumps**, trees with one split. Gradient descent takes a small step in the direction of the negative gradient; boosting takes a small step in the direction of a weak learner that approximates it. Optional reading: ESL sections 10.10--10.12.
+
+### Boosting as approximate gradient descent
+
+The training loss depends on a model only through its $n$ fitted values $\mathbf f = (f_1, \ldots, f_n)$, $f_i = f(x_i)$. (Here $f_i$ is a fitted value at row $i$, not a component curve $\hat f_j$.) The loss is a function of $n$ numbers, with an ordinary gradient:
+$$
+L(\mathbf f) = \sum_{i=1}^n \tfrac12 (y_i - f_i)^2, \qquad -\frac{\partial L}{\partial f_i} = y_i - f_i.
+$$
+The negative gradient is the residual vector $\mathbf y - \mathbf f$. Write $\mathbf f^{(b)}$ for the fitted values after $b$ iterations. A gradient step with step size $\gamma$ is
+$$
+\mathbf f^{(b)} = \mathbf f^{(b-1)} + \gamma\,\big(\mathbf y - \mathbf f^{(b-1)}\big).
+$$
+It changes only those $n$ values, and gives no prediction at a new $x$. Boosting instead fits a small tree approximating the negative gradient (the residuals) and steps along it, with **learning rate** $\gamma$:
+$$
+\hat f^{(0)} = \bar y, \qquad \hat f^{(b)} = \hat f^{(b-1)} + \gamma\, \hat t_b, \qquad \hat t_b \text{ a small tree fitted to } y_i - \hat f^{(b-1)}(x_i).
+$$
+Here $\hat t_b$ is the tree added at iteration $b$, not an iteration counter as $t$ was in backfitting. The tree is defined at every $x$, so the step reaches new films. The descent is approximate: the step is along a small tree, found greedily, and not along the gradient itself. ISLR writes $\lambda$ for the learning rate; this course keeps $\lambda$ for a penalty.
+
+Exercise 2 in the seminar notebook takes one step by hand on the Star Wars films: with $\gamma = 0.5$ and a one-split tree on year, the training loss falls from 2.344 to 0.776.
+
+### Tuning parameters of boosting
+
+Boosting has more tuning parameters: the number of trees or steps $B$ (the iterations), the complexity of each tree, its depth $d$, and the learning rate $\gamma$, which regularizes. Unlike bagging and random forests, boosting can overfit with large $B$: more trees in a forest settle to an average, while more iterations of boosting keep fitting the training data. Software may choose these parameters automatically, with no guarantee that the choice is reasonable.
+
+Bagging and forests start with large trees, which have high variance individually, and average them to lower the variance. Boosting starts with weak learners like stumps, which have high bias individually, and fits iteratively on residuals to lower the bias.
+
+![Boosted trees of depth 2 on the films, fitted with `xgboost`: training MSE (blue) and tuning MSE (pink) against the number of iterations $B$ on a log axis, up to 10,000, for learning rates $\gamma = 0.3$ (solid) and $\gamma = 0.03$ (dotted).](../../_freeze/weeks/08-additive/slides/08-1-ensembles/figure-revealjs/iterations-1.png){width=60%}
+
+**Iterations $B$.** Training error keeps falling; tuning error turns. Stopping there is early stopping, as for gradient descent. With $\gamma = 0.3$ the tuning MSE is lowest near iteration 173, at 1.499, and then climbs. With $\gamma = 0.03$ it is lowest near iteration 602, at 1.500, and rises only slowly afterwards.
+
+**Learning rate $\gamma$.** A smaller $\gamma$ means smaller steps.
+
+**Depth.** The depth sets how many inputs one tree can combine.
+
+### Tree depth and interactions
+
+Can a tree with one split fit $f(x_1, x_2) = x_1 x_2$ well, when the inputs are independent and both uniform on $[-1, 1]$? No. Split on $x_1$ at any cutoff: each side averages $x_1 x_2$ over $x_2$, whose mean is 0, so both leaves predict 0 and the split gains nothing. The same holds for a split on $x_2$, so greedy splitting stops at the root. A split on $x_1$ at 0 and then on $x_2$ at 0 in each child gives the four quadrant means, $\pm\frac14$. For $f(x_1, \ldots, x_p) = x_1 \cdots x_p$, a leaf predicts 0 unless it restricts every input. That takes depth $p$ and $2^p - 1$ splits, none of which helps on its own.
+
+A stump asks one question, so a sum of stumps is a sum of one-input functions: an additive model. Trees of depth $d$ give interactions of up to $d$ inputs. A boosted model is additive in trees, not in the predictors.
+
+### Software and defaults
+
+We're in dangerous territory: less interpretable methods and models, many tuning parameters, and increasingly sophisticated software with many defaults and/or automatically optimized tuning parameters. But consider Alfred North Whitehead (1911, chapter 5). He called it a mistaken truism that we should cultivate the habit of thinking about what we are doing, and held the opposite: civilization advances as more of its important operations can be carried out "without thinking about them".
+
+## Summary
+
+Additive models have one curve per input, each fitted to what the others leave: partialling out, one input at a time.
+
+A plot of one input at a time works most naturally for additive models, and can be importantly wrong when the truth has interactions.
+
+Trees ask greedy questions and are pruned by validation. Bagging and forests average trees to lower variance. Boosting adds small trees: gradient descent on the fitted values.
+
+## References
+
+- Box, G. E. P. (1976). Science and statistics. *Journal of the American Statistical Association* 71(356), 791--799. [doi:10.1080/01621459.1976.10480949](https://doi.org/10.1080/01621459.1976.10480949). The passage is in section 2.4.
+- Breiman, L., Friedman, J. H., Olshen, R. A. and Stone, C. J. (1984). *Classification and Regression Trees*. Belmont, CA: Wadsworth. Reissued by Chapman and Hall/CRC: [doi:10.1201/9781315139470](https://doi.org/10.1201/9781315139470)
+- Chen, T. and Guestrin, C. (2016). XGBoost: a scalable tree boosting system. *Proceedings of the 22nd ACM SIGKDD International Conference on Knowledge Discovery and Data Mining*, 785--794. [doi:10.1145/2939672.2939785](https://doi.org/10.1145/2939672.2939785)
+- Hastie, T., Tibshirani, R. and Friedman, J. (2009). *The Elements of Statistical Learning: Data Mining, Inference, and Prediction*, 2nd edition. Springer, New York. Section 9.1.1, pp. 297--299; sections 10.10--10.12. [doi:10.1007/978-0-387-84858-7](https://doi.org/10.1007/978-0-387-84858-7). Free online: [hastie.su.domains/ElemStatLearn](https://hastie.su.domains/ElemStatLearn/)
+- James, G., Witten, D., Hastie, T. and Tibshirani, R. (2021). *An Introduction to Statistical Learning: with Applications in R*, 2nd edition. Springer, New York. Section 7.7.1, pp. 307--310; section 8.1, pp. 327--340; sections 8.2.1--8.2.3, pp. 340--348. [doi:10.1007/978-1-0716-1418-1](https://doi.org/10.1007/978-1-0716-1418-1). Free online: [statlearning.com](https://www.statlearning.com/)
+- *Louisiana v. Callais*, 608 U.S. 85 (2026), No. 24-109, decided 29 April 2026. [Opinion (preliminary print)](https://www.supremecourt.gov/opinions/25pdf/608us1r29_n648.pdf). The quotation is in the syllabus, at 88.
+- Maxwell, N. (2026). New congressional maps in Florida, Tennessee aim to shift five more districts to Republicans ahead of 2026 midterms. *Ballotpedia News*, 11 May 2026. [Link](https://news.ballotpedia.org/2026/05/11/new-congressional-maps-in-florida-tennessee-aim-to-shift-five-more-districts-to-republicans-ahead-of-2026-midterms/)
+- Morris, G. E. (2026). The simple statistical error Republican Supreme Court justices used to gut the VRA. *Strength In Numbers*, 8 May 2026. [Link](https://www.gelliottmorris.com/p/2026-05-08-simple-math-error-scotus-callais-vra)
+- National Conference of State Legislatures (2026). Changing the maps: tracking mid-decade redistricting. Updated 17 November 2026. [Link](https://www.ncsl.org/redistricting-and-census/changing-the-maps-tracking-mid-decade-redistricting)
+- Whitehead, A. N. (1911). *An Introduction to Mathematics*. London: Williams and Norgate. [Project Gutenberg](https://www.gutenberg.org/ebooks/41568). The passage is in chapter 5, "The Symbolism of Mathematics".
+- Wickham, H. (2015). *ggplot2movies: Movies Data*. R package version 0.0.1. [CRAN](https://CRAN.R-project.org/package=ggplot2movies). [Data note](https://ml4ds.com/data/movies.html).
